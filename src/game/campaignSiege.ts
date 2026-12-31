@@ -2,10 +2,8 @@
 // G-13 · what moves at Challenge Ground IV while Richard's Challenge IV runs there: Cedric's attack tower, which the
 // player brings down with the engines he mans, and Richard's soldiers marching up the road at the catapult's shot.
 //
-// The ground's bake is one static mesh (FEATURE_PLAN.md, "Facts this plan rests on"), and the tower it holds — the
-// original's own, oc6096-1, the Siege Ram Tower at Cedric's side by the arrival, some 75 m tall at the bake's scale —
-// can neither move nor break, any more than its three soldiers can march. So both are the challenge's own: the
-// catalogue's oc6096-1 at its playable size, rolling to and fro on a short straight stretch of the road
+// Both stand on the original's own map of the ground, where they never move. Here they are the challenge's own: the
+// catalogue's oc6096-1, the Siege Ram Tower, rolling to and fro on a short straight stretch beside the road
 // (CampaignScript.tower), and a file of soldier figures walking a path (CampaignScript.column), scripted, no AI.
 //
 // A leaf like carts.ts (no store import): ChallengeRunner.tsx's CampaignSiege raises, rolls and draws them; a

@@ -5,9 +5,12 @@ import { useGameStore } from '@/game/store/gameStore';
 import type { CharacterConfig, ChestplateTier, DefenderLoadout, PlacedBuilding, SaveGame } from '@/game/types';
 import { COUNTED, standard } from '@/game/crafting/designs';
 import { settled } from '@/game/crafting/pieces';
+import { PLATFORM } from '@/game/challengeGrounds/plan';
 import { CAMPAIGN } from '@/game/data/campaign';
-import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
+import { within } from '@/game/solidGeometry';
+import { solidsIn } from '@/game/solids';
+import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { turned } from '@/game/realm/plan';
 import type { MeleeTier } from '@/game/data/melee';
 import KEEP_SAVE from '@/game/keepGolden.main-save.json';
@@ -123,14 +126,16 @@ describe('the migrations (F-09)', () => {
     });
 
     it("what is off the plot by itself, turned the other way about, and Richard's own pieces to where his challenge has them now", () => {
-      const engines = CAMPAIGN['challenge-4'].engines!.map((e) => piece(e.type, e.type, IV - e.x, e.z - 4200, { rot: e.rot, world: 'challenge-4' }));
+      // (where his challenge had them then)
+      const now = [{ type: 'c4_cannon', x: -30, z: -42, rot: 2 as const }, { type: 'c4_catapult', x: -4, z: -62, rot: 0 as const }];
+      const engines = now.map((e) => piece(e.type, e.type, IV - e.x, e.z - 4200, { rot: e.rot, world: 'challenge-4' }));
       const jail = piece('jail', 'c6_jail', II - 14, -4288, { yaw: 1.4, gift: true });
       const { buildings } = brought({
         // (his cannon stands on the player's plot there)
         claimedWorlds: { 'challenge-2': plot, 'challenge-4': { x: engines[0].x + 2, z: engines[0].z, groundY: 20 } }, buildings: [jail, ...engines],
       });
       expect(buildings[0]).toEqual({ ...jail, x: II + 14, rot: 3, yaw: -1.4 });
-      expect(buildings.slice(1).map(({ type, x, z, rot }) => ({ type, x: x - IV, z: z + 4200, rot }))).toEqual(CAMPAIGN['challenge-4'].engines);
+      expect(buildings.slice(1).map(({ type, x, z, rot }) => ({ type, x: x - IV, z: z + 4200, rot }))).toEqual(now);
     });
 
     it('and nothing that stands anywhere else; a damaged save is told for one as ever', () => {
@@ -212,6 +217,63 @@ describe('the migrations (F-09)', () => {
     });
   });
 
+  describe('let what stands on a challenge ground down to the ground that is laid anew there (version 8)', () => {
+    const middle = (k: number) => 650 * (k - 1) - 4200;
+    const piece = (k: number, id: string, x: number, z: number, y: number, type = 'stonewall'): PlacedBuilding =>
+      ({ id, type, x: middle(k) + x, z: z - 4200, y, rot: 0, built: 1, world: `challenge-${k}` });
+    const plotAt = (k: number, x: number, z: number, groundY: number) => ({ x: middle(k) + x, z: z - 4200, groundY });
+    const brought = (more: Partial<SaveGame>) => migrateSave(JSON.parse(JSON.stringify({ ...realSave(), version: 8, ...more })), SAVE_MIGRATIONS, 9) as unknown as SaveGame;
+
+    it('the plot with all that is on it, each piece as high over it as before', () => {
+      const { claimedWorlds, buildings } = brought({
+        claimedWorlds: { 'challenge-1': plotAt(1, 30, -87, 0.512), 'challenge-2': plotAt(2, 60, 10, 0) },
+        buildings: [piece(1, 'a', 32, -80, 0.512), piece(1, 'on that', 32, -80, 5.132), piece(2, 'b', 62, 12, 0)],
+      });
+      expect(claimedWorlds).toEqual({ 'challenge-1': plotAt(1, 30, -87, 0), 'challenge-2': plotAt(2, 60, 10, 0) });
+      expect(buildings).toEqual([piece(1, 'a', 32, -80, 0), piece(1, 'on that', 32, -80, 4.62), piece(2, 'b', 62, 12, 0)]);
+    });
+
+    it('to a place beside the castle, or the platform, if some of it would be in them now, by steps that keep it on its grids', () => {
+      for (const [k, x, z, y] of [[1, 4, 60, 0.512], [3, 32, -19, 25.088], [5, -6, -34, 0], [6, 10, -18, 0], [4, -3, 44, 0.512]] as const) {
+        const { claimedWorlds, buildings: [a, b] } = brought({ claimedWorlds: { [`challenge-${k}`]: plotAt(k, x, z, y) }, buildings: [piece(k, 'a', x + 2, z - 3, y), piece(k, 'b', x - 9, z + 9, y + 4.62)] });
+        const { origin } = WORLD_DESTINATION_BY_ID[`challenge-${k}`], plot = claimedWorlds![`challenge-${k}`], [east, south] = [plot.x - origin.x - x, plot.z - origin.z - z];
+        expect([east % 14, south % 14, plot.groundY].map(Math.abs)).toEqual([0, 0, 0]);
+        expect([a.x - plot.x, a.z - plot.z, a.y, b.x - plot.x, b.z - plot.z, b.y]).toEqual([2, -3, 0, -9, 9, 4.62]);
+        // clear of the castle and of the platform, as they stand there
+        expect(within(solidsIn(`challenge-${k}`).filter(({ shape }) => shape.reach > 5), plot.x, plot.z, 14).filter((s) => Math.max(Math.abs(s.x - plot.x), Math.abs(s.z - plot.z)) < 14)).toEqual([]);
+        expect(Math.hypot(east, south)).toBeLessThan(60);
+      }
+      // one that only comes near them, with nothing built there, stays
+      expect(brought({ claimedWorlds: { 'challenge-1': plotAt(1, 20, 60, 0) } }).claimedWorlds).toEqual({ 'challenge-1': plotAt(1, 20, 60, 0) });
+    });
+
+    it("Richard's pieces to where his challenges have them, the cannon back up onto the platform, and whatever else is off the plot to the field", () => {
+      const { buildings } = brought({
+        claimedWorlds: { 'challenge-4': plotAt(4, -30, -42, 0.512) },
+        buildings: [
+          piece(4, 'cannon', -30, -42, 0.512, 'c4_cannon'), piece(4, 'catapult', -4, -62, 0.512, 'c4_catapult'), piece(3, 'up there', 33, -17.5, 25.088, 'c3_cannon'),
+          piece(3, 'by its old edge', 8, -20, 25.088, 'c3_cannon'), piece(2, 'the wall', -40, -48, 0.512, 'c2_wall'), piece(2, 'a cart', 3, 40, 0.512, 'warcart'), piece(5, 'jail', 10, -106, 0, 'c5_jail'),
+        ],
+      });
+      const at = Object.fromEntries(buildings.map(({ id, x, y, z, world }) => [id, [x - WORLD_DESTINATION_BY_ID[world!].origin.x, y, z + 4200]]));
+      const engine = (type: string) => { const { x, z } = CAMPAIGN['challenge-4'].engines!.find((e) => e.type === type)!; return [x, z]; };
+      expect([[at.cannon[0], at.cannon[2]], [at.catapult[0], at.catapult[2]]].map((spot) => spot.map((v) => +v!.toFixed(4)))).toEqual([engine('c4_cannon'), engine('c4_catapult')]);
+      expect(at['up there']).toEqual([33, PLATFORM.top, -17.5]);
+      expect(at['by its old edge']).toEqual([0, 0.07, -20]);
+      expect([at['the wall'], at['a cart'], at.jail]).toEqual([[-40, 0, -48], [14, 0, 40], [10, 0, -106]]);
+      const { trigger } = CAMPAIGN['challenge-3'].steps.find((step) => step.trigger && 'place' in step.trigger)!;
+      expect(at['up there'][1]).toBeGreaterThan((trigger as { floor: number }).floor); // (so the third challenge knows it for done)
+    });
+
+    it('and nothing that stands anywhere else; a damaged save is told for one as ever', () => {
+      const elsewhere = [{ ...piece(1, 'h', 0, 0, 3), world: null }, { ...piece(1, 'w', 0, 0, 3), world: 'template-01' }];
+      const claimedWorlds = { 'template-01': { x: 1000, z: 1000, groundY: 30 } };
+      expect(brought({ buildings: elsewhere, claimedWorlds })).toMatchObject({ buildings: elsewhere, claimedWorlds });
+      expect(checkSave({ ...realSave(), version: 8, buildings: 'none', claimedWorlds: 'none' })).toEqual({ ok: false, problem: 'its buildings is missing or damaged' });
+      expect(checkSave({ ...realSave(), version: 8, buildings: [null], claimedWorlds: { 'challenge-2': null } }).ok).toBe(true);
+    });
+  });
+
   it('write down the plates with the crest as what they have always looked like, gold, and touch nothing else (version 7)', () => {
     const plate = { ...standard('chestplate', 'crested'), metal: 'silver', id: 'm1', condition: 100, at: 'v1' } as const;
     const sword = { ...standard('sword', 'crested'), id: 'm2', condition: 100, at: 'satchel' }, steel = { ...plate, id: 'm3', metal: 'steel' };
@@ -289,12 +351,12 @@ describe('the migrations (F-09)', () => {
     });
   });
 
-  describe('take what is in one of the eight worlds along to where the realm has it now (version 8)', () => {
+  describe('take what is in one of the eight worlds along to where the realm has it now (version 9)', () => {
     const was = (k: number) => 1000 + 300 * (k - 1); // (they lay 300 m apart)
     const piece = (id: string, world: string | null, x: number, z: number, more: Partial<PlacedBuilding> = {}): PlacedBuilding =>
       ({ id, type: 'stonewall', x, z, y: 21.5, rot: 0, built: 1, world, ...more });
     const brought = (more: Partial<SaveGame>) => {
-      const { buildings, claimedWorlds, cultivatedPlots } = migrateSave(JSON.parse(JSON.stringify({ ...realSave(), version: 8, ...more })), SAVE_MIGRATIONS, 9) as unknown as SaveGame;
+      const { buildings, claimedWorlds, cultivatedPlots } = migrateSave(JSON.parse(JSON.stringify({ ...realSave(), version: 9, ...more })), SAVE_MIGRATIONS, 10) as unknown as SaveGame;
       return { buildings, claimedWorlds, cultivatedPlots };
     };
 
@@ -336,7 +398,7 @@ describe('the migrations (F-09)', () => {
         claimedWorlds: { 'challenge-2': { x: -3512, z: -4250, groundY: 0 } }, cultivatedPlots: { f: { id: 'f', x: 20, z: 5, halfX: 2, halfZ: 2 } } as never,
       };
       expect(brought(kept)).toEqual(kept);
-      const old = { ...realSave(), version: 8 };
+      const old = { ...realSave(), version: 9 };
       expect(checkSave({ ...old, buildings: 'none' })).toEqual({ ok: false, problem: 'its buildings is missing or damaged' });
       expect(checkSave({ ...old, buildings: [null, { world: 'template-01' }], claimedWorlds: { 'template-01': null }, cultivatedPlots: 3 }).ok).toBe(true);
     });

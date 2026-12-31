@@ -17,31 +17,19 @@
 // lists them, and why.
 //
 // Where things stand is in metres from the ground's origin (worlds.ts), x growing to the east and z to the south; the
-// player comes up from the north. Every ground is one of the original's maps, drawn four times as large as the people on it:
-// a castle at its south end with its drawbridge up, and a road that runs up to it, half a metre above the meadow it all stands
-// on (campaign.places.test.ts holds these places against the maps themselves).
-// Challenge I's map holds the court as statues at the crossroads. Its drawbridge and portcullis do not move: they are worked
-// from before the bridge, heard and told.
-// Challenge II's holds Richard's and Cedric's statues west of the road (Richard's at (-55.5, -28), Cedric's at
-// (-68, -15)): the wall's site is east of Richard's and nearer the arrival (z -95), on the road up.
-// Challenge III's holds a raised platform east of the road — a slab whose top is 25 m up, x 2 to 72 and z -26 to -14, with a
-// tab on its castle side (x 2 to 20, to z -7), and a crenellated wall along the east half of its edge that faces the arrival
-// (z -92.5), Richard's statue in front of that, and Cedric's far off west. A destination's floor is its map's top
-// (game/ground.ts), so the player walks up onto it where it is open, and a cart pushed or hitched there stands on it
-// (carts.ts).
-// Challenge IV's holds a wall (mc006) and a tower (mc001) across the road east of x -21 at z -27 to 4, with the original's
-// cannon up on the tower, and at the arrival (0, -117.5) — x -28 to 0, z -145 to -82 — Cedric's Siege Ram Tower (oc6096-1) at
-// the map's own scale, some 75 m tall, with Cedric's statue; its catapult (oc6032) and three soldiers stand off the road's
-// north and east edges. The road is x -54 to 22. None of it can move: the challenge's engines and tower are its own (below).
-// Challenge V's castle and road are 50 m west of the arrival (0, -130), which is on the meadow; east of it are Richard's and
-// Cedric's statues and some trees — and, 35 to 90 m east of the arrival, the original's jail twice, 26 m wide and 21 m high:
-// finished, and beside it as its challenge began, the walls without a back or a front. So the jail the player builds is the
-// challenge's own (data/jailSet.ts), begun as that one is, at a spot on the meadow ahead of the arrival.
-// Challenge VI's castle and road are 50 m west of the arrival (0, -117.5) too, and some trees and Richard's statue 60 to
-// 150 m east of it; there is no jail in it: the one the player raises is the only one. So the challenge is on the meadow
-// ahead of the arrival, and the jail's door has room before it whichever way he turns it (campaignMarch.ts).
+// player comes up from the north, along a road that ends at the drawbridge of a castle. How the grounds are laid out for this
+// is in game/challengeGrounds/plan.ts, and campaign.places.test.ts holds the two together.
+// Challenge I: the court stands along the road that crosses the player's before the castle, Cedric at its western end. The
+// drawbridge and the portcullis are worked by the player, each where it is, and open before their eyes (game/castleGates.ts).
+// Challenge II: an outwork stands across the field west of the road, with a gap where the new wall is to stand, and Cedric out
+// in front of it. Challenge III: a raised platform stands east of the road, with a ramp up to it from there: a cart pushed or
+// hitched is on the ground's top wherever it goes (carts.ts), so it comes up with the player. Challenge IV: a wall stands
+// across the field with the road through it, Richard's engines before it, and Cedric's tower rolls up beside the road.
+// At II to IV the castle is shut until the danger is over (`opens`).
+// Challenges V and VI are played on the field ahead of the arrival: the jail the player builds at V is the challenge's own
+// (data/jailSet.ts), and at VI the jail's door has room before it whichever way they turn it (campaignMarch.ts).
 import { BARK_VOICES, type BarkLine, type ChallengeLine } from '@/lib/audioCatalog';
-import { NORTH } from '../facing';
+import { NORTH, SOUTH } from '../facing';
 import { WORLD_DESTINATION_BY_ID } from './worlds';
 import { JAIL_SET } from './jailSet';
 
@@ -64,7 +52,7 @@ export type CampaignTrigger =
    *  G-14b · `given`: raised on its site it costs the player nothing, the materials Richard's (buildSlice's placeBuilding) */
   | { build: string; site?: CampaignSite; given?: boolean }
   /** G-12b · a `place` (a buildable's id that pushes: Buildable.pushable) set down within `site.r` of its site, its
-   *  base at least `floor` high (world metres: up on a raised piece of the bake, as nothing built at its foot is) */
+   *  base at least `floor` high (world metres: up on what is raised there, as nothing built at its foot is) */
   | { place: string; site: CampaignSite; floor: number }
   /** G-13 · an engine of the ground's of this type (a buildable's id) manned (E: crew.ts's manEngine) */
   | { man: string }
@@ -100,8 +88,11 @@ export interface CampaignStep {
   shown?: boolean;
   /** G-14a · Richard puts his battlements on the set as this step's lines are said */
   crown?: boolean;
-  /** G-14a · Cedric turns up (`CampaignScript.cedric`) as this step's trigger is met, and stays to the end */
+  /** G-14a · Cedric turns up (`CampaignScript.cedric`) as this step's trigger is met (as the challenge comes to it, if it has
+   *  none), and stays to the end */
   heckled?: boolean;
+  /** the castle of the ground opens as this step's trigger is met: it is shut until then (game/campaign.ts, campaignGates) */
+  opens?: boolean;
   /** G-14b · its lines are the story's here, though they are G-09's: said whether or not this session has heard them, and
    *  'mute barks' leaves them be */
   anyway?: boolean;
@@ -131,8 +122,8 @@ export interface CampaignScript {
   steps: readonly CampaignStep[];
   /** the cast who stand at the ground while it runs: each is still one instance, moved there */
   cast: Readonly<Record<string, CampaignStand>>;
-  /** where the ground's gates are worked from, and from how far */
-  gates?: { x: number; z: number; r: number };
+  /** where the player works the castle's drawbridge and its portcullis from, and from how far */
+  gates?: Readonly<Record<GateName, CampaignSite>>;
   /** G-13 · the engines it stands there, while it runs (and leaves standing) — and G-14a's workbench and jail */
   engines?: readonly CampaignEngine[];
   /** G-13 · the tower it has the player bring down */
@@ -145,7 +136,7 @@ export interface CampaignScript {
   set?: string;
   /** G-14a · where its pieces are laid from, and from how far: round the jail, the workbench beside it */
   bench?: { x: number; z: number; r: number };
-  /** G-14a · where Cedric stands once he turns up (`CampaignStep.heckled`) */
+  /** where Cedric stands once he turns up (`CampaignStep.heckled`) */
   cedric?: CampaignStand;
   /** G-14b · where the finished jail stands to be painted, by the workbench, until the player has raised his own — drawn
    *  by the challenge (combat/CampaignMarch.tsx), no piece of the ground's */
@@ -373,18 +364,19 @@ export const CUT_LINES: Readonly<Record<string, string>> = {
 export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
   'challenge-1': {
     name: 'Challenge I',
-    // the court in front of its own statues at the crossroads (each 8 m before his statue, toward the arrival, facing
-    // the road the player comes up), and Richard waiting on the road beside them
+    // the court in a line along the road that crosses the player's, facing them as they come, and Richard beside it
     cast: {
       king: { x: -18.6, z: -22, yaw: NORTH },
       queen: { x: -7.8, z: -22, yaw: NORTH },
       john: { x: 3.7, z: -22, yaw: NORTH },
       richard: { x: 14, z: -26, yaw: NORTH },
     },
-    // before the drawbridge, which is up, and hangs over the road's end from z 58 on
-    gates: { x: 0, z: 52, r: 8 },
+    // from the road, clear of where the bridge comes down (its foot is at z 58); and from the bridge, before the gate
+    gates: { drawbridge: { x: 0, z: 51, r: 6 }, portcullis: { x: 0, z: 61.5, r: 7 } },
+    // at the western end of the line, before his tents
+    cedric: { x: -30.3, z: -22, yaw: NORTH },
     steps: [
-      { objective: 'Listen to Richard the Strong', speaker: RICHARD, lines: ['c1s01t1a', 'c1s01t1b', 'c1s01t2a', 'c1s01t2c'] },
+      { objective: 'Listen to Richard the Strong', heckled: true, speaker: RICHARD, lines: ['c1s01t1a', 'c1s01t1b', 'c1s01t2a', 'c1s01t2c'] },
       {
         objective: 'Go up the road to the crossroads, where Richard and the court wait',
         trigger: { reach: { x: 0, z: -30, r: 14 } }, speaker: RICHARD, lines: ['c1s01t4a', 'c1s01t4b'],
@@ -397,7 +389,7 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
       { objective: 'Listen to Cedric the Bull', speaker: CEDRIC, lines: ['c1s03t1a', 'c1s03t1b', 'c1s03t1c'] },
       {
         objective: 'Go closer to Cedric: he wants to tell you something',
-        trigger: { reach: { x: -30.3, z: -20.5, r: 2.5 } }, speaker: CEDRIC, lines: ['c1s03t2b', 'c1s03t2c'],
+        trigger: { reach: { x: -30.3, z: -24.6, r: 2.5 } }, speaker: CEDRIC, lines: ['c1s03t2b', 'c1s03t2c'],
       },
       { objective: 'King Leo calls for you', speaker: LEO, lines: ['c1s04t1a'] },
       { objective: 'Talk to King Leo', trigger: { talk: 'king' }, speaker: LEO, lines: ['c1s04t2a', 'c1s04t2b', 'c1s04t2c'] },
@@ -405,38 +397,40 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
       { objective: 'Talk to Queen Leonora', trigger: { talk: 'queen' }, speaker: QUEEN, lines: ['c1s04t4a', 'c1s04t4b', 'c1s04t4c'] },
       { objective: 'Richard wants you to meet one more person', speaker: RICHARD, lines: ['c1s04t5a'] },
       { objective: 'Talk to John of Mayne', trigger: { talk: 'john' }, speaker: RICHARD, lines: ['c1s04t6a'] },
-      { objective: 'King Leo and Cedric have left. Listen to Richard the Strong', speaker: RICHARD, lines: ['c1s04t7b'] },
+      { objective: 'You have met them all. Listen to Richard the Strong', speaker: RICHARD, lines: ['c1s04t7b'] },
       {
         objective: 'Walk up the road to the drawbridge of the castle',
         trigger: { reach: { x: 0, z: 46, r: 10 } }, speaker: RICHARD, lines: ['c1s05t2a'],
       },
       { objective: 'Open the drawbridge', trigger: { act: 'drawbridge' }, speaker: RICHARD, lines: ['c1s05t4a', 'c1s05t4b'] },
-      { objective: 'Raise the portcullis', trigger: { act: 'portcullis' }, speaker: RICHARD, lines: ['c1s05t6a'] },
+      { objective: 'Cross the drawbridge and raise the portcullis', trigger: { act: 'portcullis' }, speaker: RICHARD, lines: ['c1s05t6a'] },
     ],
   },
   'challenge-2': {
     name: 'Challenge II',
-    // Richard 8 m in front of his statue, toward the arrival, facing the road the player comes up
+    // Richard behind the outwork, before his tent
     cast: { richard: { x: -49.5, z: -36, yaw: NORTH } },
+    // out in the field before the gap in it, jeering at whoever is behind
+    cedric: { x: -30, z: -60, yaw: SOUTH },
     steps: [
       { objective: 'Listen to Richard the Strong', speaker: RICHARD, lines: ['c2s01t1a', 'c2s01t1b'] },
       // G-09's line, Cedric's taunt as his raid comes: left out if already heard this session
-      { objective: 'Listen to Cedric the Bull, who has come after all', speaker: CEDRIC, lines: ['c2s01t2a'] },
+      { objective: 'Listen to Cedric the Bull, who has come after all', heckled: true, speaker: CEDRIC, lines: ['c2s01t2a'] },
       { objective: 'Listen to Richard the Strong', speaker: RICHARD, lines: ['c2s01t5a'] },
       // G-09's line, Cedric's jeer as the player builds under his raid
       {
-        objective: 'Go to Richard, by his statue west of the road: the new wall will stand there',
+        objective: 'Go to Richard, west of the road: the new wall will stand in the gap there',
         trigger: { reach: { x: -42, z: -46, r: 12 } }, speaker: CEDRIC, lines: ['c2s02t4a'],
       },
       {
         objective: 'Build a Challenge Wall on the marked site (claim the ground first, then build: {build})',
-        trigger: { build: 'c2_wall', site: { x: -40, z: -48, r: 4 } }, speaker: RICHARD, lines: ['c2s03t5a'],
+        trigger: { build: 'c2_wall', site: { x: -40, z: -48, r: 4 } }, opens: true, speaker: RICHARD, lines: ['c2s03t5a'],
       },
     ],
   },
   'challenge-3': {
     name: 'Challenge III',
-    // Richard at the foot of the raised platform's open west end, facing the road the player comes up
+    // Richard by the road, near the foot of the ramp that leads up to the platform
     cast: { richard: { x: 6, z: -33, yaw: NORTH } },
     steps: [
       { objective: 'Listen to Richard the Strong', speaker: RICHARD, lines: ['c3s01t1a', 'c3s01t1b', 'c3s01t1c'] },
@@ -449,37 +443,38 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
         speaker: RICHARD, lines: ['c3s02t1a', 'c3s02t1b', 'c3s03t1a'],
       },
       {
-        objective: 'Push the cannon ({interact}) up onto the platform by Richard, from its open west end, and set it down ({interact}) on the marked spot',
-        trigger: { place: 'c3_cannon', site: { x: 32, z: -19, r: 4 }, floor: 24.5 }, speaker: RICHARD,
+        objective: 'Push the cannon ({interact}) up the ramp onto the platform, east of the road by Richard, and set it down ({interact}) on the marked spot',
+        // (its top is 3.5 m up)
+        trigger: { place: 'c3_cannon', site: { x: 32, z: -19, r: 4 }, floor: 3.3 }, opens: true, speaker: RICHARD,
         lines: ['c3s03t5a', 'c3s03t5b', 'c3s03t5e'],
       },
     ],
   },
   'challenge-4': {
     name: 'Challenge IV',
-    // Richard beside his cannon, on the road below the castle wall's tower, facing the arrival
-    cast: { richard: { x: -25, z: -38, yaw: NORTH } },
-    // the cannon on the road west of the wall's tower, the catapult in the road's middle north of the wall, each
-    // pointing north, down the road at the arrival (the catapult's own front is its model's back: data/engines.ts)
-    engines: [{ type: 'c4_cannon', x: -30, z: -42, rot: 2 }, { type: 'c4_catapult', x: -4, z: -62, rot: 0 }],
-    // up the road's west side toward the castle and back, west of the baked tower: at its south end within the
-    // cannon's reach (a shot from level ground carries some 18 m), at its north end some 40 m off
-    tower: { type: 'oc6096-1', from: { x: -42, z: -80 }, to: { x: -42, z: -52 }, speed: 1.1, hp: 18 },
-    // up the road's east side from the arrival's end of the board to below the wall
-    column: { from: { x: 12, z: -112 }, to: { x: 12, z: -40 }, count: 3, spacing: 2.5, speed: 1.3 },
+    // Richard beside his cannon, on the road before the wall, facing the arrival
+    cast: { richard: { x: 4.6, z: -38, yaw: NORTH } },
+    // the cannon on the road, the catapult on the grass to the east of it, each pointing north, at the arrival (the catapult's
+    // own front is its model's back: data/engines.ts)
+    engines: [{ type: 'c4_cannon', x: -3.2, z: -42, rot: 2 }, { type: 'c4_catapult', x: 14, z: -62, rot: 0 }],
+    // up beside the road, on the west, toward the castle and back: at its south end within the cannon's reach (a shot from
+    // level ground carries some 18 m), at its north end some 40 m off
+    tower: { type: 'oc6096-1', from: { x: -15.2, z: -80 }, to: { x: -15.2, z: -52 }, speed: 1.1, hp: 18 },
+    // up the road from near the arrival to the gap in the wall
+    column: { from: { x: 1.6, z: -112 }, to: { x: 1.6, z: -30 }, count: 3, spacing: 2.5, speed: 1.3 },
     steps: [
       { objective: 'Listen to Richard the Strong', speaker: RICHARD, lines: ['c4s01t1a', 'c4s01t1b'] },
       {
-        objective: 'Man Richard\'s cannon, on the road below the castle wall\'s tower, where he stands ({interact})',
+        objective: 'Man Richard\'s cannon, on the road before the wall, where he stands ({interact})',
         trigger: { man: 'c4_cannon' }, speaker: RICHARD, lines: ['c4s01t3a'],
       },
       {
         objective: 'Shoot down Cedric\'s attack tower: turn to aim, and fire ({attack}) when it is near enough',
-        trigger: { down: 'tower' }, speaker: RICHARD, lines: ['c4s02t1b', 'c4s02t2a'],
+        trigger: { down: 'tower' }, opens: true, speaker: RICHARD, lines: ['c4s02t1b', 'c4s02t2a'],
       },
       { objective: 'Richard has another engine to show you', speaker: RICHARD, lines: ['c4s03t6a', 'c4s03t6b'] },
       {
-        objective: 'Step down ({interact}), walk to the catapult in the road north of the wall, man it ({interact}) and fire it ({attack})',
+        objective: 'Step down ({interact}), walk to the catapult beside the road, man it ({interact}) and fire it ({attack})',
         trigger: { fire: 'c4_catapult' }, march: true, speaker: RICHARD, lines: ['c4s03t9a'],
       },
       {

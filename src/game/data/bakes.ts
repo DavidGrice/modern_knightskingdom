@@ -16,11 +16,6 @@ export const LEFT_OUT: Readonly<Record<string, Readonly<Record<string, readonly 
  *  the bridge (data/castles.ts). The land goes on under all of it. */
 export const SET_ANEW: Readonly<Record<string, Readonly<Record<string, readonly Triangles[]>>>> = parts.setAnew;
 
-/** What hangs over the road before the gates of the castles of Richard's six challenges: the drawbridge, which is up there,
- *  and a banner on its pole. It is no ground to stand on: one walks beneath it. (The bridges that are down are part of the
- *  road.) */
-export const BAKED_OVERHEAD: Readonly<Record<string, readonly Triangles[]>> = parts.overhead;
-
 /** a thing set out on the land of a bake: two corners of the box it fills in the file, which nothing else has a corner in, and
  *  how high the land is under it (heights grow downward there) */
 export interface SetOut { readonly box: readonly (readonly number[])[]; readonly ground: number }

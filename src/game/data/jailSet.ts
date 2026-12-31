@@ -1,7 +1,7 @@
 // G-14a · Richard's Jail: the tenth set of the workshop (lib/setBuild.ts's SET_PLANS), and the one Richard's Challenge V
 // has the player build at Challenge Ground V (data/campaign.ts) — the workshop's starter set (OD-10).
 //
-// It is the original's own jail. Challenge Ground V's bake holds it twice, side by side by the arrival: finished, and as
+// It is the original's own jail. The original's own map of Challenge Ground V holds it twice, side by side by the arrival: finished, and as
 // the original's challenge began it — a dark foot and the walls at either side, the back and the front open. The
 // finished one's 24 parts are objects of the original's "challenge 5" model (c5_ground here), and the challenge's four
 // loose bricks (c5_2x4, c5_window, c5_door, c5_roof) are, vertex for vertex, the ones of them the player lays: the three

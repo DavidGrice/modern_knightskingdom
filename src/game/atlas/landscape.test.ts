@@ -47,13 +47,6 @@ describe('the land of a landscape', () => {
     expect(plainOf(surveyOf())).toBe('grass'); // (there is none yet)
   });
 
-  it('is a castle at a challenge ground where it is of stone and not of grass: a floor, and higher up a wall', () => {
-    const pieces = [land(0, 10, 0, '#3f9a37'), land(10, 20, 18, '#9b9b9b'), land(20, 30, 24, '#9b9b9b'), land(30, 40, 24, 1), land(40, 50, 18, '#2f9b2f')];
-    expect([5, 15, 25, 35, 45].map((x) => at(kindsOf(surveyOf(...pieces), 'none'), x))).toEqual(['grass', 'floor', 'wall', 'wall', 'grass']);
-    // in an open world nothing is told by its colour: what the original's pictures do not show is no land of its own
-    expect([15, 25].map((x) => at(kindsOf(surveyOf(...pieces), 'grass'), x))).toEqual(['grass', 'grass']);
-  });
-
   it('has its heights as they were read', () => {
     const survey = surveyOf(land(0, 10, 7, 184));
     expect(reliefOf(survey)).toEqual({ x0: survey.x0, z0: survey.z0, step: 1, cols: survey.cols, rows: survey.rows, heights: survey.heights });

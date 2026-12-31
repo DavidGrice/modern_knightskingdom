@@ -33,12 +33,14 @@ const sill = (z: number, far = false): SetDown => ({ ...put('sill', 0, 0, z), z:
 /** how high the ground is on the hill that a castle stands on, which its bridge leads up to */
 const HILL = 51.2;
 /** King Leo's castle: the hill, with the drawbridge, and on it the keep, with the gate and a throne within. Cedric has the same
- *  one, and so has the Sister Keep. */
-const castle = (open: boolean): SetDown[] => [
-  { ...put('castleHill', 0, 0, -140.85), open },
-  { ...put('castleKeep', 5.95, HILL, -131.36), open },
+ *  one, and so have the Sister Keep and the six challenge grounds (challengeGrounds/plan.ts). `bridge`: whether that is down,
+ *  `gate` whether that is up. */
+export const castleWith = (bridge: boolean, gate: boolean): SetDown[] => [
+  { ...put('castleHill', 0, 0, -140.85), open: bridge },
+  { ...put('castleKeep', 5.95, HILL, -131.36), open: gate },
   sill(0),
 ];
+const castle = (open: boolean): SetDown[] => castleWith(open, open);
 
 /** The castles with what each of them has that the others have not. Cedric has a tower on every corner of his, a crossbow on one
  *  and a catapult on another; the Sister Keep has a cannon on the grass beside it. */

@@ -11,8 +11,8 @@ import { feastOffer } from './feast/feast';
 import { getMountedRegion, sampleTemplateGroundY, visitedValley } from './ground';
 import { inPlay } from './inPlay';
 import { playerState } from './playerState';
-import { topUnder } from './solidGeometry';
-import { solidsIn } from './solids';
+import { roomFor, topUnder, within } from './solidGeometry';
+import { solidsIn, standingSolids } from './solids';
 import { useGameStore, type GameState } from './store/gameStore';
 import { joustNow } from './tilt/now';
 import { TRIALS, startTrial, trialOf, trialRunning } from './trials';
@@ -38,6 +38,10 @@ const couldLiveHere = (at: string): boolean => {
   return (visitedValley(at)?.holds(x, z) ?? true) && topUnder(solidsIn(at), x, z, 0, Infinity) === -Infinity;
 };
 
+/** whether somebody on horseback has room at a spot of `at` (metres): a marker or a ring of a trial stands there, or one rides that way */
+const RIDER = { r: 1.2, low: 0.3, high: 2.6 };
+const isFreeAt = (at: string, x: number, z: number): boolean => roomFor(within(solidsIn(at), x, z, 2 * RIDER.r), standingSolids(at), x, z, RIDER);
+
 /** what is offered to the player where they are, or null */
 export function offerOf(st: Pick<GameState, 'destination' | 'claimedWorlds' | 'claimWorld' | 'notify' | 'buildings' | 'chronicle' | 'inventory' | 'interior'>): Offer | null {
   const at = st.destination;
@@ -60,7 +64,7 @@ export function offerOf(st: Pick<GameState, 'destination' | 'claimedWorlds' | 'c
   return {
     mark, words, more,
     accept: () => {
-      const word = startTrial(at);
+      const word = startTrial(at, (x, z) => isFreeAt(at, x, z));
       if (word) st.notify(word, true);
     },
   };

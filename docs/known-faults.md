@@ -25,7 +25,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - While you are inside a building at home, the raiders lose you and only wander about. If you have just struck one of them, the others near him first head for an empty corner of the map, where the rooms are hidden. (`enemyAi/step.ts`)
 - The skeletons of the night walk through the walls of a room and strike you in it. You cannot mark them there. (`directors/nightSkeletons.ts`, `enemyAi/movement.ts`)
 - When you are knocked out, the enemies vanish in every world, not only in yours. (`combat/playerDamage.ts`)
-- On the challenge grounds, people and enemies can slip through thin castle walls of the landscape. (`nav/grid.ts`)
 - The raiders' ram goes for the first shut door you ever placed, even a garden door, and can end up ramming the palisade beside a gate. (`raiderRam.ts`)
 - A raider who comes in on the far side of the homestead wanders about until chance brings him near you. (`enemyAi/step.ts`)
 - A skeleton that chases you from far away gets stuck at the castle wall instead of walking round to the open gate. (`enemyAi/step.ts`)
@@ -80,7 +79,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - Richard's own cannon, catapult and workbenches fall to a single shot from an engine nearby. Once the challenge is over, they never come back. (`data/buildables/catalog.ts`)
 - What a challenge sets up can stand inside something you built on that spot. (`game/campaign.ts`)
 - During the first, you cannot work on your own sites near the castle's drawbridge. (`interaction/findTarget.ts`)
-- The ring race on the fourth ground cannot be won: the five rings stand about 150 meters apart, and each is gold for only 1.2 seconds. (`challengeModes.ts`)
 
 ## Windows, words and controls
 

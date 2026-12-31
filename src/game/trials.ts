@@ -6,7 +6,7 @@ import { BUILD_CHALLENGE_ID, BUILD_CHALLENGE_TARGET, BUILD_CHALLENGE_TIME_MS, bu
 import {
   DEFEND_TIME_MS, GATHER_TARGET_COUNT, GATHER_TIME_MS, JOUST_RING_ACTIVE_MS, JOUST_RING_COUNT,
   defendChallengeState, gatherChallengeState, isDefendChallenge, isGatherChallenge, isJoustChallenge, joustChallengeState,
-  startDefendChallenge, startGatherChallenge, startJoustChallenge,
+  startDefendChallenge, startGatherChallenge, startJoustChallenge, type IsFree,
 } from './challengeModes';
 import type { MarkName } from '@/lib/marks';
 
@@ -35,8 +35,8 @@ export const TRIALS: Record<TrialKind, { mark: MarkName; words: string; more: st
   joust: {
     mark: 'horse',
     words: 'Run the ring race',
-    more: `Run through ${JOUST_RING_COUNT} rings while they are gold`,
-    toast: `Go! Run through the ring that is gold. Each of the ${JOUST_RING_COUNT} rings is gold for only ${JOUST_RING_ACTIVE_MS / 1000} seconds.`,
+    more: `Ride or run through ${JOUST_RING_COUNT} rings while they are gold`,
+    toast: `Go! The first ring stands gold beside the road, in the north. After it each of the ${JOUST_RING_COUNT} is gold for ${JOUST_RING_ACTIVE_MS / 1000} seconds: the sooner you are through, the better.`,
   },
 };
 
@@ -49,13 +49,13 @@ export function trialOf(ground: string | null): TrialKind | null {
   return null;
 }
 
-/** start the ground's minigame, as its own panel's button always did; returns what to say (null: none here) */
-export function startTrial(ground: string): string | null {
+/** start the ground's minigame (`isFree`: where nothing stands in its way there), as its own panel's button always did; returns what to say (null: none here) */
+export function startTrial(ground: string, isFree?: IsFree): string | null {
   const kind = trialOf(ground);
   if (kind === 'build') startBuildChallenge();
-  else if (kind === 'gather') startGatherChallenge(ground);
+  else if (kind === 'gather') startGatherChallenge(ground, isFree);
   else if (kind === 'defend') startDefendChallenge(ground);
-  else if (kind === 'joust') startJoustChallenge(ground);
+  else if (kind === 'joust') startJoustChallenge(ground, isFree);
   return kind ? TRIALS[kind].toast : null;
 }
 

@@ -78,6 +78,16 @@ export function rotMask(mask: number, quarters: number): number {
   return m;
 }
 
+/** The piece whose road leads to these sides and to no other, and how many quarters it is turned to the left for that. One that leads
+ *  to a single side goes on through to the other: a dead end needs a road on it too. */
+export function plateFor(want: number): { id: string; quarters: number } {
+  const through = want === N || want === So ? N | So : want === E || want === W ? E | W : want;
+  for (const { id, mask } of PIECES) {
+    for (let quarters = 0; quarters < 4; quarters++) if (rotMask(mask, quarters) === through) return { id, quarters };
+  }
+  return { id: PIECES[0].id, quarters: 0 }; // (one by itself)
+}
+
 /** The signpost's own tile. Every leg below is anchored to it, so moving
  *  SIGNPOST slides the whole network as one piece instead of tearing a leg
  *  off the junction. Where a leg ENDS is a separate question: those cells are

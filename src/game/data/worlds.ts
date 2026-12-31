@@ -1,11 +1,11 @@
 // The places one can go to: the realm's worlds, those the game has laid itself, the Crypt, the arena and the six challenge
 // grounds.
 //
-// The worlds and the challenge grounds are the original game's own maps, each a landscape in one file with everything that
-// stood on it (game/templateBake.ts makes one ready to be drawn). The worlds, and the places the game has laid, stand round the
-// homestead on one map (realm/plan.ts), and one walks from the one to the other. The Crypt, the arena and the challenge
-// grounds lie far off from all of that, side by side in the same space. `origin` is where the middle of a place comes to lie,
-// so to be taken there is no more than to be put down there: the travel map (TravelWindow.tsx) does so.
+// The worlds are the original game's own maps, each a landscape in one file with everything that stood on it
+// (game/templateBake.ts makes one ready to be drawn). They, and the places the game has laid, stand round the homestead on one
+// map (realm/plan.ts), and one walks from the one to the other. The Crypt, the arena and the challenge grounds lie far off from
+// all of that, side by side in the same space. `origin` is where the middle of a place comes to lie, so to be taken there is no
+// more than to be put down there: the travel map (TravelWindow.tsx) does so.
 //
 // The worlds with a place to arrive are open: one can walk as far as their land goes (playerPhysics/collide.ts).
 // Everywhere else it is `radius` round the origin.
@@ -18,7 +18,7 @@ import { WORLD_PLACES, type Place, type PlacedWorld } from './places';
 import type { SkyId } from './skies';
 
 /** Metres to one unit of a landscape's file, where its destination says nothing else (`worldScale`). The homestead's
- *  meadow and the challenge grounds are drawn at it, and all that is there was laid out to it. */
+ *  meadow is drawn at it, and all that is there was laid out to it. */
 export const TEMPLATE_WORLD_SCALE = 0.32;
 
 export interface WorldDestination {
@@ -203,8 +203,8 @@ const ARENA_DESTINATION: WorldDestination = {
   ambience: 'silent',
 };
 
-// The six challenge grounds, where Richard's challenges are played (data/campaign.ts): smaller maps of the original's, at
-// the scale of the homestead's meadow. Each `radius` is a little more than half its map's diagonal.
+// The six challenge grounds, where Richard's challenges are played (data/campaign.ts). The game lays them itself
+// (game/challengeGrounds/), each a level field within hills: `radius` is how far one can walk there, every way from the middle.
 const CHALLENGE_ORIGIN = { x: -4200, z: -4200 };
 const CHALLENGE_SPACING = 650; // none of the circles below meets another
 
@@ -214,45 +214,49 @@ export const CHALLENGE_DESTINATIONS: WorldDestination[] = [
   {
     id: 'challenge-1', name: 'Challenge Ground I',
     blurb: 'The first of the six grounds where Richard trains new knights.',
-    thumb: '', model: '/assets/worlds/challenge-1.glb', middle: [292, 0, 1002.129],
+    thumb: '', model: '',
     origin: { x: CHALLENGE_ORIGIN.x, z: CHALLENGE_ORIGIN.z }, radius: 175,
   },
   {
     id: 'challenge-2', name: 'Challenge Ground II',
     blurb: 'The second of the six grounds where Richard trains new knights.',
-    thumb: '', model: '/assets/worlds/challenge-2.glb', middle: [270, 0, 1000.212],
+    thumb: '', model: '',
     origin: { x: CHALLENGE_ORIGIN.x + CHALLENGE_SPACING, z: CHALLENGE_ORIGIN.z }, radius: 190,
     requires: 'challenge-1',
   },
   {
     id: 'challenge-3', name: 'Challenge Ground III',
     blurb: 'The third of the six grounds where Richard trains new knights.',
-    thumb: '', model: '/assets/worlds/challenge-3.glb', middle: [310.734, 0, 990.212],
+    thumb: '', model: '',
     origin: { x: CHALLENGE_ORIGIN.x + CHALLENGE_SPACING * 2, z: CHALLENGE_ORIGIN.z }, radius: 185,
     requires: 'challenge-2',
   },
   {
     id: 'challenge-4', name: 'Challenge Ground IV',
     blurb: 'The fourth of the six grounds where Richard trains new knights.',
-    thumb: '', model: '/assets/worlds/challenge-4.glb', middle: [242.15, 0, 959.262],
+    thumb: '', model: '',
     origin: { x: CHALLENGE_ORIGIN.x + CHALLENGE_SPACING * 3, z: CHALLENGE_ORIGIN.z }, radius: 235,
     requires: 'challenge-3',
   },
   {
     id: 'challenge-5', name: 'Challenge Ground V',
     blurb: 'The fifth of the six grounds where Richard trains new knights.',
-    thumb: '', model: '/assets/worlds/challenge-5.glb', middle: [511.432, 0, 908.853],
+    thumb: '', model: '',
     origin: { x: CHALLENGE_ORIGIN.x + CHALLENGE_SPACING * 4, z: CHALLENGE_ORIGIN.z }, radius: 260,
     requires: 'challenge-4',
   },
   {
     id: 'challenge-6', name: 'Challenge Ground VI',
     blurb: 'The last of the six grounds where Richard trains new knights.',
-    thumb: '', model: '/assets/worlds/challenge-6.glb', middle: [511.432, 0, 1000.212],
+    thumb: '', model: '',
     origin: { x: CHALLENGE_ORIGIN.x + CHALLENGE_SPACING * 5, z: CHALLENGE_ORIGIN.z }, radius: 235,
     requires: 'challenge-5',
   },
 ];
+
+const CHALLENGE_GROUNDS = new Set(CHALLENGE_DESTINATIONS.map(({ id }) => id));
+/** whether `destination` is one of the six */
+export const isChallengeGround = (destination: string | null): destination is string => destination !== null && CHALLENGE_GROUNDS.has(destination);
 
 export const WORLD_DESTINATION_BY_ID: Record<string, WorldDestination> =
   Object.fromEntries([...WORLD_DESTINATIONS, ...OWN_DESTINATIONS, DUNGEON_DESTINATION, ARENA_DESTINATION, ...CHALLENGE_DESTINATIONS].map((d) => [d.id, d]));

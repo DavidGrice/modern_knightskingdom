@@ -5,7 +5,7 @@
 // Richard's soldiers marching up the road in file, shields up (G-10's clips), and halting there. Mounted in
 // ChallengeRunner.tsx; each piece shows only while game/campaign.ts says the challenge has it out.
 //
-// Everything stands on the bake's ground under it (destinationGroundY, the floor the player walks), in world metres,
+// Everything stands on the ground under it (destinationGroundY, the floor the player walks), in world metres,
 // so outside DestinationScope's origin-offset group: like ChallengeRunner's rings, and RaiderRam's ram, the tower is
 // driven through refs in the frame rather than React re-renders.
 import { Suspense, useRef, useState } from 'react';
@@ -35,7 +35,7 @@ import { useWorldFrame } from '../world/useWorldFrame';
 const BOMB: [number, number, number] = [-86 * UNIT, 53.7 * UNIT, 0];
 /** the ticking's own length (snd067, 1.6 s): played again as each one ends */
 const TICK_SECONDS = 1.6;
-/** Richard's soldiers, as the three in the bake are */
+/** Richard's soldiers, as the three on the original's own map are */
 const SOLDIER = originalLook('Soldier', 'minifigrichardstrong02');
 const MARCH = walkClip({ weapon: 'sword', shield: true });
 

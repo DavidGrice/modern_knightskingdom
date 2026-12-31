@@ -14,7 +14,7 @@ import { isTree } from '@/lib/landscape';
 import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { UNIT } from '@/lib/scale';
 import { castAndCatchShadows } from '@/lib/shadows';
-import { BAKED_OVERHEAD, LEFT_OUT, PLATE_THICK, PLATES, ROADS, SET_ANEW, SET_OUT, type SetOut, type Triangles } from './data/bakes';
+import { LEFT_OUT, PLATE_THICK, PLATES, ROADS, SET_ANEW, SET_OUT, type SetOut, type Triangles } from './data/bakes';
 import { hemOf } from './cracks';
 import { TEMPLATE_WORLD_SCALE, type WorldDestination } from './data/worlds';
 import { indexGround } from './groundIndex';
@@ -24,8 +24,8 @@ import { plantTrees } from './woods';
 
 /** The bake of a place one visits, as loaded (`scene`), made ready: its `middle` at (0, 0, 0), without what is left out of
  *  it, and what is set out on it, and its roads, as large as beside a minifigure, however large the land is drawn. `land` is the ground there,
- *  in the eight worlds with what is missing from it, to the edge of its lot in the realm (missingGround.ts), and turned as it
- *  lies there; and `rest` what is no ground to stand on: what hangs overhead, the flags, the trees. (A tree is a print on an upright card, and a card that leans a
+ *  in the eight worlds with what is missing from it, to the edge of its lot in the realm (missingGround.ts), and turned as it lies
+ *  there; and `rest` what is no ground to stand on: the flags, the trees. (A tree is a print on an upright card, and a card that leans a
  *  little is, seen from above, a strip ten centimetres wide and ten metres up.) Both are drawn partly from what is `scene`'s
  *  own and partly from what is made here, so whoever draws them disposes of what they drew. `trees`: where those of an open
  *  world are, for its map. */
@@ -33,7 +33,7 @@ export function visitedBake(
   scene: THREE.Object3D, dest: Pick<WorldDestination, 'id' | 'middle' | 'worldScale' | 'quarters'>,
 ): { land: THREE.Object3D; rest: THREE.Object3D; trees: Tree[] } {
   const land = scene.clone(true), rest = new THREE.Group(), scale = dest.worldScale ?? TEMPLATE_WORLD_SCALE;
-  const roads = plates(dest), overhead = BAKED_OVERHEAD[dest.id] ?? [];
+  const roads = plates(dest);
   const out = [LEFT_OUT, SET_ANEW].flatMap((those) => Object.values(those[dest.id] ?? {}).flat()).concat(roads.flatMap(({ all }) => all));
   const times = UNIT / scale, things = Object.values(SET_OUT[dest.id] ?? {}).map((thing) => onTheGround(thing, times));
   meshesOf(land).forEach((mesh, i) => {
@@ -42,7 +42,7 @@ export function visitedBake(
       rest.add(mesh);
       return;
     }
-    const whole = mesh.geometry, up = overhead.filter(([of]) => of === i), gone = [...out.filter(([of]) => of === i), ...up];
+    const whole = mesh.geometry, gone = out.filter(([of]) => of === i);
     const laid = roads.flatMap(({ runs, lie }) => {
       const theirs = runs.filter(([of]) => of === i);
       return theirs.length ? lie.map((at) => only((t) => isIn(theirs, t), whole).toNonIndexed().applyMatrix4(at)) : [];
@@ -54,16 +54,12 @@ export function visitedBake(
     }
     if (gone.length) mesh.geometry = only((t) => !isIn(gone, t), whole);
     if (!mesh.geometry.index?.count && gone.length) mesh.removeFromParent(); // (nothing else is of that colour)
-    if (!up.length) return;
-    const hung = mesh.clone();
-    hung.geometry = only((t) => isIn(up, t), whole).toNonIndexed(); // with no corners but its own, for its size's sake
-    rest.add(hung);
   });
   const middle = new THREE.Vector3(...dest.middle ?? [0, 0, 0]);
   for (const part of [land, rest]) lay(part, middle, scale, dest.quarters);
   let trees: Tree[] = [];
   const lot = lotOf(dest.id);
-  if (lot) { // (a challenge ground lies in a field: TemplateWorld.tsx)
+  if (lot) {
     const ground = indexGround(land), hem = hemOf(land, ground), missing = missingGround(land, lot, ground);
     if (hem) rest.attach(hem);
     if (missing) land.attach(missing);

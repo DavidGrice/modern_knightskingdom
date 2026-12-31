@@ -182,8 +182,9 @@ const andBesideTheRoad = memoEach((region: string | null) => memoLast((standing:
 }));
 /** The trees and the rocks that stand in a world, and what stands beside its road just now. The same list as long as they are
  *  the same, whatever is struck at one of them, or picked. */
-export const standingSolids = (region: string | null): readonly Round[] => (
-  andBesideTheRoad(region)(woods(region)(useGameStore.getState().nodes), woodsIn(region), useRoad.getState().things)
-);
+export const standingSolids = (region: string | null): readonly Round[] => {
+  const { nodes, claimedWorlds } = useGameStore.getState();
+  return andBesideTheRoad(region)(woods(region)(nodes), woodsIn(region, claimedWorlds[region ?? '']), useRoad.getState().things);
+};
 
 exposeDebug('__kksolids', solidsIn);

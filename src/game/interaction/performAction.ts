@@ -32,6 +32,7 @@ import { takeUp } from './wayfarers';
 import { talkTo } from '../villageTalk';
 import { postLadders } from '../guardPost';
 import { campaignGateWorked, campaignPieceSet } from '@/game/campaign';
+import { workGate } from '@/game/castleGates';
 import { setAlight } from '@/game/hideoutAssault';
 import { siegeAct } from '@/game/strongholdSiege';
 import { bind } from '@/game/prisoners/bind';
@@ -247,7 +248,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     st.openAbilities(t.id as HungId);
   } else if (t.kind === 'campaign_gate') {
     // G-12a · a challenge ground's own drawbridge or portcullis, which its challenge waits on (game/campaign.ts)
-    campaignGateWorked(st, t.id, (gate) => audio.play(gate, 0.8));
+    campaignGateWorked(st, t.id, workGate);
   } else if (t.kind === 'campaign_piece') {
     // G-14a · the next piece of Richard's jail, laid as the home bench's are
     campaignPieceSet(st, () => audio.play('brick_link', 0.5));

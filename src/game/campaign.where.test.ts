@@ -31,7 +31,7 @@ describe('where the step under way is to be done', () => {
   it('is the place to be reached, whoever is to be spoken to, the gate that is to be worked, the bench', () => {
     for (const { ground, n, wait } of of('reach')) expect(where({ ground, n })).toEqual(spot(ground, asked(wait, 'reach')));
     for (const { ground, n, wait } of of('talk')) expect(where({ ground, n })).toEqual(spot(ground, CAMPAIGN[ground].cast[asked(wait, 'talk') as string]!));
-    for (const { ground, n } of of('act')) expect(where({ ground, n })).toEqual(spot(ground, CAMPAIGN[ground].gates!));
+    for (const { ground, n, wait } of of('act')) expect(where({ ground, n })).toEqual(spot(ground, CAMPAIGN[ground].gates![asked(wait, 'act') as 'drawbridge']));
     for (const { ground, n } of [...of('set'), ...of('paint')]) expect(where({ ground, n })).toEqual(spot(ground, CAMPAIGN[ground].bench!));
   });
 

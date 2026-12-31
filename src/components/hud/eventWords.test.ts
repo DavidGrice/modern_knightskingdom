@@ -110,7 +110,7 @@ describe('a trial', () => {
   it('of the rings', () => {
     at(GROUND[3]);
     startTrial(GROUND[3]);
-    expect(event()).toEqual({ title: 'Run through the rings', words: 'Ring 1 of 5', left: 45, share: 0 });
+    expect(event()).toEqual({ title: 'Run through the rings', words: 'Ring 1 of 5', left: 90, share: 0 });
     Object.assign(joustChallengeState, { ringIndex: 2, hits: 2, precisionSum: 1.64 });
     expect(event()).toMatchObject({ words: 'Ring 3 of 5, 82% precision', share: 0.4 });
     joustChallengeState.ringIndex = 5;

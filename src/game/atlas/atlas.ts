@@ -12,7 +12,7 @@ import { ROADS } from '../data/bakes';
 import { INTERIORS, pocketFor } from '../data/interiors';
 import { fileOf } from '../data/modelSizes';
 import { WORLD_HALF } from '../data/world';
-import { ARENA_ORIGIN, ARENA_RADIUS, isOpenWorld, isOwnPlace, resolveDestPoint, WORLD_DESTINATION_BY_ID } from '../data/worlds';
+import { ARENA_ORIGIN, ARENA_RADIUS, isChallengeGround, isOpenWorld, isOwnPlace, resolveDestPoint, WORLD_DESTINATION_BY_ID } from '../data/worlds';
 import { dungeonState } from '../dungeon';
 import { getMountedRegion, groundVersion, isBeneath, surveyVisited } from '../ground';
 import { isHidden } from '../hideouts';
@@ -20,7 +20,8 @@ import { sceneryIn, type Setting } from '../scenery';
 import { sitesIn, type SocketSite } from '../sites/sites';
 import type { MapReach } from '../store/appStore';
 import type { GameState } from '../store/gameStore';
-import type { PlacedBuilding, ResourceNodeState } from '../types';
+import type { ClaimedPlot, PlacedBuilding, ResourceNodeState } from '../types';
+import { challengeLand } from './challengeGrounds';
 import { homeLand } from './home';
 import { kindsOf, plainOf, reliefOf } from './landscape';
 import { ownLand } from './ownPlaces';
@@ -29,7 +30,7 @@ import { laidPlates, waysOf, type Plate } from './roads';
 import { arenaLand, cryptLand, roomLand } from './rooms';
 
 /** what of the game's state is on a map */
-type Known = Pick<GameState, 'destination' | 'interior' | 'buildings' | 'keep' | 'sites' | 'nodes' | 'waterworks' | 'landTier' | 'hideouts'>;
+type Known = Pick<GameState, 'destination' | 'interior' | 'buildings' | 'keep' | 'sites' | 'nodes' | 'waterworks' | 'landTier' | 'hideouts' | 'claimedWorlds'>;
 
 const NOWHERE: Land = { beyond: 'none', patches: [], trees: [], ways: [], built: [] };
 
@@ -41,11 +42,12 @@ export function layWoods(world: string, trees: readonly Tree[]): void { woods = 
 
 /** a plate of a world's road, as large as beside a minifigure (metres) */
 const PLATE_LONG = 256 * UNIT;
-function groundOf(world: string, _version: number, trees: readonly Tree[], beneath: boolean): Land {
+function groundOf(world: string, _version: number, trees: readonly Tree[], beneath: boolean, plot?: ClaimedPlot): Land {
+  if (isChallengeGround(world)) return challengeLand(world, plot);
   if (isOwnPlace(world)) return ownLand(world, beneath) ?? NOWHERE;
   const survey = surveyVisited(), dest = WORLD_DESTINATION_BY_ID[world], { origin } = dest;
   if (!survey) return NOWHERE;
-  const beyond = isOpenWorld(world) ? plainOf(survey) : 'none';
+  const beyond = plainOf(survey);
   return {
     beyond, grid: kindsOf(survey, beyond), relief: reliefOf(survey), patches: [], built: [],
     trees: trees.map(({ x, z, r }) => ({ x: origin.x + x, z: origin.z + z, r })),
@@ -102,7 +104,7 @@ export function mapHere(st: Known, reach: MapReach = 'near'): PlaceMap {
   if (world === 'arena') return { land: arenaLand(arenaState.env ?? 'earth'), reach: ARENA_RADIUS + ROUND.arena, middle: ARENA_ORIGIN };
   const isThere = world === null || getMountedRegion() === world, beneath = isBeneath(), floor = floorOf(beneath);
   const ground = !isThere ? NOWHERE : world === null ? homeLand(groundVersion(), st.landTier, st.waterworks)
-    : floor.groundOf(world, groundVersion(), woods?.world === world ? woods.trees : NO_TREES, beneath);
+    : floor.groundOf(world, groundVersion(), woods?.world === world ? woods.trees : NO_TREES, beneath, st.claimedWorlds[world]);
   return {
     land: !isThere ? ground : floor.withAll(
       ground, buildingsIn(st.buildings, world), sitesOf(st.keep, st.sites, world), sceneryIn(world), nodesIn(st.nodes, world), isHidden(st.hideouts, world),

@@ -72,9 +72,10 @@ function insideOf(rock: Rock, origin: { x: number; z: number }, floorAt: (x: num
 }
 
 /** how much of a tree's breadth its crown is, and half the breadth of a way (metres) */
-const CROWN = 0.8, WAY_HALF = 2.3;
+const CROWN = 0.8;
+export const WAY_HALF = 2.3;
 type Woods = Record<'tall' | 'low', readonly { x: number; z: number; scale: number }[]>;
-const treesOf = ({ tall, low }: Woods, origin: { x: number; z: number }): Tree[] => ([['scenery/l347100', tall], ['scenery/l243500', low]] as const).flatMap(([model, those]) => (
+export const treesOf = ({ tall, low }: Woods, origin: { x: number; z: number }): Tree[] => ([['scenery/l347100', tall], ['scenery/l243500', low]] as const).flatMap(([model, those]) => (
   those.map(({ x, z, scale }) => ({ x: origin.x + x, z: origin.z + z, r: CROWN * branchesOf(model, UNIT * scale) }))
 ));
 /** from so far south on to so far (metres), always in the middle of the way */

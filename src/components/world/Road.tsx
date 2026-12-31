@@ -17,7 +17,7 @@
 // through, and each cell works out which of the four pieces it is and which
 // way it faces from the neighbours it has. Which is how the set works.
 import { useMemo } from 'react';
-import { PIECES, ROAD_TILE, rotMask, routeCells, N, E, So, W } from '@/game/data/road';
+import { plateFor, ROAD_TILE, routeCells, N, E, So, W } from '@/game/data/road';
 import { GRID_UNIT, UNIT } from '@/lib/scale';
 import PropModel from './PropModel';
 import { useGroundY } from './useGround';
@@ -35,19 +35,8 @@ export default function Road() {
       if (has.has(`${x + 1},${z}`)) want |= E;
       if (has.has(`${x},${z + 1}`)) want |= So;
       if (has.has(`${x - 1},${z}`)) want |= W;
-      // a dead end still needs a road through it, or the tile reads as grass
-      if (want === N || want === So) want = N | So;
-      if (want === E || want === W) want = E | W;
-
-      for (const piece of PIECES) {
-        for (let q = 0; q < 4; q++) {
-          if (rotMask(piece.mask, q) === want) {
-            return { key: `${x},${z}`, url: `${S}/${piece.id}.glb`, x: x * ROAD_TILE, z: z * ROAD_TILE, yaw: (q * Math.PI) / 2 };
-          }
-        }
-      }
-      // nothing matches (an isolated cell): lay a straight rather than a hole
-      return { key: `${x},${z}`, url: `${S}/${PIECES[0].id}.glb`, x: x * ROAD_TILE, z: z * ROAD_TILE, yaw: 0 };
+      const { id, quarters } = plateFor(want);
+      return { key: `${x},${z}`, url: `${S}/${id}.glb`, x: x * ROAD_TILE, z: z * ROAD_TILE, yaw: (quarters * Math.PI) / 2 };
     });
   }, []);
   const groundY = useGroundY();

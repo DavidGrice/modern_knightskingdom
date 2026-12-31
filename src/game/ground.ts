@@ -14,7 +14,7 @@
 // ("Cannot access 'useGameStore' before initialization").
 import * as THREE from 'three';
 import { BATTLE_DOME, STORM_WORLD } from './data/world';
-import { isOwnPlace, TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
+import { isChallengeGround, isOwnPlace, TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
 import { indexGround, overlaid, type GroundIndex, type Survey } from './groundIndex';
 import { countryMeets, countryY } from './realm/country';
 import { boxOf, HOME_REACH, inRealm, LOTS, lotOf, placeOn } from './realm/plan';
@@ -28,7 +28,7 @@ let home: Laid | null = null;
 /** The land of a place. `over`: a second piece of ground that lies over the first, the hill over a mine. `lastY`: the last height
  *  found there: what stands past the edge of the ground is held at it, for the ground there is metres up a hillside, and 0 is a
  *  fall through the bottom of the map */
-interface Place { region: string; ground: Laid | null; over: Laid | null; lastY: number; valley?: Valley | null }
+interface Place { region: string; ground: Laid | null; over: Laid | null; lastY: number; valley?: Valley | null; plain?: number | null }
 /** those of the realm's places whose land is laid */
 const lands = new Map<string, Place>();
 /** the one the player is in, once its land is laid; none while they are at home or out in the open country */
@@ -221,9 +221,17 @@ export function visitedValley(destination: string | null): Valley | null {
 }
 
 /** How high the plain lies that goes on all round as far as one can see, for whoever looks out over it from a hill
- *  (components/world/Sky.tsx): the open country, and the sea round that. Null where there is none: past a challenge ground there is
- *  but the land that is painted on the sky. */
-export const plainLevel = (): number | null => (inRealm(here) ? 0 : null);
+ *  (components/world/Sky.tsx): the open country, and the sea round that, or the one round a challenge ground. Null where there is
+ *  none: round the Crypt and the arena there is but what is painted on the sky, if that. */
+export function plainLevel(): number | null {
+  if (inRealm(here)) return 0;
+  if (!visited) return null;
+  if (visited.plain === undefined) {
+    const reach = isChallengeGround(visited.region) ? visitedGroundBounds() : null;
+    visited.plain = reach && visitedGroundAt(reach.minX + 1, reach.minZ + 1);
+  }
+  return visited.plain;
+}
 
 /** Where two pieces of a landscape meet they may leave a hair's breadth of nothing between them. This far to either side
  *  of it is ground again. */

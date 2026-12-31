@@ -1,70 +1,149 @@
-// Whether everybody and everything Richard's challenges set down stands where the challenges say it does: on level ground,
-// clear of what the original's maps have standing there. Only the maps know, and those are not in the repository
-// (public/assets), so this runs on a machine that has them.
-import * as THREE from 'three';
-import { beforeAll, describe, expect, it } from 'vitest';
-import { hasFile, loadGlb } from '@/testing/assets';
-import { indexGround } from '../groundIndex';
-import { visitedBake } from '../templateBake';
-import { CAMPAIGN } from './campaign';
+// Whether everybody and everything Richard's challenges set down stands where the grounds have room for it (challengeGrounds/), and
+// whether the player gets there: along the road from where they arrive, up the ramp, into the castle.
+import { createElement } from 'react';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import ChallengeGround from '@/components/places/ChallengeGround';
+import { mountScene, type Mounted } from '@/testing/scene';
+import { arrivalOf, castleFootOf, coursesOf, markersOf, PLATE_LONG, PLATE_TOP, PLATFORM, planOf } from '../challengeGrounds/plan';
+import { visitedGroundAt } from '../ground';
+import { collide } from '../playerPhysics/collide';
+import { floorUnder } from '../playerPhysics/floor';
+import { roomFor, topUnder, within } from '../solidGeometry';
+import { solidsIn, standingSolids } from '../solids';
+import { useGameStore } from '../store/gameStore';
+import type { PlacedBuilding } from '../types';
+import { BUILDABLE_BY_ID } from './buildables';
+import { halvesOf } from './fronts';
+import { CAMPAIGN, CAMPAIGN_BEATS } from './campaign';
 import { CHALLENGE_DESTINATIONS } from './worlds';
 
+vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
+
 interface Spot { x: number; z: number }
-/** how high a road lies over the meadow it is laid on, as every one of them does */
-const ROAD = 0.512;
+const st = () => useGameStore.getState();
 
-describe.each(CHALLENGE_DESTINATIONS)('$name (this machine only)', (dest) => {
-  const { cast, engines = [], bench, cedric, model, tower, column, gates, steps } = CAMPAIGN[dest.id];
-  const here = hasFile(dest.model);
-  /** the height of its ground: past the map's edge the meadow */
-  let height: (x: number, z: number) => number;
+describe.each(CHALLENGE_DESTINATIONS)('$name', (dest) => {
+  const { id, origin } = dest, { cast, engines = [], cedric, model, tower, column, gates, steps } = CAMPAIGN[id], done = CAMPAIGN_BEATS[id].length;
+  let mounted: Mounted;
   beforeAll(async () => {
-    if (!here) return;
-    const { heightAt } = indexGround(new THREE.Group().add(visitedBake(await loadGlb(dest.model), dest).land));
-    height = (x, z) => heightAt(x, z) ?? 0;
+    useGameStore.setState({ destination: id, campaign: {}, buildings: [], nodes: [], claimedWorlds: {} });
+    mounted = await mountScene(createElement('group', { position: [origin.x, 0, origin.z] }, createElement(ChallengeGround, { dest })));
+    mounted.scene.updateMatrixWorld(true);
   });
+  afterEach(() => useGameStore.setState({ campaign: {}, buildings: [], claimedWorlds: {} }));
+  afterAll(async () => { await mounted.unmount(); useGameStore.setState({ destination: null }); });
 
-  /** how high the ground is all over a round spot, the lowest and the highest */
-  function levels({ x, z }: Spot, r: number): [low: number, high: number] {
-    const found: number[] = [];
-    for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) if (Math.hypot(i, j) <= 8) found.push(height(x + (i * r) / 8, z + (j * r) / 8));
-    return [Math.min(...found), Math.max(...found)];
+  const inWorld = ({ x, z }: Spot) => ({ x: origin.x + x, z: origin.z + z });
+  const height = (at: Spot) => { const { x, z } = inWorld(at); return visitedGroundAt(x, z)!; };
+  /** that a round spot is clear of all that is solid, of every tree and (its middle told) level, but for the edge of the road */
+  function expectRoom(what: string, at: Spot, r: number): void {
+    const { x, z } = inWorld(at), y = height(at), near = within(solidsIn(id), x, z, r);
+    expect([what, roomFor(near, standingSolids(id), x, z, { r, low: y + 0.3, high: y + 2 })]).toEqual([what, true]);
+    for (let i = 0; i < 12; i++) {
+      const round = { x: at.x + Math.sin(i / 6 * Math.PI) * r, z: at.z + Math.cos(i / 6 * Math.PI) * r };
+      expect(Math.abs(height(round) - y), `${what}, ${i}`).toBeLessThan(PLATE_TOP + 0.001);
+    }
   }
-  /** that a round spot is level, up to a kerb's height, and on the meadow or on the road */
-  function expectLevel(what: string, at: Spot, r: number): void {
-    const [low, high] = levels(at, r);
-    expect([what, low >= 0, high <= ROAD + 0.01], `${low} to ${high}`).toEqual([what, true, true]);
+  const along = (from: Spot, to: Spot, many = 20) => Array.from({ length: many + 1 }, (_, i) => ({ x: from.x + ((to.x - from.x) * i) / many, z: from.z + ((to.z - from.z) * i) / many }));
+  /** a walk straight on from one spot to another, as the player walks (or rides): where it ends */
+  function walk(from: Spot, to: Spot, riding = false): Spot & { y: number } {
+    let { x, z } = inWorld(from), { y } = floorUnder(st(), x, z, 100, riding);
+    const far = Math.hypot(to.x - from.x, to.z - from.z), dx = (to.x - from.x) / far, dz = (to.z - from.z) / far;
+    y = floorUnder(st(), x, z, height(from), riding).y;
+    for (let gone = 0; gone < far; gone += 0.07) {
+      ({ nx: x, nz: z } = collide(st(), riding, { x, y, z }, x + dx * 0.07, z + dz * 0.07));
+      const floor = floorUnder(st(), x, z, y, riding).y;
+      y = floor > y ? y + (floor - y) * 0.2 : floor;
+    }
+    return { x: x - origin.x, z: z - origin.z, y };
   }
-  const along = (from: Spot, to: Spot) => Array.from({ length: 21 }, (_, i) => ({ x: from.x + ((to.x - from.x) * i) / 20, z: from.z + ((to.z - from.z) * i) / 20 }));
+  const isThere = (at: Spot, to: Spot, off = 0.5) => Math.hypot(at.x - to.x, at.z - to.z) < off;
 
-  it.skipIf(!here)('lies on the meadow, its road half a metre up', () => {
-    const road = dest.id === 'challenge-5' || dest.id === 'challenge-6' ? { x: -90, z: -60 } : { x: 0, z: -60 };
-    for (const y of levels(road, 5)) expect(y).toBeCloseTo(ROAD, 3);
+  it('is a level field as far as one can walk, with a road through it from the north to the drawbridge', () => {
+    for (let i = 0; i < 48; i++) for (const far of [0.4, 0.7, 1]) {
+      const y = height({ x: Math.sin(i / 24 * Math.PI) * dest.radius * far, z: Math.cos(i / 24 * Math.PI) * dest.radius * far });
+      expect([0, PLATE_TOP].some((level) => Math.abs(y - level) < 1e-3) || y === PLATFORM.top, `${i} ${far}`).toBe(true);
+    }
+    const { road, roadEnd, foot } = planOf(id);
+    expect(roadEnd).toBeLessThan(arrivalOf(id) - 8);
+    for (const { x, z } of road) expect(height({ x, z })).toBeCloseTo(PLATE_TOP, 6);
+    const own = road.filter(({ x }) => x === 0).map(({ z }) => z).sort((a, b) => b - a);
+    own.slice(1).forEach((z, i) => expect(own[i] - z).toBeCloseTo(PLATE_LONG, 9)); // plate to plate
+    expect(foot - own[0] - PLATE_LONG / 2).toBeGreaterThan(0.5);
+    expect(foot - own[0] - PLATE_LONG / 2).toBeLessThan(0.7);
   });
 
-  it.skipIf(!here)('has level ground for all who come there and all that is set down', () => {
-    expectLevel('the arrival', { x: 0, z: -dest.radius * 0.5 }, 0.6); // (at IV right by a wheel of Cedric's tower)
-    for (const [who, at] of Object.entries(cast)) expectLevel(who, at, 1);
-    if (cedric) expectLevel('Cedric', cedric, 1);
-    for (const e of engines) expectLevel(e.type, e, 3);
-    if (model) expectLevel('the finished jail', model, 3);
-    if (bench) expectLevel('where the pieces are laid from', bench, bench.r);
-    if (tower) for (const at of along(tower.from, tower.to)) expectLevel("the tower's lane", at, 5);
-    if (column) for (const at of along(column.from, column.to)) expectLevel("the soldiers' way", at, 2);
-    if (gates) expectLevel('before the gate, where the bridge is worked from', { x: gates.x, z: gates.z }, gates.r - 1);
+  it('has room for all who come there and all that is set down', () => {
+    expectRoom('the arrival', { x: 0, z: arrivalOf(id) }, 2);
+    for (const [who, at] of Object.entries(cast)) expectRoom(who, at, 1.2);
+    if (cedric) expectRoom('Cedric', cedric, 1.2);
+    for (const e of engines) expectRoom(e.type, e, Math.max(BUILDABLE_BY_ID[e.type].size[0], BUILDABLE_BY_ID[e.type].size[2]) / 2 + 0.6);
+    if (model) expectRoom('the finished jail', model, 3);
+    if (tower) for (const at of along(tower.from, tower.to)) expectRoom("the tower's lane", at, halvesOf(tower.type).along + 0.3);
+    if (column) for (const at of along(column.from, column.to, 60)) expectRoom("the soldiers' way", at, 1);
+    if (gates) expectRoom('before the bridge, where that is worked from', gates.drawbridge, gates.drawbridge.r - 1.5);
+    for (const at of markersOf(id)) expectRoom('a marker', at, 2);
+    for (const course of coursesOf(id)) course.slice(1).forEach((to, i) => { for (const at of along(course[i], to)) expectRoom('the ring race', at, 2.5); });
   });
 
-  it.skipIf(!here)('has every place a step sends the player to where he can walk to it', () => {
+  it('has every place a step sends the player to where they can walk to it', () => {
     for (const { trigger, objective } of steps) {
       if (!trigger) continue;
-      if ('reach' in trigger) expectLevel(objective, trigger.reach, 1);
-      if ('build' in trigger && trigger.site) expectLevel(objective, trigger.site, trigger.site.r);
+      if ('reach' in trigger) expectRoom(objective, trigger.reach, Math.min(1, trigger.reach.r));
+      if ('build' in trigger && trigger.site) expectRoom(objective, trigger.site, trigger.site.r + 1);
       if ('place' in trigger) {
-        // up on the platform, all of it, and nothing at its foot is as high as that
-        const [low, high] = levels(trigger.site, trigger.site.r);
-        expect([low >= trigger.floor, high - low < 0.01]).toEqual([true, true]);
-        expect(trigger.floor).toBeGreaterThan(ROAD + 5);
+        expectRoom(objective, trigger.site, trigger.site.r);
+        expect(height(trigger.site)).toBeGreaterThanOrEqual(trigger.floor);
+        expect(trigger.floor).toBeGreaterThan(PLATE_TOP + 2); // (nothing at its foot is as high as that)
       }
     }
   });
+
+  it('has its castle at the end of the road, open once the challenge is done, on foot and on horseback', () => {
+    useGameStore.setState({ campaign: { [id]: done } });
+    const { foot } = planOf(id), hall = { x: 0, z: foot + 9 };
+    expect(castleFootOf(id)).toMatchObject(inWorld({ x: 0, z: foot }));
+    for (const riding of [false, true]) {
+      const at = walk({ x: 0, z: foot - 12 }, hall, riding);
+      expect([Math.abs(at.x) < 0.5, at.z > foot + 6, at.y > 2.4], `${riding}`).toEqual([true, true, true]);
+    }
+  });
+
+  it('is shut to whoever comes before that, where its challenge is about the castle', () => {
+    const { foot } = planOf(id), at = walk({ x: 0, z: foot - 12 }, { x: 0, z: foot + 9 }, true);
+    expect(at.y > 2.4).toBe(id === 'challenge-5' || id === 'challenge-6');
+  });
+
+  it('keeps the woods off the player’s plot, and what stands about off what they build', () => {
+    const { x, z } = inWorld({ x: 0, z: arrivalOf(id) + 40 }), all = standingSolids(id), { about } = planOf(id);
+    expect(all.length).toBeGreaterThan(60);
+    const tree = all[0];
+    useGameStore.setState({ claimedWorlds: { [id]: { x: tree.x + 5, z: tree.z, groundY: 0 } } as never });
+    const left = standingSolids(id);
+    expect(left).not.toContainEqual(tree);
+    for (const one of left) expect(Math.max(Math.abs(one.x - tree.x - 5), Math.abs(one.z - tree.z))).toBeGreaterThan(14);
+    useGameStore.setState({ claimedWorlds: {} });
+    expect(standingSolids(id)).toHaveLength(all.length);
+    // a hut on a corner of a camp, and there is no camp
+    const camp = about[2], before = solidsIn(id).length, b = { id: 'b1', type: 'barrel', ...inWorld({ x: camp.x + camp.of[0].x, z: camp.z + camp.of[0].z }), rot: 0, built: 1, world: id } as PlacedBuilding;
+    useGameStore.setState({ buildings: [b] });
+    expect(solidsIn(id)).toHaveLength(before - camp.of.length + 1);
+    expect(topUnder(solidsIn(id), x, z, 0, 50)).toBe(-Infinity);
+  });
+
+  if (id === 'challenge-3') {
+    it('has a ramp up to its platform for whoever pushes a cannon, and battlements that nobody walks through', () => {
+      const site = { x: 32, z: -19 }, low = { x: 0, z: PLATFORM.z };
+      for (const off of [-2, 0, 2]) {
+        const up = walk({ x: 0, z: low.z + off }, { x: site.x, z: low.z + off });
+        expect([isThere(up, { x: site.x, z: low.z + off }), up.y]).toEqual([true, expect.closeTo(PLATFORM.top, 2)]);
+      }
+      // the bare ground under it goes up evenly: a cart stands on that (carts.ts)
+      for (let x = 5; x < 24; x += 0.5) expect(height({ x: x + 0.5, z: low.z }) - height({ x, z: low.z })).toBeLessThan(0.15);
+      const north = walk(site, { x: site.x, z: site.z - 15 }), east = walk(site, { x: site.x + 15, z: site.z });
+      expect([north.z > low.z - PLATFORM.halfZ, east.x < PLATFORM.x + PLATFORM.halfX]).toEqual([true, true]);
+      const foe = walk({ x: site.x, z: site.z - 20 }, site);
+      expect(foe.y).toBe(0);
+    });
+  }
 });

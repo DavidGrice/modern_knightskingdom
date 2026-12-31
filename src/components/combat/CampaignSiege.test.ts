@@ -23,6 +23,7 @@ import { gameClock } from '@/game/clock';
 import { BUILDABLE_BY_ID, heightOf } from '@/game/data/buildables';
 import { CAMPAIGN, CAMPAIGN_BEATS } from '@/game/data/campaign';
 import { frontOf, halvesOf } from '@/game/data/fronts';
+import { PLATE_TOP } from '@/game/challengeGrounds/plan';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { mountGround, unmountGround } from '@/game/ground';
 import { WRECK_SECONDS } from '@/game/raiderProps';
@@ -36,7 +37,7 @@ import { mountScene, type Mounted } from '@/testing/scene';
 import CampaignSiege from './CampaignSiege';
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
-const IV = 'challenge-4', O = WORLD_DESTINATION_BY_ID[IV].origin, ROAD = 0.512, DT = 1 / 20;
+const IV = 'challenge-4', O = WORLD_DESTINATION_BY_ID[IV].origin, ROAD = PLATE_TOP, DT = 1 / 20;
 const { tower: SPEC, column: COLUMN, engines: ENGINES } = CAMPAIGN[IV], TOWER = SPEC!.type, BOMB = '/assets/props/lab/l248901.glb';
 const { along, across } = halvesOf(TOWER), HIGH = heightOf(TOWER);
 

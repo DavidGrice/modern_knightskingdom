@@ -9,7 +9,7 @@ import cloths from '@/lib/modelCloths.generated.json';
 import colours from '@/lib/modelColours.generated.json';
 import { UNIT } from '@/lib/scale';
 import { hasFile, loadGlb } from '@/testing/assets';
-import { BAKED_OVERHEAD, LEFT_OUT, PLATE_THICK, PLATES, ROADS, SET_ANEW, SET_OUT, type Triangles } from './data/bakes';
+import { LEFT_OUT, PLATE_THICK, PLATES, ROADS, SET_ANEW, SET_OUT, type Triangles } from './data/bakes';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { indexGround } from './groundIndex';
 import { LOTS, turned } from './realm/plan';
@@ -241,23 +241,9 @@ describe('visitedBake', () => {
       gone.some(([of, from, many]) => of === mesh && from < first + count && first < from + many)));
     const people = (id: string) => Object.values(LEFT_OUT[id] ?? {}).flat();
     for (const [id, { metal = {} }] of Object.entries(colours as unknown as Readonly<Record<string, { readonly metal?: Readonly<Record<string, Those[number]>> }>>)) {
-      expect(left(Object.values(metal), [...people(id), ...BAKED_OVERHEAD[id] ?? []]), id).toEqual([]); // (it would be ground, up there)
+      expect(left(Object.values(metal), people(id)), id).toEqual([]); // (it would be ground, up there)
     }
     for (const [id, those] of Object.entries<Those>(cloths)) expect(left(those, people(id)), id).toEqual([]);
-  });
-
-  it('has what hangs overhead apart from its land, all of it and nothing else, where it hangs in the file', () => {
-    const overhead = BAKED_OVERHEAD['challenge-2'], scene = bakeWith(overhead), whole = meshesOf(scene);
-    const { land, rest } = visitedBake(scene, { ...MIDDLE, id: 'challenge-2' }), asItIs = visitedBake(scene, ELSEWHERE).land;
-    const parts = new Map(meshesOf(rest).map((mesh) => [mesh.name, mesh]));
-    expect(meshesOf(land)).toHaveLength(whole.length);
-    meshesOf(land).forEach((mesh, i) => {
-      const up = inMesh(i, overhead), part = parts.get(mesh.name);
-      expect(drawnOf(mesh), mesh.name).toEqual(drawnOf(whole[i]).filter((t) => !up.includes(t)));
-      expect(part ? drawnOf(part) : [], mesh.name).toEqual(up);
-      if (part) expect(drawn(rest, mesh.name)).toEqual(up.flatMap((t) => drawn(asItIs, mesh.name).slice(3 * t, 3 * t + 3)));
-    });
-    expect(parts.size).toBe(new Set(overhead.map(([mesh]) => mesh)).size);
   });
 
   it('takes them out of a mesh whose triangles share their corners too', () => {
@@ -268,7 +254,7 @@ describe('visitedBake', () => {
   });
 
   it('has ground wherever the landscape leaves some out, in the worlds of the realm: to the edge of their lots there', () => {
-    const [there, elsewhere] = ['template-08', 'challenge-1'].map((id) => {
+    const [there, elsewhere] = ['template-08', ELSEWHERE.id].map((id) => {
       const { land, rest } = visitedBake(grassy(), { ...MIDDLE, id });
       return [land, rest].map((part) => indexGround(part).bounds);
     });
@@ -288,7 +274,7 @@ describe('visitedBake', () => {
   });
 
   it("has a hem hang from the land's edges there, which is nothing to stand on", () => {
-    const [there, elsewhere] = ['template-08', 'challenge-1'].map((id) => visitedBake(grassy(), { ...MIDDLE, id }));
+    const [there, elsewhere] = ['template-08', ELSEWHERE.id].map((id) => visitedBake(grassy(), { ...MIDDLE, id }));
     const hems = ({ rest }: { rest: THREE.Object3D }) => meshesOf(rest).map((mesh) => new THREE.Box3().setFromObject(mesh)).filter(({ min, max }) => max.y - min.y === 0.5);
     expect(hems(elsewhere)).toEqual([]);
     expect(hems(there).map(({ min, max }) => [min, max].map((v) => v.toArray().map((n) => Math.round(n * 1000) / 1000 + 0)))).toEqual([[[-100.1, -0.5, -100.1], [100.1, 0, 100.1]]]);
@@ -308,7 +294,7 @@ describe('visitedBake', () => {
       return tree;
     });
     scene.add(hovering, ...trees);
-    const [there, elsewhere] = ['template-08', 'challenge-1'].map((id) => {
+    const [there, elsewhere] = ['template-08', ELSEWHERE.id].map((id) => {
       const { rest, trees: told } = visitedBake(scene, { ...MIDDLE, id }), [trees, others] = [true, false].map((is) => meshesOf(rest).filter(({ material }) => isTree(material) === is));
       rest.updateMatrixWorld(true);
       // what is met half way between the two meadows, from each side
@@ -341,23 +327,6 @@ describe('meadowBake', () => {
 });
 
 // ---- the files themselves ----
-
-describe.each(Object.keys(BAKED_OVERHEAD))('%s (this machine only)', (id) => {
-  const { model, middle } = WORLD_DESTINATION_BY_ID[id];
-
-  it.skipIf(!hasFile(model))("has its castle's drawbridge up, and the way to the gate free beneath it", async () => {
-    const { land, rest } = visitedBake(await loadGlb(model), { id, middle }), ground = indexGround(land);
-    rest.remove(...meshesOf(rest).filter(isCloth)); // (its flags fly from every tower)
-    const { min, max } = new THREE.Box3().setFromObject(rest);
-    // the bridge, 48 units wide, stood up at the gate, and over it the banner on its pole: all of it out of reach
-    expect([max.x - min.x, max.y - min.y, max.z - min.z].map((n) => Math.round(n))).toEqual([15, 52, 28]);
-    expect(min.y).toBeGreaterThan(3);
-    // the ground goes on beneath them from the road to the gate, no higher than a kerb
-    for (const x of [min.x + 1, (min.x + max.x) / 2, max.x - 1]) {
-      for (let z = min.z - 5; z < min.z + 22; z += 0.5) expect(ground.heightAt(x, z), `${x}, ${z}`).toBeLessThan(1.1);
-    }
-  });
-});
 
 const WORLDS = Array.from({ length: 8 }, (_, i) => `template-0${i + 1}`);
 describe.each(WORLDS)('%s (this machine only)', (id) => {

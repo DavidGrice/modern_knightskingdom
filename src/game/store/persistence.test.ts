@@ -4,7 +4,7 @@ import { stabledHorses } from '../riding';
 import type { CharacterConfig, PlacedBuilding } from '../types';
 
 // a version no save has had, so a save stamped with the literal 1 shows
-vi.mock('@/lib/saveSchema', async (actual) => ({ ...(await actual<typeof import('@/lib/saveSchema')>()), SAVE_VERSION: 9 }));
+vi.mock('@/lib/saveSchema', async (actual) => ({ ...(await actual<typeof import('@/lib/saveSchema')>()), SAVE_VERSION: 10 }));
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const game = () => useGameStore.getState();
@@ -67,7 +67,7 @@ describe('a save taken while a piece is carried (F-09)', () => {
 describe('what a save is stamped and filled with', () => {
   it('carries SAVE_VERSION, not a literal', () => {
     holdfast();
-    expect(game().toSave().version).toBe(9);
+    expect(game().toSave().version).toBe(10);
   });
 
   it("saves the stable from riding.ts's leaf module, and loads it back there, with no copy in the store (OD-17)", () => {

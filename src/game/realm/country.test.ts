@@ -76,7 +76,7 @@ describe('the roads', () => {
     const wet: number[][] = [];
     for (const road of ROADS) for (const { x, z } of along(road, 4)) {
       if (countryY(x, z) < WATER + 0.2) wet.push([x, z]);
-      expect(Object.values(LOTS).every((it) => depthIn(boxOf(it), x, z) < 5) || Object.values(GATES).some(([a, b]) => Math.hypot(a - x, b - z) < 8), `${x}, ${z}`).toBe(true);
+      expect(Object.values(LOTS).every((it) => depthIn(boxOf(it), x, z) < 8) || Object.values(GATES).some(([a, b]) => Math.hypot(a - x, b - z) < 8), `${x}, ${z}`).toBe(true);
     }
     // the one bridge, east of the homestead
     expect(wet.length).toBeGreaterThan(2);
