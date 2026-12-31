@@ -28,8 +28,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - A rock that stands close to a table or a wall can hold somebody who walks up in between the two: their way leads through there, for the walkers' grid knows no rocks. (`nav/steering.ts`)
 - A seat at a long table counts as somebody's although a yard is so narrow that no way leads to it, and so does a tavern whose door no way leads to. They eat by the fire then, but they speak of their seat or their tavern, the Roster says so too, and they work a hundredth faster for each. (`seats.ts`, `tavernAt` in `supper.ts`)
 - When you stand in a stall of the stable, raiders mostly break the stable down to get at you, although the stall is open to the front. (`nav/grid.ts`)
-- At home, swords reach a raider up on the wall from its foot: those of villagers who fight. (`ai/actions/meleeEngage.ts`, `bladeReaches` in `game/hitbox.ts`)
-- Villagers who fight stay some seconds beside an enemy who has fallen before they turn to the next. (`ai/actions/meleeEngage.ts`)
 - A guard who is given another trade keeps his weapon, and you cannot get it back until he is a guard again. (`slices/villagerSlice.ts`)
 - While you travel, a raid at home can go on without end if your only guards stand on walls and the raiders keep out of their reach. (`directors/raidDirector.ts`)
 - A raid that is settled without you leaves out the raiders' ladders, the time they need to break a wall, your powder charges and your siege engines. (`directors/raidSettle.ts`, `garrisonBalance.ts`)

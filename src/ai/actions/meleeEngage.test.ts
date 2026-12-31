@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '@/lib/audio';
 import { useEnemyStore, type EnemyData, type EnemyKind } from '@/game/combat';
+import { groundYIn } from '@/game/ground';
 import { playerState } from '@/game/playerState';
 import { useGameStore } from '@/game/store/gameStore';
 import type { CharacterConfig } from '@/game/types';
@@ -122,6 +123,38 @@ describe('the shared melee engage', () => {
     act.start(s.agent, { target: null, now: 100 });
     act.update(s.agent, 0.1, 100.1);
     expect([e.hp, peekCombatState('m3')?.hits]).toEqual([45, 0]);
+  });
+
+  it('turns to the next at once when a foe has fallen, though the fallen one is still the nearer', () => {
+    const s = standIn('m3f', 30, 30), first = spawn('bandit', 31, 30, 1), next = spawn('bandit', 36, 30);
+    believe(s.agent, first);
+    believe(s.agent, next);
+    const act = new MeleeEngageActivity(fighter());
+    act.start(s.agent, { target: null, now: 100 });
+    act.update(s.agent, 0.1, 100.1);
+    expect(first.mob.state).toBe('dying');
+    s.issued.length = 0;
+    act.update(s.agent, 0.1, 100.2);
+    expect(s.issued).toEqual([{ type: 'MOVE_TO', position: { x: 36, z: 30 }, speed: 'run', stopDistance: 1.4 }]);
+    next.mob.state = 'dying';
+    expect(act.update(s.agent, 0.1, 100.3)).toBe('SUCCESS');
+  });
+
+  it('strikes nobody up on a wall or on a ladder over his head, and goes for one on the ground instead', () => {
+    const s = standIn('m3w', 30, 30), up = spawn('cedric', 31, 30);
+    believe(s.agent, up);
+    const act = new MeleeEngageActivity(fighter()), ground = groundYIn(null, 30, 30);
+    act.start(s.agent, { target: null, now: 100 });
+    up.mob.standY = ground + 3; // on the ladder
+    act.update(s.agent, 0.1, 100.1);
+    expect(up.hp).toBe(45);
+    Object.assign(up.mob, { elevated: true, postY: ground + 5 });
+    expect(act.update(s.agent, 1.1, 101.2)).toBe('SUCCESS');
+    believe(s.agent, spawn('bandit', 36, 30));
+    act.start(s.agent, { target: null, now: 102 });
+    expect(s.issued.at(-1)).toMatchObject({ type: 'MOVE_TO', position: { x: 36, z: 30 } });
+    act.update(s.agent, 1.1, 103);
+    expect(up.hp).toBe(45);
   });
 
   it("a kill is settled under the fighter's own cause", () => {
