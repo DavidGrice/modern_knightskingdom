@@ -13,6 +13,8 @@ export const LIGHTS = {
   torch: { colour: FIRE, bright: 14, reach: 12, wavers: 1, halo: 1 },
   /** the torches where the master of the Crypt waits: fiercer, and redder */
   dreadTorch: { colour: '#ff6a2a', bright: 20, reach: 14, wavers: 1, halo: 1.3 },
+  /** a torch in somebody's hand: there may be several on the move at once, so none throws shadows */
+  firebrand: { colour: FIRE, bright: 11, reach: 10, wavers: 1, shadows: false, halo: 0.8 },
   campfire: { colour: FIRE, bright: 34, reach: 18, wavers: 1, halo: 1.9 },
   /** a fireplace in a room */
   hearth: { colour: FIRE, bright: 20, reach: 12, wavers: 1, halo: 1.4 },

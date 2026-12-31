@@ -24,6 +24,7 @@ vi.mock('../character/RiggedFigure', async () => {
 });
 vi.mock('../world/RiggedProp', () => ({ default: ({ gaitSpeed }: { gaitSpeed: number }) => { drawn.gait = gaitSpeed; return h('object3D', { name: 'team' }); } }));
 vi.mock('../character/gear/held', () => ({ Armed: ({ arms, crest }: { arms: { weapon: string }; crest: string }) => { drawn.arms = arms.weapon; drawn.crests[arms.weapon] = crest; return null; } }));
+vi.mock('../character/gear/Firebrand', () => ({ ByTorchlight: () => h('object3D', { name: 'by torchlight' }) }));
 vi.mock('../world/PropModel', () => ({ default: ({ url }: { url: string }) => h('object3D', { name: url }) }));
 
 const look = (name: string): FigureLook => ({ name, headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 });
@@ -59,6 +60,22 @@ describe('the people of the road', () => {
     await stage.change(() => stand(f, { clip: 'anim_r_think' }));
     await stage.frames(15);
     expect(drawn.figures.Hob.clip).toBe('anim_r_think');
+  });
+
+  it('have a light with them if they have come by the road, and put it away to sit down or to drink', async () => {
+    await stage.change(() => { addFolk(who('Hob'), { x: 60, z: 80 }, null); });
+    const [f] = useRoad.getState().folk, lit = () => stage.scene.getObjectsByProperty('name', 'by torchlight').length;
+    await stage.frames(2);
+    expect(lit()).toBe(0);
+    await stage.change(() => go(f, [{ x: 60, z: 100 }], 1.2));
+    await stage.frames(3);
+    expect(lit()).toBe(1);
+    await stage.change(() => stand(f));
+    await stage.frames(3);
+    expect(lit()).toBe(1);
+    f.held = 'seated';
+    await stage.frames(2);
+    expect(lit()).toBe(0);
   });
 
   it('make a gesture once, and the same again as a new one', async () => {

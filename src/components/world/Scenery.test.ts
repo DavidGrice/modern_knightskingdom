@@ -4,6 +4,10 @@ import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
+vi.mock('./Campfire', async () => {
+  const { createElement } = await import('react');
+  return { default: () => createElement('object3D', { name: 'campfire' }) };
+});
 vi.mock('./Torch', async () => {
   const { createElement } = await import('react');
   return { default: () => createElement('object3D', { name: 'torch' }) };

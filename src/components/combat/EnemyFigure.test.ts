@@ -6,6 +6,7 @@ import { useEnemyStore, type EnemyData } from '@/game/combat';
 import { knockClips } from '@/game/combat/knockdown';
 import { MODELS } from '@/game/data/dressing';
 import { KIND_FIGURE, type EnemyKind } from '@/game/data/enemies';
+import { worldEnv } from '@/game/env';
 import { markFoes } from '@/game/markedFoes';
 import { SADDLE_Y } from '@/lib/horses';
 import { meshesOf } from '@/lib/meshesOf';
@@ -14,6 +15,7 @@ import { bareRig } from '@/testing/figure';
 import { mountScene, type Mounted } from '@/testing/scene';
 import EnemyFigure from './EnemyFigure';
 
+vi.mock('@react-three/drei', () => { const strip = new THREE.Texture(); return { useTexture: () => strip }; });
 vi.mock('../character/RiggedFigure', async () => (await import('@/testing/scene')).figures);
 vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 vi.mock('../world/RiggedProp', async () => {
@@ -70,6 +72,19 @@ describe("what a foe has in his hands, the right and the left", () => {
     right.traverse((o) => { if (o.name === 'shine') lights.push(o); });
     expect([lights.length, left.children.length]).toEqual([1, 0]);
   });
+});
+
+it('a crossbowman carries a torch at night, and nobody else does: not up on a battlement, nor once he is beaten', async () => {
+  const torch = async (...of: Parameters<typeof foe>) => !!(await foe(...of)).rig.grips.left.getObjectByName('a torch in the hand');
+  worldEnv.night = 1;
+  const { data: { mob } } = await foe('bandit', { ranged: true });
+  expect([
+    await torch('bandit', { ranged: true }), await torch('bandit'), await torch('skeleton'), await torch('caster'),
+    await torch('bandit', { ranged: true, mob: { ...mob, postSocket: 's1' } }), await torch('bandit', { ranged: true, mob: { ...mob, state: 'dying' } }),
+  ]).toEqual([true, false, false, false, false, false]);
+  worldEnv.night = 0;
+  await world!.frames(1);
+  expect(await torch('bandit', { ranged: true })).toBe(false);
 });
 
 it('who is posted on a battlement has his crossbow at the ready, until he is knocked down', async () => {

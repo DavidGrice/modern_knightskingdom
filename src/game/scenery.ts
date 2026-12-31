@@ -2,6 +2,7 @@
 // only as the game goes: Cedric's camp is not found before one has earned one's arms, and a tent that was burnt down is no
 // more in anybody's way. This is the one place that says so, for what draws it (components/world/Scenery.tsx) and for all
 // who are stopped by it (solids.ts). What each place has is in data/dressing.ts and data/hideouts.ts.
+import { ownToWorld } from '@/lib/math';
 import { memoEach, memoLast } from '@/lib/memo';
 import { buildingsIn } from './byWorld';
 import { castleStands } from './castleGates';
@@ -9,7 +10,7 @@ import { castleOfGround, planOf } from './challengeGrounds/plan';
 import { sizeFor } from './data/buildables';
 import { CASTLE_AT, CASTLES, RIVAL_WALLS, RIVAL_WALLS_AT, RIVER_BRIDGE, RIVER_BRIDGE_AT, type CastleWorld, type Footing } from './data/castles';
 import { SMOKED } from './data/campBuilds';
-import { CEDRICS_BARS, CEDRICS_CAMP, COURT, DOME, FESTIVE, flagOn, guildHall, JOHNS_STORES, LISTS_ON_A_FEAST_DAY, pennantOn, SIEGE_CAMP, sizeOf, type SetDown } from './data/dressing';
+import { CEDRICS_BARS, CEDRICS_CAMP, COURT, DOME, FESTIVE, flagOn, guildHall, JOHNS_STORES, LISTS_ON_A_FEAST_DAY, pennantOn, POST_TORCH, SIEGE_CAMP, sizeOf, type SetDown } from './data/dressing';
 import { BANNER_AT, CEDRICS_BANNER, doesBannerFly } from './data/finds';
 import { GUILDS } from './data/guilds';
 import { CAMP_ARMOURY, CAMP_PARTS, HIDEOUT_AT, hideoutSpot, type HideoutSite, type CampPart } from './data/hideouts';
@@ -20,11 +21,13 @@ import { isChallengeGround, placeAt, WORLD_DESTINATION_BY_ID } from './data/worl
 import { feastSet } from './feast/now';
 import { DRESSING } from './gardens/plan';
 import { campParts, type PartState } from './hideoutCamp';
+import { hideoutOf } from './hideouts';
 import { siegeAt, type Siege } from './siegeCamp';
 import { isListsClear, LISTS, LISTS_WORLD } from './tilt/grounds';
 import { areListsDressed } from './tilt/now';
 import { useGameStore } from './store/gameStore';
 import { strongholdRot } from './strongholds';
+import { STRONGHOLD_SIZE, STRONGHOLD_STRENGTH } from './data/stronghold';
 import type { ClaimedPlot, PlacedBuilding } from './types';
 
 /** things that were set down about a spot, and are turned together: on the ground there, or at the height `y` */
@@ -74,10 +77,9 @@ const castleOf = (world: string) => (bridge: boolean, gate: boolean): Setting[] 
     : isChallengeGround(world) ? [castleOfGround(world, bridge, gate)] : []
 );
 
-/** What else stands about at one of Richard's challenge grounds. Where the player has built on any of a camp or a wall, there is
- *  none of that: it was there before them on no map, and what they have built stays. */
-const atTheGround = (world: string) => {
-  const { x: ox, z: oz } = WORLD_DESTINATION_BY_ID[world].origin, all = isChallengeGround(world) ? planOf(world).about.map((at): Setting => ({ ...at, x: ox + at.x, z: oz + at.z })) : [];
+/** Of all these, those that the player has built on no part of: it was there before them on no map, and what they have built
+ *  stays. */
+const notBuiltOn = (all: readonly Setting[]) => {
   const isBuiltOn = ({ x, z, of }: Setting, pieces: readonly PlacedBuilding[]) => pieces.some((b) => {
     const [wide, deep] = sizeFor(b.type, b.rot);
     return of.some((thing) => {
@@ -88,6 +90,19 @@ const atTheGround = (world: string) => {
   const those = memoLast((left: string) => all.filter((_, i) => left[i] === '1')); // (the same list as long as it is the same)
   return memoLast((pieces: readonly PlacedBuilding[]) => those(all.map((at) => (isBuiltOn(at, pieces) ? '0' : '1')).join('')));
 };
+
+/** what else stands about at one of Richard's challenge grounds: a camp or a wall, of which there is either all or none */
+const atTheGround = (world: string): Setting[] => {
+  const { x: ox, z: oz } = WORLD_DESTINATION_BY_ID[world].origin;
+  return isChallengeGround(world) ? planOf(world).about.map((at) => ({ ...at, x: ox + at.x, z: oz + at.z })) : [];
+};
+
+/** Who is at their post all night, out in the open and with no other fire near: each has a torch, on the ground where it stands.
+ *  (The King's court has two, and Storm's ring has its own.) */
+const AT_THEIR_POSTS = ['john', 'richard', 'wyeth', 'garrick', 'torvald', 'fenwick'] as const;
+const postTorches = (world: string): Setting[] => AT_THEIR_POSTS.map((id) => NPC_BY_ID[id]).filter((npc) => npc.world === world).map(({ x, z, yaw }) => (
+  about(ownToWorld({ x, z, turn: yaw }, POST_TORCH.x, POST_TORCH.z), [{ what: 'torch', x: 0, z: 0 }])
+));
 
 /** Cedric's camp, and the bars he sits behind there once he is beaten */
 const cedrics = (found: boolean, beaten: boolean): Setting[] => (
@@ -102,11 +117,13 @@ function partNow({ at: [x, z], of }: CampPart, state: PartState): SetDown[] {
   if (state === 'charred') return [of[0].what === 'tent' ? { what: 'burntTent', x, z, yaw: of[0].yaw } : { what: 'burntStores', x, z }];
   return of.map((thing) => ({ ...thing, x: x + thing.x, z: z + thing.z, ...(thing.colour && state === 'burning' ? { colour: SMOKED } : {}) }));
 }
+/** once it is walled in: a torch on either side of its gate, before the wall */
+const GATE_TORCHES: SetDown[] = [-5.6, 5.6].map((x) => ({ what: 'torch', x, z: STRONGHOLD_SIZE / 2 + 0.9 }));
 /** A band's camp in the plan of its hideout, on the level ground that was measured there. Its men's weapons are gone with the
- *  last of it. */
-function bandsCamp(site: HideoutSite | undefined, ...parts: PartState[]): Setting[] {
+ *  last of it, and nobody lights its torches then. */
+function bandsCamp(site: HideoutSite | undefined, isWalled: boolean, ...parts: PartState[]): Setting[] {
   if (!site || !parts[0]) return [];
-  const of = [...CAMP_PARTS.flatMap((part, i) => partNow(part, parts[i])), ...(parts.every((part) => part === 'charred') ? [] : CAMP_ARMOURY)];
+  const of = [...CAMP_PARTS.flatMap((part, i) => partNow(part, parts[i])), ...(parts.every((part) => part === 'charred') ? [] : [...CAMP_ARMOURY, ...(isWalled ? GATE_TORCHES : [])])];
   return [{ ...hideoutSpot(site), y: site.groundY, yaw: strongholdRot(site), of, hides: true }];
 }
 
@@ -118,13 +135,16 @@ const besiegers = (siege: Siege | null): Setting[] => (siege ? [
 ] : []);
 
 /** The player's flag on a plot they have claimed. Not in its middle but a few steps to the south and east of that: the
- *  middle is where they stand as they claim it (offers.ts), and the founder of a settlement ever after. */
-const claimed = (plot: ClaimedPlot | undefined): Setting[] => (plot ? [about({ x: plot.x + 1.8, z: plot.z + 2.4 }, [flagOn(0, 0)])] : []);
+ *  middle is where they stand as they claim it (offers.ts), and the founder of a settlement ever after. Where people live, a torch
+ *  burns beside it. */
+const claimed = (plot: ClaimedPlot | undefined, isLivedIn: boolean): Setting[] => (
+  plot ? [about({ x: plot.x + 1.8, z: plot.z + 2.4 }, [flagOn(0, 0), ...(isLivedIn ? [{ what: 'torch' as const, x: 1.6, z: 0.4 }] : [])])] : []
+);
 
 /** what asks how much there is of a world's scenery now */
 const inWorld = memoEach((world: string) => {
   const always = ALWAYS.filter((setting) => setting.world === world), hideout = HIDEOUT_AT[world];
-  const castle = memoLast(castleOf(world)), ground = atTheGround(world), flag = memoLast(claimed), camp = memoLast(cedrics), colours = memoLast(banner), bands = memoLast(bandsCamp), siege = memoLast(besiegers), rail = memoLast(tiltRail);
+  const castle = memoLast(castleOf(world)), ground = notBuiltOn([...atTheGround(world), ...postTorches(world)]), flag = memoLast(claimed), camp = memoLast(cedrics), colours = memoLast(banner), bands = memoLast(bandsCamp), siege = memoLast(besiegers), rail = memoLast(tiltRail);
   const all = memoLast((...settings: (readonly Setting[])[]): readonly Setting[] => settings.flat());
   return () => {
     const st = useGameStore.getState(), { drawbridge, portcullis } = castleStands(world);
@@ -132,10 +152,10 @@ const inWorld = memoEach((world: string) => {
       always,
       castle(drawbridge, portcullis),
       ground(buildingsIn(st.buildings, world)),
-      flag(st.claimedWorlds[world]),
+      flag(st.claimedWorlds[world], world in st.settlements),
       colours(world === BANNER_AT.world && doesBannerFly(st)),
       camp(world === CEDRIC_WORLD && st.completedQuests.includes(CEDRIC_REVEAL_QUEST), st.defeatedCedric),
-      bands(hideout, ...(hideout ? campParts(hideout, st) : [])),
+      bands(hideout, (hideoutOf(st.hideouts, world)?.strength ?? 0) >= STRONGHOLD_STRENGTH, ...(hideout ? campParts(hideout, st) : [])),
       siege(siegeAt(world)),
       rail(world === LISTS_WORLD && isListsClear(st.buildings), world === LISTS_WORLD && areListsDressed()),
     );

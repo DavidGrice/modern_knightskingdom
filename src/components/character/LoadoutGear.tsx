@@ -14,7 +14,7 @@ import { Armour } from './gear/armor';
 import { WornCarrier } from './gear/carried';
 import { Armed } from './gear/held';
 
-export default function LoadoutGear({ rig, who, loadout, tier, gear, crossbow = true, carrier = true }: {
+export default function LoadoutGear({ rig, who, loadout, tier, gear, crossbow = true, carrier = true, torch }: {
   /** nothing is hung until the figure's rig is ready */
   rig: RiggedMinifig | null;
   /** whose it is: a villager's id, or Tam's. What they have is then shown as it was made; else as the forge always makes it */
@@ -30,6 +30,8 @@ export default function LoadoutGear({ rig, who, loadout, tier, gear, crossbow = 
   crossbow?: boolean;
   /** false for Tam: a carrier is part of the gear he shares with the villagers, but he hauls nothing */
   carrier?: boolean;
+  /** whether he has a torch in his left hand when it is dark, if nothing else is in it */
+  torch?: boolean;
 }) {
   // (each piece stays the same one until something about it changes)
   const pieceOf = (kind: Kind) => (s: GameState) => (who === undefined ? null : heldBy(s.pieces, who, kind));
@@ -39,7 +41,7 @@ export default function LoadoutGear({ rig, who, loadout, tier, gear, crossbow = 
   const worn = chestplateTierOf(gear);
   return (
     <>
-      <Armed rig={rig} arms={loadoutArms(loadout, crossbow)} tier={tier} design={weapon && isWeaponPiece(weapon) ? weapon : null} shieldMetal={shield?.metal} />
+      <Armed rig={rig} arms={loadoutArms(loadout, crossbow)} tier={tier} design={weapon && isWeaponPiece(weapon) ? weapon : null} shieldMetal={shield?.metal} torch={torch} />
       <Armour rig={rig} helmet={gear?.helmet ? helmet ?? standard('helmet', 'base') : null} plate={worn && (plate ?? standard('chestplate', PLAN_BY_TIER[worn]))} />
       {carrier && gear?.carrier && createPortal(<WornCarrier tier={gear.carrier} />, rig.joints.hips)}
     </>

@@ -100,5 +100,6 @@ export const moulds = {
   loadMould: async ({ mould, metal = 'iron' }: { mould: string; metal?: string }) => (
     Object.assign(new THREE.Mesh(), { name: metal === 'iron' ? mould : `${metal} ${mould}` })
   ),
+  loadShaft: async () => new THREE.Mesh(),
   preloadMoulds() {},
 };

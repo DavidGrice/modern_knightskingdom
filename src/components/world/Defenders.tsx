@@ -149,6 +149,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
   const horse = useRef<THREE.Group>(null);
   // what he is about, what he has in his way there, and whether he is being let through it
   const task = useRef(''), held = useRef(notHeld()), isLetThrough = useRef(false);
+  const [about, setAbout] = useState('');
   // the raider he has been going for, and where he himself was when he last saw him
   const after = useRef<{ id: number; x: number; z: number } | null>(null);
   // a bed of his own, looked for again only when there are other pieces or other people about
@@ -215,6 +216,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
     const isAbout = (what: string) => {
       if (task.current === what) return;
       task.current = what;
+      setAbout(what);
       held.current = notHeld();
       isLetThrough.current = false;
     };
@@ -609,6 +611,9 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
   const mountAsset = mountUrl ? modelName(mountUrl) : null;
 
   const rides = !!mountAsset && stands === 'ground';
+  // on his rounds at night, or behind the player, he has a torch in his left hand if there is no shield in it; to fight he throws it
+  // away, and up on a tower a crossbowman has both hands on his weapon
+  const torch = (about === 'watch' || about === 'follow') && stands !== 'climbs' && !(stands === 'post' && loadout === 'bow');
   const stance: Stance | null = rides ? SEATED : stands === 'climbs' ? HANDS_UP : stands === 'post' && loadout === 'bow' ? AT_THE_READY : null;
 
   return (
@@ -621,7 +626,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
             loop={clip !== attack} timeScale={clip === attack ? swing.timeScale : 1} cue={cue} from={clip === attack ? swing.from : 0}
           />
           {/* the weapon the Armory armed them with (none while `loadout` is undefined), and what they wear */}
-          <LoadoutGear rig={rig} who={villager.id} loadout={loadout} tier={villager.loadoutTier} gear={villager.gear} />
+          <LoadoutGear rig={rig} who={villager.id} loadout={loadout} tier={villager.loadoutTier} gear={villager.gear} torch={torch} />
         </group>
       </group>
       {mountAsset && (
