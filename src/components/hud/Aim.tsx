@@ -5,7 +5,7 @@
 import { useRef } from 'react';
 import { Bar, Reticle } from '@/components/ui/kit';
 import Icon from '@/components/ui/icons/Icon';
-import { useControlNames } from '@/components/ui/useControlNames';
+import { useControlNames, useDevice } from '@/components/ui/useControlNames';
 import { bowDrawn } from '@/game/combat';
 import { useGameStore } from '@/game/store/gameStore';
 import { aimState } from '@/game/targeting';
@@ -21,7 +21,8 @@ const whom = () => {
   return target && { kind: target.kind, name: target.name, foe: target.standing === 'hostile', far: Math.round(target.distance), hp: target.hp ?? 0, most: target.maxHp ?? 0 };
 };
 
-function Tag({ touch }: { touch: boolean }) {
+function Tag() {
+  const device = useDevice();
   const them = useReading(whom), book = useGameStore((s) => s.bestiary), named = useControlNames();
   const tag = useRef<HTMLDivElement>(null);
   // it goes with their head from frame to frame, past React: this is moved, not drawn anew
@@ -38,18 +39,18 @@ function Tag({ touch }: { touch: boolean }) {
       <div className="ui-tag">
         <span className="who"><Icon name={foe ? 'skull' : 'shield'} /><b>{name}</b><small>{far} m</small></span>
         {most > 0 && <Bar of="vigour" value={clamp01(hp / most)} thin label="Vigour" />}
-        {foe && <small>{book.includes(kind) ? 'Recorded' : touch ? 'Not recorded yet' : named('{scan} to record')}</small>}
+        {foe && <small>{book.includes(kind) ? 'Recorded' : device === 'touch' ? 'Not recorded yet' : named('{scan} to record')}</small>}
       </div>
     </div>
   );
 }
 
-export default function Aim({ touch = false }: { touch?: boolean }) {
+export default function Aim() {
   const { foe, drawn } = useReading(look, 30);
   return (
     <>
       <div className="hud-aim"><Reticle foe={foe} drawn={drawn || undefined} /></div>
-      <Tag touch={touch} />
+      <Tag />
     </>
   );
 }

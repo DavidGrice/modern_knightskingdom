@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { createElement as h, Fragment } from 'react';
 import * as THREE from 'three';
 import { combatState, useEnemyStore } from '@/game/combat';
+import { fishingState } from '@/game/fishing';
 import { found } from '@/game/interaction/found';
 import { groundYIn } from '@/game/ground';
 import { playerState } from '@/game/playerState';
@@ -26,7 +27,7 @@ import { mainDoes } from './main';
 vi.mock('@/lib/audio', () => ({ audio: { play() {}, playAt() {}, setLoop() {}, stopVoice() {}, panOf: () => 0 } }));
 
 const settings = useAppStore.getState().settings, page = { addEventListener() {}, removeEventListener() {} };
-beforeAll(() => { vi.stubGlobal('window', page); vi.stubGlobal('document', { ...page, hasFocus: () => false }); });
+beforeAll(() => { vi.stubGlobal('navigator', { getGamepads: () => [] }); vi.stubGlobal('window', page); vi.stubGlobal('document', { ...page, hasFocus: () => false }); });
 afterAll(() => { vi.unstubAllGlobals(); });
 
 /** an open field, and which way they look */
@@ -112,7 +113,7 @@ describe('One button', () => {
   it('works at what is before them for as long as it is held, and does not strike in between', async () => {
     begin({ cameraMode: 'third', inventory: { axe: 1, sword: 1 }, nodes: [{ id: 'oak', kind: 'tree', x: 10, z: 57.5, scale: 1, yaw: 0, hitsLeft: 3, respawnAt: null }] });
     await play('one');
-    expect(mainDoes(game())).toEqual({ act: 'attack', mark: 'axe', words: 'Chop the tree' });
+    expect(mainDoes(game())).toEqual({ act: 'attack', mark: 'axe', words: 'Chop the tree', foe: false });
     const before = combatState.attackAt;
     hold('main');
     await seconds(6);
@@ -124,7 +125,7 @@ describe('One button', () => {
     found.target = { id: 'travel_return', kind: 'travel_return', duration: 0, actionable: true, label: 'Return home', aside: true };
     expect(mainDoes(game())).toMatchObject({ act: 'attack', words: 'Strike' });
     found.target = { id: 'leo', kind: 'npc', duration: 0, actionable: true, label: 'Talk to King Leo' };
-    expect(mainDoes(game())).toEqual({ act: 'interact', mark: 'people', words: 'Talk to King Leo' });
+    expect(mainDoes(game())).toEqual({ act: 'interact', mark: 'people', words: 'Talk to King Leo', foe: false });
   });
 
   it('is for the one they have tapped, until he is tapped again or far behind', async () => {
@@ -157,6 +158,53 @@ describe('One button', () => {
     hold('guard');
     await world.frames(3, FRAME);
     expect(combatState.dodgeUntil).toBeGreaterThan(0);
+  });
+});
+
+describe('One button, what it is for', () => {
+  const oak = { id: 'oak', kind: 'tree' as const, x: 10, z: 57.8, scale: 1, yaw: 0, hitsLeft: 9, respawnAt: null };
+
+  it('strikes the foe beside a tree, and leaves the tree alone', async () => {
+    begin({ cameraMode: 'third', inventory: { axe: 1, sword: 1 }, nodes: [oak] });
+    await play('one');
+    const them = stands(10.9, 58.4);
+    hold('main');
+    await seconds(0.6);
+    expect([them.hp < 500, game().actionProgress, game().nodes[0].hitsLeft]).toEqual([true, null, 9]);
+  });
+
+  it('strikes however quick the thumb was, once they have turned to him', async () => {
+    await play('one');
+    const them = stands(8.2, 60.4);
+    hold('main');
+    letGo('main');
+    await seconds(0.6);
+    expect([them.hp < 500, touchState.attack]).toEqual([true, false]);
+  });
+
+  it('turns to the thing that was tapped before it does anything', async () => {
+    begin({ cameraMode: 'third', inventory: { axe: 1, sword: 1 }, nodes: [oak, { ...oak, id: 'birch', x: 12.2, z: 59 }] });
+    await play('one');
+    await tap(12.2, 1.5, 59);
+    expect(touchState.picked?.what?.id).toBe('birch');
+    hold('main');
+    await seconds(0.8);
+    expect([found.target?.id, (game().actionProgress ?? 0) > 0]).toEqual(['birch', true]);
+  });
+
+  it('with a bow in hand still chops the tree before them while somebody is far off, but shoots who is near', async () => {
+    begin({ cameraMode: 'third', inventory: { axe: 1, longbow: 1, arrow: 9 }, nodes: [oak] });
+    Object.assign(combatState, { weapon: 'ranged', rangedWeapon: 'longbow' });
+    await play('one');
+    const them = stands(10.4, 40);
+    expect(mainDoes(game()).words).toBe('Chop the tree');
+    them.mob.z = 54;
+    expect(mainDoes(game()).words).toBe('Shoot');
+    hold('main');
+    await seconds(1.5);
+    letGo('main');
+    await world.frames(4, FRAME);
+    expect(game().inventory.arrow).toBe(8);
   });
 });
 
@@ -217,6 +265,68 @@ describe('Tap to go', () => {
     combatState.hp -= 1;
     await seconds(1.5);
     expect(them.hp).toBeLessThan(500);
+  });
+
+  it('strikes at nobody because a window has been open, however near he is', async () => {
+    await play('tap');
+    const them = stands(11.5, 59);
+    dropGuide();
+    await seconds(1);
+    expect([them.hp, touchState.picked]).toEqual([500, null]);
+  });
+
+  it('fights beside a tree too, with a blade and with a bow, and leaves the tree alone', async () => {
+    for (const weapon of ['melee', 'ranged'] as const) {
+      begin({ cameraMode: 'third', inventory: { axe: 1, sword: 1, longbow: 1, arrow: 20 }, nodes: [{ id: 'oak', kind: 'tree', x: 10, z: 57.8, scale: 1, yaw: 0, hitsLeft: 9, respawnAt: null }] });
+      Object.assign(combatState, { weapon, rangedWeapon: 'longbow' });
+      await play('tap');
+      const them = stands(11.4, 57);
+      touchState.picked = null;
+      await tap(11.4, 1.4, 57);
+      expect(touchState.picked).toMatchObject({ foe: them.id });
+      await seconds(5);
+      expect([weapon, weapon === 'melee' ? them.hp < 500 : game().inventory.arrow! < 20, game().nodes[0].hitsLeft]).toEqual([weapon, true, 9]);
+      await world.unmount();
+      useEnemyStore.getState().clear();
+      dropGuide();
+      resetTouchState();
+    }
+    await play('tap');
+  });
+
+  it('opens a door once, and leaves it open', async () => {
+    begin({ cameraMode: 'third', nodes: [], buildings: [{ id: 'd1', type: 'gate', x: 10, z: 54, rot: 0, built: 1 }], gateOpen: { d1: false } });
+    await play('tap');
+    await tap(10, 1.6, 54);
+    const kind = touchState.picked?.what?.kind;
+    await seconds(8);
+    expect([kind, touchState.picked, touchState.interact, game().gateOpen]).toEqual(['gate', null, false, expect.objectContaining({ d1: true })]);
+  });
+
+  it('fishes from the edge that is nearest, wherever on the water was tapped', async () => {
+    begin({ cameraMode: 'third', inventory: { fishing_rod: 1 }, unlocks: ['fishing'], nodes: [{ id: 'fishspot', kind: 'fishing', x: 52, z: 49, scale: 1, yaw: 0, hitsLeft: 9, respawnAt: null }] });
+    await play('tap', { x: 52, z: 56 });
+    await tap(52, 0, 43);
+    expect(touchState.picked?.what).toEqual({ id: 'fishspot', kind: 'fishing' });
+    await seconds(5);
+    expect(fishingState.nodeId).toBe('fishspot');
+  });
+
+  it('is called off by the keys, and leaves whoever is out of a blade\'s reach on a wall', async () => {
+    await play('tap');
+    await tap(10, groundYIn(null, 10, 50), 50);
+    touchState.steered = true;
+    expect(touchState.led).not.toBeNull();
+    const pads = vi.spyOn(navigator, 'getGamepads').mockReturnValue([{ axes: [0, 1, 0, 0], buttons: [] }] as never);
+    await seconds(0.2);
+    pads.mockRestore();
+    expect([touchState.led, touchState.picked]).toEqual([null, null]);
+    const them = stands(10, 57);
+    Object.assign(them.mob, { elevated: true, postY: 5, standY: 5 });
+    touchState.picked = null;
+    await tap(10, 6, 57);
+    await seconds(4);
+    expect([touchState.picked, touchState.attack, them.hp]).toEqual([null, false, 500]);
   });
 
   it('holds everything behind the guard, and goes on after it', async () => {

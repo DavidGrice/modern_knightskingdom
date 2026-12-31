@@ -93,12 +93,12 @@ export default function HelpStack() {
   const pop = useAppStore((s) => s.pop);
   useStackEscape(pop);
   const settings = useAppStore((s) => s.settings);
-  const activeDevice = useGameStore((s) => s.activeInputDevice);
+  const device = resolveInputDevice(settings.inputMode, useGameStore((s) => s.activeInputDevice));
   return (
     <Sheet title="How to play" onClose={pop}>
-      <p>Press <kbd className="ui-key">{codeLabel(settings.keybinds.help)}</kbd> any time in the game to come back here.</p>
+      {device === 'touch' ? <p>You find this again under “How to play” when you rest a while.</p> : <p>Press <kbd className="ui-key">{codeLabel(settings.keybinds.help)}</kbd> any time in the game to come back here.</p>}
       <ol className="door-steps">
-        {helpSteps(settings, resolveInputDevice(settings.inputMode, activeDevice)).map(({ title, mark, body }) => (
+        {helpSteps(settings, device).map(({ title, mark, body }) => (
           <li key={title}>
             <Icon name={mark} size="2.75rem" />
             <h2 className="ui-head">{title}</h2>

@@ -70,7 +70,7 @@ export class Fingers {
     const finger = this.all.get(id);
     if (!finger) return;
     this.all.delete(id);
-    if (finger.holds) letGo(finger.holds);
+    if (finger.holds && ![...this.all.values()].some(({ holds }) => holds === finger.holds)) letGo(finger.holds);
     if (finger.part === 'stick') {
       Object.assign(touchState, { moveX: 0, moveY: 0, sprint: false });
       this.stick = null;

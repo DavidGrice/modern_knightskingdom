@@ -97,6 +97,7 @@ function pollTouch(
 ) {
   if (!touchState.active) return;
   letGoOf();
+  touchState.steered = pad[kb.moveForward] || pad[kb.moveBack] || pad[kb.moveLeft] || pad[kb.moveRight] || false; // (a gamepad's, so far)
   // (how fast and just which way is walk's to ask: touchStride. These are for whoever asks only whether they go)
   const go = touchStride(), far = go ? Math.hypot(go.x, go.y) : 0, dz = far * 0.38;
   // OR-merge, not overwrite: pollGamepad already ran this frame, and on a

@@ -14,6 +14,7 @@ import type { Prompt as Told } from '@/game/store/slices/uiSlice';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
 import { hold, letGo } from '@/game/touchInput';
+import { useDevice } from '@/components/ui/useControlNames';
 import { clamp01 } from '@/lib/math';
 import { useReading } from './useReading';
 
@@ -31,7 +32,8 @@ function Words({ told: { words, key, held }, bare = false }: { told: Told; bare?
   );
 }
 
-/** `cap`: whether the button they would press is named */
+/** `cap`: whether the key or the button that does it as well is named: there is one for whoever has a mouse or a gamepad beside
+ *  the screen, and for two thumbs */
 function Pressed({ told, cap }: { told: Told; cap: boolean }) {
   // (what was to be done is done, and the words are gone from under the finger)
   useEffect(() => () => letGo('prompt'), []);
@@ -49,8 +51,8 @@ function Pressed({ told, cap }: { told: Told; cap: boolean }) {
 
 /** `touch`: they play with their fingers */
 export default function Prompt({ aside = false, touch = false }: { aside?: boolean; touch?: boolean }) {
-  const told = useGameStore((s) => s.prompt), layout = useAppStore((s) => s.settings.touchLayout);
+  const told = useGameStore((s) => s.prompt), layout = useAppStore((s) => s.settings.touchLayout), device = useDevice();
   if (!told || told.aside !== aside) return null;
-  if (touch && told.key && (aside || layout === 'tap')) return <Pressed told={told} cap={!aside || layout === 'two'} />;
+  if (touch && told.key && (aside || layout === 'tap')) return <Pressed told={told} cap={device !== 'touch' || layout === 'two'} />;
   return <p className={cls('ui-chip', aside && 'small')}><Words told={told} /></p>;
 }

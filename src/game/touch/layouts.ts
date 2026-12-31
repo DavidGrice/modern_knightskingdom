@@ -15,7 +15,8 @@ export const isTouchLayout = (id: unknown): id is TouchLayout => TOUCH_LAYOUTS.s
 /** what a player with that layout presses for an action; null: it has no control of its own there */
 export function touchLabel(action: string, layout: TouchLayout): string | null {
   switch (action) {
-    case 'interact': return 'Act';
+    // (whoever goes by tapping has no such button on foot, but can always press what the prompt says)
+    case 'interact': return layout === 'tap' ? 'the words on the screen' : 'Act';
     case 'attack': return layout === 'two' ? 'Strike' : 'Act';
     case 'block': return 'Guard';
     case 'jump': return 'Jump';

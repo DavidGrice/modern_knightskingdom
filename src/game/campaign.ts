@@ -439,7 +439,7 @@ export function campaignGateTarget(destination: string | null, campaign: Progres
   if (Math.hypot(x - (origin.x + gates.x), z - (origin.z + gates.z)) >= gates.r) return null;
   const beat = CAMPAIGN_BEATS[destination!][at!];
   if ('wait' in beat && 'act' in beat.wait && !trialRunning(destination!)) {
-    return { id: beat.wait.act, kind: 'campaign_gate', duration: 1.2, actionable: true, label: GATE_LABEL[beat.wait.act] };
+    return { id: beat.wait.act, kind: 'campaign_gate', duration: 1.2, actionable: true, label: GATE_LABEL[beat.wait.act], at: { x: origin.x + gates.x, z: origin.z + gates.z } };
   }
   return { id: 'castle_gate', kind: 'campaign_gate', duration: 1.2, actionable: false, label: 'The castle gate' };
 }

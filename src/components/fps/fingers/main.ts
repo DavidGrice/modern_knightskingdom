@@ -11,9 +11,12 @@ import type { InteractKind } from '@/game/interaction/types';
 import type { GameState } from '@/game/store/gameStore';
 import { joustNow } from '@/game/tilt/now';
 import type { MarkName } from '@/lib/marks';
-import { foeMeant } from './foes';
+import { farOf, foeMeant } from './foes';
 
-export interface MainDoes { act: 'attack' | 'interact'; mark: MarkName; words: string }
+/** a foe within this comes before anything that can be done (metres) */
+const AT_HAND = 10;
+
+export interface MainDoes { act: 'attack' | 'interact'; mark: MarkName; words: string; /** it is a blow or a shot at somebody, or into the air */ foe: boolean }
 
 const MARKS: Partial<Record<InteractKind, MarkName>> = {
   tree: 'axe', rock: 'pick', fishing: 'rod', herb: 'herb', dig: 'pail', construct: 'hammer', keep_work: 'hammer', keep_socket: 'keep', repair: 'hammer', set_part: 'hammer', workshop: 'hammer',
@@ -22,12 +25,15 @@ const MARKS: Partial<Record<InteractKind, MarkName>> = {
   climb: 'arrow', climb_down: 'arrow',
 };
 
-export function mainDoes(st: Pick<GameState, 'destination' | 'inventory'>): MainDoes {
+/** `chosen`: what lies before them is what they have tapped, and so what it is for */
+export function mainDoes(st: Pick<GameState, 'destination' | 'inventory'>, chosen = false): MainDoes {
   // (the sword's place is never empty: without one it is the bare fists)
   const slot = weaponInHand(), fists = slot === 'sword' && !ownsMeleeSlot(slot, st.inventory);
-  const strike: MainDoes = { act: 'attack', mark: fists ? 'hand' : ITEMS[slot].mark, words: activeRanged() ? 'Shoot' : 'Strike' };
-  if (crewState.engineId || joustNow() || foeMeant(st.destination ?? null)) return strike;
-  const { target } = found;
+  const strike: MainDoes = { act: 'attack', mark: fists ? 'hand' : ITEMS[slot].mark, words: activeRanged() ? 'Shoot' : 'Strike', foe: true };
+  if (crewState.engineId || joustNow()) return strike;
+  const { target } = found, foe = foeMeant(st.destination ?? null);
   if (!target || target.aside || !target.actionable) return strike;
-  return { act: CLICK_HELD_TARGET_KINDS.has(target.kind) ? 'attack' : 'interact', mark: MARKS[target.kind] ?? 'hand', words: target.label };
+  // (whoever holds a bow can still chop a tree while there is somebody on the next hill)
+  if (foe && !chosen && farOf(foe) <= AT_HAND) return strike;
+  return { act: CLICK_HELD_TARGET_KINDS.has(target.kind) ? 'attack' : 'interact', mark: MARKS[target.kind] ?? 'hand', words: target.label, foe: false };
 }

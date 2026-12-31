@@ -10,6 +10,7 @@ import { useAppStore } from '@/game/store/appStore';
 import type { useGameStore } from '@/game/store/gameStore';
 import { resolveInputDevice, interactLabel, clickHoldLabel } from '@/game/inputMode';
 import { combatState, CLICK_HELD_TARGET_KINDS } from '@/game/combat';
+import { touchState } from '@/game/touchInput';
 import { findTarget } from './findTarget';
 import { found } from './found';
 import { performAction } from './performAction';
@@ -71,14 +72,16 @@ export function holdToAct(ctx: HoldCtx, st: ReturnType<typeof useGameStore.getSt
   // feel) — but gamepad/touch have no separate "hold to build/gather"
   // input mapped, so their interact button (pad.current, NOT the real
   // keyboard key) still works for it, same as always
-  const heldInput = isClickHeld ? (combatState.lmbDown || pad.current[kb.interact]) : isDown(kb.interact);
+  // (and an attack that a finger has meant for a foe works at nothing: touchState.strikes)
+  const works = combatState.lmbDown && !touchState.strikes;
+  const heldInput = isClickHeld ? (works || pad.current[kb.interact]) : isDown(kb.interact);
   // a completed hold is remembered while the control that completed it is still down — the mouse button or the pad's
   // interact for a click-held kind, the interact key or button (isDown reads both) for any other — or the control of
   // what is in front now: G-12b · judged by the latter alone, a click-held site crossing the view of a keyboard player
   // still holding E after the drawbridge (the site reads only the mouse and the pad) ended it, and "Return home" fired
   const done = holdJustCompletedKind.current;
   const doneHeld = done !== null
-    && (CLICK_HELD_TARGET_KINDS.has(done) ? (combatState.lmbDown || pad.current[kb.interact]) : isDown(kb.interact));
+    && (CLICK_HELD_TARGET_KINDS.has(done) ? (works || pad.current[kb.interact]) : isDown(kb.interact));
   if (!heldInput && !doneHeld) {
     holdJustCompletedId.current = null;
     holdJustCompletedKind.current = null;

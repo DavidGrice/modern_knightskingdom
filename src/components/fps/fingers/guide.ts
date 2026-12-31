@@ -15,7 +15,7 @@ import type * as THREE from 'three';
 import { activeRanged, bowDrawn, combatState, foesIn, type EnemyData } from '@/game/combat';
 import { stillStands } from '@/game/combat/knockdown';
 import { crewState } from '@/game/crew';
-import { standingY } from '@/game/hitbox';
+import { bladeReaches, standingY } from '@/game/hitbox';
 import { found } from '@/game/interaction/found';
 import { headFor, type NavAgent } from '@/game/navgrid';
 import { overGround, playerState } from '@/game/playerState';
@@ -37,6 +37,9 @@ const TURNING = 0.25, TURNED = 1.3;
 const TO_A_FOE = 9, BEHIND = 1.5;
 /** a blow lands on whoever is so far to the side at the most (radians) */
 const TURNED_TO = 0.7;
+/** what one has chosen can be used from about here (metres); so long the view turns to it before anything else is done, and so
+ *  long a quick press waits for them to have turned to a foe (seconds) */
+const IN_REACH = 3.6, SEEKS = 0.5, OWED = 0.5;
 /** whoever has gone so far from what they had chosen has forgotten it (metres) */
 const FORGOTTEN = 11;
 /** a foe within this has one's guard up against him, and has the button for that shown (metres) */
@@ -44,8 +47,8 @@ export const FOE_NEAR = 10;
 /** higher than this over the ground they have climbed something, and no way is known there */
 const UP = 1.6;
 
-/** Tap to go: how near one comes to a spot, and to what one is to use (metres) */
-const THERE = 0.6, TO_USE = 2.4;
+/** Tap to go: how near one comes to a spot, to where one stands to use a thing, and to the thing itself (metres) */
+const THERE = 0.6, RIGHT_THERE = 0.2, TO_USE = 2.4;
 /** whoever gets no farther for so long gives up (seconds), and so long is a quarter of a metre given */
 const STUCK = 0.7, A_WAY = 0.25;
 /** no way takes so long without bringing one nearer (seconds) */
@@ -55,9 +58,10 @@ const RUNS_FROM = 9, BREATH = 55, SPENT = 15;
 /** so near one goes for a shot (metres), and a blow is struck from so much of its reach */
 const SHOOTS_FROM = 22, STRIKES_FROM = 0.85;
 /** the bow is let go when it is drawn so far; between two pulls of a trigger or two blows the button is up for a moment (seconds) */
-const DRAWN = 0.97, UP_FOR = 0.12;
-/** what never ends by itself is done once */
-const ONCE: ReadonlySet<string> = new Set(['quintain', 'draw_water']);
+const DRAWN = 0.97, UP_FOR = 0.12, NOT_DRAWN = 0.3;
+/** What is worked at until it is used up, or finished. All else is done once: a door that is held on to would go open and shut
+ *  for ever. */
+const USED_UP: ReadonlySet<string> = new Set(['tree', 'rock', 'herb', 'fishing', 'dig', 'construct', 'keep_work', 'set_part', 'repair', 'torch']);
 /** what is offered for a moment and then another way (a fish that has to bite first) is waited for (seconds) */
 const WAITS = 1.2;
 /** struck while they do nothing about it, they strike back at whoever is so near (metres) */
@@ -65,17 +69,20 @@ const STRIKES_BACK = 5;
 
 const DROP = 4.5, ARROW = 46, BOLT = 30;
 
-interface Way { it: Tapped; world: string | null; walker: NavAgent; still: number; x: number; z: number; near: number; since: number; begun: number; other: number }
+interface Way { it: Tapped; world: string | null; walker: NavAgent; still: number; x: number; z: number; near: number; since: number; begun: number; other: number; pulled: boolean }
 
-let does: MainDoes['act'] | null = null, guarded = false, way: Way | null = null, up = 0, runs = false, hp = Infinity;
+/** what the large button is held to, whom it is owed to, and for how long it has been looking for what was chosen */
+let does: MainDoes['act'] | null = null, forFoe = false, pressed = false, begun = false, owed = 0, seeks = 0, guarded = false, way: Way | null = null, up = 0, runs = false, hp = -Infinity;
 
 /** nothing is held any more, and nobody goes anywhere (a window opened, the layout was changed) */
 export function dropGuide(): void {
   does = null;
+  forFoe = pressed = begun = false;
+  owed = seeks = 0;
   guarded = false;
   way = null;
   runs = false;
-  hp = Infinity;
+  hp = -Infinity; // (nobody has been struck yet)
 }
 
 /** whether no way is known where they are, so that they have the stick, whatever they play with */
@@ -90,10 +97,13 @@ export interface GuideCtx {
   yaw: { current: number };
   pitch: { current: number };
   layout: TouchLayout;
+  /** they steer by keys, or by a gamepad's stick */
+  steers: boolean;
 }
 
 export function guide(ctx: GuideCtx, st: GameState, dt: number): void {
   if (!touchState.active) return;
+  touchState.strikes = false;
   const { layout, camera, size } = ctx, byStick = layout !== 'tap' || goesByStick(st);
   const where = touchState.tap;
   touchState.tap = null;
@@ -156,19 +166,43 @@ function byButtons(ctx: GuideCtx, st: GameState, dt: number): void {
   const at = picked && whereNow(picked, st), chosen = picked && foeOf(picked, st);
   if (picked && (!at || Math.hypot(at.x - playerState.x, at.z - playerState.z) > FORGOTTEN + (chosen && activeRanged() ? 30 : 0) || (picked.foe !== undefined && !chosen))) touchState.picked = null;
   else if (picked && at) picked.at = at;
-  // (what it does is settled as the thumb comes down)
-  if (!touchState.main) does = null;
-  else does ??= chosen ? 'attack' : mainDoes(st).act;
+  const thing = touchState.picked?.what, near = !!at && Math.hypot(at.x - playerState.x, at.z - playerState.z) <= IN_REACH;
+  if (touchState.main && !pressed) {
+    does = null;
+    begun = false;
+    owed = OWED;
+    seeks = thing && near ? SEEKS : 0;
+  }
+  pressed = touchState.main;
+  if (!touchState.main && !(forFoe && owed > 0)) does = null;
+  else if (!does) {
+    // What it does is settled as the thumb comes down, and it is held to that. Only if they have chosen a thing, and it is not
+    // what lies before them, are they turned to it first.
+    const { target } = found, isIt = !!thing && target?.id === thing.id && target.kind === thing.kind;
+    seeks -= dt;
+    if (!thing || isIt || seeks <= 0) {
+      const fits: MainDoes = chosen ? { ...mainDoes(st), act: 'attack', foe: true } : mainDoes(st, isIt);
+      does = fits.act;
+      forFoe = fits.foe;
+    }
+  }
+  owed -= dt;
   touchState.interact = does === 'interact';
-  guard();
   touchState.attack = does === 'attack';
-  if (crewState.engineId || joustNow()) return; // (there one aims oneself)
-  const works = does === 'attack' && !chosen && !foeMeant(world);
-  const foe = does === 'attack' && !works ? chosen ?? foeMeant(world) : touchState.guard ? chosen ?? nearestFoe(world, FOE_NEAR) : null;
-  // (a blow falls where they look: it waits for them to have turned that far, unless a finger holds the view)
-  if (foe) touchState.attack = faceFoe(ctx, foe, dt) < TURNED_TO || touchState.rested < TURNING ? touchState.attack : false;
-  else if (touchState.main && touchState.picked?.what) face(ctx, touchState.picked.at, dt, true);
-  else if (touchState.rested > TURNED) ctx.yaw.current -= Math.sin(Math.atan2(touchState.moveX, -touchState.moveY)) * Math.hypot(touchState.moveX, touchState.moveY) * BEHIND * dt;
+  touchState.strikes = touchState.attack && forFoe;
+  guard();
+  const aims = !crewState.engineId && !joustNow(); // (there one aims oneself)
+  const foe = !aims ? null : touchState.strikes ? chosen ?? foeMeant(world) : touchState.guard ? chosen ?? nearestFoe(world, FOE_NEAR) : null;
+  if (foe) {
+    // (a blow falls where they look: it waits for them to have turned that far, unless a finger holds the view)
+    const turned = faceFoe(ctx, foe, dt) < TURNED_TO || touchState.rested < TURNING;
+    touchState.attack = touchState.attack && (begun || turned);
+  } else if (aims && touchState.main && thing && at && near) face(ctx, at, dt, true);
+  else if (aims && touchState.rested > TURNED) ctx.yaw.current -= Math.sin(Math.atan2(touchState.moveX, -touchState.moveY)) * Math.hypot(touchState.moveX, touchState.moveY) * BEHIND * dt;
+  if (touchState.attack) { // (however quick the thumb was, its blow is struck; and a bow that is being drawn stays so)
+    begun = true;
+    owed = 0;
+  }
 }
 
 // ---------- Tap to go ----------
@@ -176,7 +210,7 @@ function byButtons(ctx: GuideCtx, st: GameState, dt: number): void {
 function setOut(it: Tapped | null, st: GameState): void {
   touchState.picked = it;
   stop();
-  if (it) way = { it, world: st.destination ?? null, walker: { x: 0, z: 0, region: st.destination ?? null, id: 'you' }, still: 0, x: Infinity, z: Infinity, near: Infinity, since: 0, begun: 0, other: 0 };
+  if (it) way = { it, world: st.destination ?? null, walker: { x: 0, z: 0, region: st.destination ?? null, id: 'you' }, still: 0, x: Infinity, z: Infinity, near: Infinity, since: 0, begun: 0, other: 0, pulled: false };
 }
 
 function stop(): void {
@@ -193,7 +227,7 @@ function giveUp(): void {
 function byTaps(ctx: GuideCtx, st: GameState, dt: number): void {
   const world = st.destination ?? null;
   touchState.moveX = touchState.moveY = 0;
-  if (way && way.world !== world) giveUp();
+  if (way && (way.world !== world || (ctx.steers && (way.it.foe === undefined || touchState.led)))) giveUp();
   if (combatState.hp < hp && (!way || way.it.foe === undefined) && !touchState.led) {
     const them = nearestFoe(world, STRIKES_BACK);
     if (them) setOut({ at: { x: them.mob.x, y: standingY(them.mob) + CHEST, z: them.mob.z }, to: them.mob, foe: them.id }, st);
@@ -237,7 +271,7 @@ function goOn(ctx: GuideCtx, go: Way, { x, z }: { x: number; z: number }, dt: nu
 
 function goAndDo(ctx: GuideCtx, go: Way, dt: number): void {
   const { it } = go, { target } = found, far = Math.hypot(it.at.x - playerState.x, it.at.z - playerState.z);
-  const to = it.who ? it.at : it.to, there = Math.hypot(to.x - playerState.x, to.z - playerState.z) <= THERE;
+  const to = it.who ? it.at : it.to, there = Math.hypot(to.x - playerState.x, to.z - playerState.z) <= (it.what ? RIGHT_THERE : THERE);
   const isIt = !!it.what && target?.id === it.what.id && target.kind === it.what.kind;
   if (go.begun || (it.what && (there || (isIt && far <= TO_USE)))) {
     touchState.led = null;
@@ -247,7 +281,7 @@ function goAndDo(ctx: GuideCtx, go: Way, dt: number): void {
     go.other = isIt && (target.actionable || target.kind === 'fishing') ? 0 : go.other + dt;
     touchState.interact = isIt && target.actionable;
     if (touchState.interact) go.begun += dt;
-    const once = isIt && (target.duration === 0 || ONCE.has(target.kind));
+    const once = isIt && !USED_UP.has(target.kind);
     if (go.other > (go.begun ? UP_FOR * 3 : WAITS) || (once && go.begun > target.duration + UP_FOR)) giveUp();
     return;
   }
@@ -260,21 +294,26 @@ function goAndDo(ctx: GuideCtx, go: Way, dt: number): void {
 
 function fight(ctx: GuideCtx, go: Way, st: GameState, dt: number): void {
   const them = foeOf(go.it, st), bow = activeRanged(), world = st.destination ?? null;
-  // (beaten, fallen or fled; and who has nothing to shoot with is told so once)
-  if (!them || (bow && (st.inventory[bow === 'longbow' ? 'arrow' : 'bolt'] ?? 0) < 1 && go.begun > 1)) return giveUp();
-  const far = farOf(them), near = bow ? far <= SHOOTS_FROM && inSightOf(them, world) : far <= reachOf() * STRIKES_FROM;
+  // (beaten, fallen or fled; and whoever pulls at a bow with nothing to shoot is told so, once)
+  if (!them || (bow && go.pulled && !touchState.attack && (st.inventory[bow === 'longbow' ? 'arrow' : 'bolt'] ?? 0) < 1)) return giveUp();
+  const far = farOf(them), beside = far <= reachOf() * STRIKES_FROM;
+  if (!bow && beside && !bladeReaches(playerState.y, standingY(them.mob))) return giveUp(); // (he stands up on a wall)
   up -= dt;
-  if (!near) {
+  if (bow ? far > SHOOTS_FROM || !inSightOf(them, world) : !beside) {
     touchState.attack = false;
     if (!goOn(ctx, go, them.mob, dt)) giveUp();
     return;
   }
-  Object.assign(go, { still: 0, near: Infinity, since: 0, begun: go.begun + dt });
+  Object.assign(go, { still: 0, near: Infinity, since: 0 });
   touchState.led = null;
   touchState.sprint = false;
+  touchState.strikes = true;
   const off = faceFoe(ctx, them, dt);
-  if (touchState.attack ? (bow === 'longbow' ? bowDrawn() >= DRAWN : up <= 0) : up <= 0 && off < 0.35) {
+  // (a bow that does not draw, for whatever reason, is let go of and drawn anew)
+  const done = bow === 'longbow' ? bowDrawn() >= DRAWN || (up < -NOT_DRAWN && bowDrawn() === 0) : up <= 0;
+  if (touchState.attack ? done : up <= 0 && off < 0.35) {
     touchState.attack = !touchState.attack;
+    go.pulled = true;
     up = UP_FOR;
   }
 }

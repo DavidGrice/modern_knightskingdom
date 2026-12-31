@@ -36,6 +36,8 @@ const atRest = () => ({
   /** seconds since a finger has last turned the view: no help is to turn it against one */
   rested: 10,
   main: false, guard: false, attack: false, interact: false, block: false, jump: false,
+  /** `attack` is for a foe, whatever else is before them: they strike, and do not work at the tree beside him */
+  strikes: false,
   /** the words that say what can be done are pressed themselves (hud/Prompt.tsx) */
   prompt: false,
   /** a roll is asked for, and not yet begun */
@@ -46,6 +48,8 @@ const atRest = () => ({
   tap: null as { x: number; y: number } | null,
   /** One button: whom or what they have chosen by a tap. Tap to go: where they are going, and for what */
   picked: null as Tapped | null,
+  /** a gamepad's stick is pushed */
+  steered: false,
   /** the way they go by themselves, as the stick would say it */
   led: null as { x: number; y: number } | null,
 });

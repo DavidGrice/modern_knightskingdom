@@ -75,11 +75,11 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
     // looked at above its top: at its top, the same bench is the crafting station
     const bench = () => target(150, 152, 150, 2.6, 150);
     expect(target(150, 152, 150, 0.9, 150)).toMatchObject({ kind: 'station', label: 'Use the Workbench' });
-    expect(bench()).toEqual({ id: 'w1', kind: 'workshop', duration: 0, actionable: true, label: 'Open the workshop' });
+    expect(bench()).toEqual({ id: 'w1', kind: 'workshop', duration: 0, actionable: true, label: 'Open the workshop', at: expect.anything() });
     performAction(ACTION_CTX, bench()!, game());
     expect(game().panel).toBe('workshop');
     game().startSet('1289');
-    expect(bench()).toEqual({ id: 'w1', kind: 'set_part', duration: 0.55, actionable: true, label: 'Set the next piece of the Small Catapult (0/7)' });
+    expect(bench()).toEqual({ id: 'w1', kind: 'set_part', duration: 0.55, actionable: true, label: 'Set the next piece of the Small Catapult (0/7)', at: expect.anything() });
     useGameStore.setState({ inventory: { ...game().inventory, stone: 99, plank: 99 } });
     performAction(ACTION_CTX, bench()!, game());
     expect(bench()!.label).toBe('Set the next piece of the Small Catapult (1/7)');

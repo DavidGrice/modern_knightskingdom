@@ -6,7 +6,7 @@
 // looked at it (interaction/findTarget.ts), and that is what they will be offered once they have come.
 import * as THREE from 'three';
 import { foesIn } from '@/game/combat';
-import { EYE_HEIGHT } from '@/game/data/world';
+import { EYE_HEIGHT, POND } from '@/game/data/world';
 import { groundOnTheWay, groundYIn } from '@/game/ground';
 import { headY, standingY } from '@/game/hitbox';
 import { findTarget } from '@/game/interaction/findTarget';
@@ -27,7 +27,7 @@ const FINGERTIP = 24;
 const FAR = 90;
 /** so far before a thing one stands to use it, and so near to the finger it has to be if it is meant (metres): on open
  *  ground, and on a wall, whose middle is farther in */
-const BEFORE = 1.4, MEANT = 1.5, MEANT_OF_A_WALL = 3.6;
+const BEFORE = 1.4, BEFORE_WATER = 0.7, MEANT = 1.5, MEANT_OF_A_WALL = 3.6;
 /** how high a tree and the other things that are gathered are looked for, over the ground */
 const TALL_AS: Record<string, number> = { tree: 2.6, rock: 0.9, herb: 0.5, fishing: 0.4 };
 
@@ -117,7 +117,13 @@ export function tapped(camera: THREE.Camera, { x, y }: { x: number; y: number },
   if (met === Infinity) return null;
 
   const at = { x: from.x + way.x * met, y: from.y + way.y * met, z: from.z + way.z * met };
-  const dx = playerState.x - at.x, dz = playerState.z - at.z, far = Math.hypot(dx, dz) || 1, before = Math.min(BEFORE, far);
+  // (the pond is fished from its edge, wherever on the water one taps: from where it is nearest to them)
+  const wet = !world && Math.hypot(at.x - POND.x, at.z - POND.z) < POND.radius + 0.6;
+  if (wet) {
+    const out = Math.hypot(playerState.x - POND.x, playerState.z - POND.z) || 1;
+    Object.assign(at, { x: POND.x + ((playerState.x - POND.x) / out) * POND.radius, y: 0.9, z: POND.z + ((playerState.z - POND.z) / out) * POND.radius });
+  }
+  const dx = playerState.x - at.x, dz = playerState.z - at.z, far = Math.hypot(dx, dz) || 1, before = Math.min(wet ? BEFORE_WATER : BEFORE, far);
   const to = { x: at.x + (dx / far) * before, z: at.z + (dz / far) * before };
   probe.position.set(to.x, groundYIn(world, to.x, to.z) + EYE_HEIGHT, to.z);
   probe.lookAt(at.x, at.y, at.z);

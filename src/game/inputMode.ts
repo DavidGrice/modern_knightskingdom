@@ -13,8 +13,8 @@
 //
 // Written from: the player's keydown listener and pollGamepad
 // (components/fps/input/usePlayerInput.ts, pads.ts — real button/axis
-// motion) + CombatController's mousedown + TouchControls' own
-// touchstart. Read by whatever names a control to the player (the prompt,
+// motion) + CombatController's mousedown + TouchControls, as
+// a finger comes down. Read by whatever names a control to the player (the prompt,
 // the notices, the sheets of controls) via resolveInputDevice().
 import { useGameStore } from './store/gameStore';
 import { codeLabel } from './data/keybinds';

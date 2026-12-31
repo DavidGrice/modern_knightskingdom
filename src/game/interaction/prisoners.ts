@@ -72,5 +72,5 @@ export function cellmate(st: Pick<GameState, 'prisoners'>, jail: PlacedBuilding,
 export function letGo(st: Pick<GameState, 'prisoners'>, looksAt: (x: number, z: number, y: number) => number | null): { t: Target; score: number } | null {
   const led = ledOne(st.prisoners), f = ledFolk(), score = f && looksAt(f.x, f.z, feetOfFolk(f) + 1.3);
   if (!led || score === null) return null;
-  return { score, t: { id: CAPTIVE, kind: 'let_go', duration: 1.5, actionable: true, label: `Let ${wordsFor(led).them} go` } };
+  return { score, t: { id: CAPTIVE, kind: 'let_go', duration: 1.5, actionable: true, label: `Let ${wordsFor(led).them} go`, at: f! } };
 }

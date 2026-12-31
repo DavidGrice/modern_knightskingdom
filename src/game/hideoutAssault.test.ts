@@ -448,7 +448,7 @@ describe("storming a band's camp", () => {
     camera.lookAt(tent.x, WOLVES.groundY + 0.9, tent.z);
     camera.updateMatrixWorld();
     const t = findTarget({ camera, pos: { current: pos } }, game())!;
-    expect(t).toEqual({ id: 'tent_n', kind: 'torch', duration: TORCH_HOLD, actionable: true, label: 'Set fire to the tent' });
+    expect(t).toEqual({ id: 'tent_n', kind: 'torch', duration: TORCH_HOLD, actionable: true, label: 'Set fire to the tent', at: expect.anything() });
     const ctx = { grounded: { current: true }, pos: { current: pos }, talkCooldown: { current: 0 }, vel: { current: new THREE.Vector3() }, yaw: { current: 0 } };
     performAction(ctx, t, game());
     expect(campBurn.parts).toEqual({ tent_n: BURN_SECONDS });

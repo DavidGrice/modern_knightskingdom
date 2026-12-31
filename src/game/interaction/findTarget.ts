@@ -341,7 +341,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   const atTam = squire ? looksAt(squire.position.x, squire.position.z, p.y - 0.4) : null, captive = letGo(st, looksAt);
   // (and whom the player leads is there as much as he is: whichever of the two he looks at)
   const along: Target | null = atTam !== null && atTam >= (captive?.score ?? -Infinity)
-    ? { id: COMPANION_ID, kind: 'talk_companion', duration: 0, actionable: true, label: 'Talk to Tam' } : captive?.t ?? null;
+    ? { id: COMPANION_ID, kind: 'talk_companion', duration: 0, actionable: true, label: 'Talk to Tam', at: squire!.position } : captive?.t ?? null;
   // away visiting a template world: residents (Phase 20 — the court, their
   // horses, Cedric's camp all live out here now) take priority when within
   // reach; anywhere else in the instance, E returns home exactly as before
@@ -383,7 +383,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       && Math.hypot(CEDRIC_CAMP.x - pos.current.x, CEDRIC_CAMP.z - pos.current.z) < CEDRIC_INTERACT_RANGE
     ) {
       return {
-        id: 'cedric', kind: 'challenge_cedric', duration: 0, actionable: true,
+        id: 'cedric', kind: 'challenge_cedric', duration: 0, actionable: true, at: CEDRIC_CAMP,
         // Wave 56 (F4): a Leo-sworn knight now gets the same parley moment
         // as an unsworn one (Parley branches the dialogue/options by
         // alliance itself) rather than a distinct pre-panel label.
@@ -396,7 +396,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     const guild = GUILD_BY_WORLD[st.destination];
     if (guild && Math.hypot(guild.hall.x - pos.current.x, guild.hall.z - pos.current.z) < INTERACT_RANGE + 1) {
       return {
-        id: guild.id, kind: 'guild_hall', duration: 0, actionable: true,
+        id: guild.id, kind: 'guild_hall', duration: 0, actionable: true, at: guild.hall,
         label: `Enter the ${guild.name}${st.guild === guild.id ? ' (your guild)' : ''}`,
       };
     }
@@ -420,7 +420,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
           && Math.hypot(room.cx - pos.current.x, room.cz - pos.current.z) < INTERACT_RANGE) {
           return {
             id: String(room.index), kind: 'dungeon_relic', duration: 1.0, actionable: true,
-            label: 'Open the Sealed Reliquary',
+            label: 'Open the Sealed Reliquary', at: { x: room.cx, z: room.cz },
           };
         }
       }
@@ -432,7 +432,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
           && Math.hypot(room.cx - pos.current.x, room.cz - pos.current.z) < INTERACT_RANGE) {
           return {
             id: String(room.index), kind: 'dungeon_captive', duration: 1.0, actionable: true,
-            label: 'Free the prisoner',
+            label: 'Free the prisoner', at: { x: room.cx, z: room.cz },
           };
         }
       }

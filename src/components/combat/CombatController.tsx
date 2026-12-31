@@ -14,10 +14,8 @@
 // the pointer lock (game/pointerLock.ts) the way the mouse path's LMB branch does —
 // touch devices generally never acquire pointer lock (no click-driven lock
 // cycle, iOS Safari doesn't implement it at all), so reusing that gate would
-// silently no-op touch attacks in the default fps camera mode. Touch look
-// drag (onLookMove in TouchControls.tsx) already proves camera control works
-// on this project with zero pointer-lock dependency — that's the precedent
-// this follows, not the mouse gate.
+// silently no-op touch attacks in the default fps camera mode. A
+// finger that looks round needs no pointer lock either.
 import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import {
@@ -57,7 +55,8 @@ function startAttack(st: GameState) {
   // the attack input to build or gather, matching the same "click and
   // hold" feel as the aerial build-mode placement (requested 2026-07-30,
   // "for mechanical consistency" with the way attacking already works)
-  if (CLICK_HELD_TARGET_KINDS.has(st.targetKind ?? '')) return;
+  // (a finger has it struck: fps/fingers/guide.ts)
+  if (CLICK_HELD_TARGET_KINDS.has(st.targetKind ?? '') && !touchState.strikes) return;
   // crewing a siege engine: the attack button looses the ENGINE, not
   // your sword (crewEngine, game/playerPhysics/locomotion.ts, reads lmbDown)
   if (crewState.engineId) return;

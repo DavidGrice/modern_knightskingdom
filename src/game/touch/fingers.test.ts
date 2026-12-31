@@ -96,6 +96,16 @@ describe('a button', () => {
     expect(held()).toEqual(['main']);
   });
 
+  it('under two fingers is let go of by the last of them', () => {
+    for (const id of [1, 2]) fingers.down(id, 700, 500, 0, { button: 'guard' });
+    fingers.up(1, 900);
+    for (let i = 0; i < 3; i++) letGoOf();
+    expect(held()).toEqual(['guard']);
+    fingers.up(2, 900);
+    for (let i = 0; i < 3; i++) letGoOf();
+    expect(held()).toEqual([]);
+  });
+
   it('that asks for a roll asks once', () => {
     fingers.down(1, 700, 500, 0, { button: 'roll' });
     expect([touchState.roll, held()]).toEqual([true, []]);

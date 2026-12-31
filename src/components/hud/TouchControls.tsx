@@ -6,7 +6,7 @@
 //
 // The buttons act as a finger comes down. The whole surface follows the fingers, not each button its own, so that a thumb that
 // slides off one still holds it, and turns the view with it.
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { cls, Knob, Reticle } from '@/components/ui/kit';
 import { nearestFoe } from '@/components/fps/fingers/foes';
 import { dropGuide, FOE_NEAR, goesByStick } from '@/components/fps/fingers/guide';
@@ -63,6 +63,16 @@ function Surface({ stick, buttons, set }: { stick: boolean; buttons: ReactNode; 
   /** the button each finger holds, which is lit meanwhile */
   const lit = useRef(new Map<number, Element>());
 
+  /** the ring lies where the thumb came down, and goes back to its corner when it is lifted */
+  const rest = useRef<DOMRect | null>(null);
+  const draw = useCallback(() => {
+    const { stick: now } = fingers.current, box = rest.current;
+    if (!ring.current || !knob.current) return;
+    ring.current.style.transform = now && box ? `translate(${now.x - box.left - box.width / 2}px, ${now.y - box.top - box.height / 2}px)` : '';
+    knob.current.style.transform = now ? `translate(${now.dx}px, ${now.dy}px)` : '';
+    ring.current.classList.toggle('runs', !!now?.runs);
+  }, []);
+
   // a window, a rest or the view from above takes the controls away, and so does another layout: whatever was held is let go of,
   // so that a stick held as a window opened walks nobody on behind it
   useEffect(() => {
@@ -73,23 +83,14 @@ function Surface({ stick, buttons, set }: { stick: boolean; buttons: ReactNode; 
       held.clear();
       resetTouchState();
       dropGuide();
+      draw();
     };
     window.addEventListener('blur', letGo);
     return () => {
       window.removeEventListener('blur', letGo);
       letGo();
     };
-  }, []);
-
-  /** the ring lies where the thumb came down, and goes back to its corner when it is lifted */
-  const rest = useRef<DOMRect | null>(null);
-  const draw = () => {
-    const { stick: now } = fingers.current, box = rest.current;
-    if (!ring.current || !knob.current) return;
-    ring.current.style.transform = now && box ? `translate(${now.x - box.left - box.width / 2}px, ${now.y - box.top - box.height / 2}px)` : '';
-    knob.current.style.transform = now ? `translate(${now.dx}px, ${now.dy}px)` : '';
-    ring.current.classList.toggle('runs', !!now?.runs);
-  };
+  }, [draw]);
 
   const down = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse') noteInputDevice('touch');
@@ -137,7 +138,7 @@ function Laid() {
 }
 
 export default function TouchControls() {
-  const playing = useGameStore((s) => inPlay(s) && !s.photoMode), isTouch = useTouchPlay();
+  const playing = useGameStore((s) => inPlay(s) && !s.photoMode && !s.ceremony), isTouch = useTouchPlay();
   useEffect(() => { touchState.active = isTouch; }, [isTouch]);
   return isTouch && playing ? <Laid /> : null;
 }

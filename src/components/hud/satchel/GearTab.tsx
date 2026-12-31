@@ -4,7 +4,7 @@
 import { useReducer } from 'react';
 import Icon from '@/components/ui/icons/Icon';
 import { Button, Line, Part, Tile } from '@/components/ui/kit';
-import { useControlNames } from '@/components/ui/useControlNames';
+import { useControlNames, useDevice } from '@/components/ui/useControlNames';
 import { armorReduction, MOST_REDUCTION, ownsMeleeSlot, ownsWeapon, readyWeapon, weaponInHand } from '@/game/combat';
 import { inHand } from '@/game/crafting/pieces';
 import { describe, edgeOf, nameOf } from '@/game/crafting/words';
@@ -14,6 +14,7 @@ import { RUNES } from '@/game/data/melee';
 import { PERKS } from '@/game/data/perks';
 import { RECIPES } from '@/game/data/recipes';
 import { WEAPON_SLOTS, WEAPON_WAYS, type WeaponSlot } from '@/game/data/weapons';
+import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
 import type { ItemId } from '@/game/types';
 import { percent } from '@/lib/math';
@@ -27,7 +28,7 @@ const madeAt = (item: ItemId) => `Make one at ${aName(RECIPES.find(({ output }) 
 
 export default function GearTab() {
   const look = useGameStore((s) => s.character), stock = useGameStore((s) => s.inventory), pieces = useGameStore((s) => s.pieces), perks = useGameStore((s) => s.perks);
-  const setPanel = useGameStore((s) => s.setPanel), named = useControlNames();
+  const setPanel = useGameStore((s) => s.setPanel), named = useControlNames(), device = useDevice(), byTaps = useAppStore((s) => s.settings.touchLayout === 'tap') && device === 'touch';
   const active = useReading(weaponInHand), [, lookAgain] = useReducer((n: number) => n + 1, 0);
   if (!look) return null;
   const has = (item: ItemId) => (stock[item] ?? 0) > 0;
@@ -37,7 +38,7 @@ export default function GearTab() {
   return (
     <div className="game-two">
       <Turnable label="Turn yourself round" knight={{ look, weapon: fists ? 'fists' : active, design: own, shield: has('shield') && active !== 'longbow', helmet: has('helmet'), plate: plate?.id ?? null }}>
-        <p role="status"><b>{fists ? 'Bare fists' : own ? nameOf(own) : ITEMS[active].name}</b><small>{fists ? madeAt('sword').replace('one', 'a sword') : `${named(WEAPON_WAYS[active])}.`}</small></p>
+        <p role="status"><b>{fists ? 'Bare fists' : own ? nameOf(own) : ITEMS[active].name}</b><small>{fists ? madeAt('sword').replace('one', 'a sword') : `${byTaps && active === 'longbow' ? 'Tap a foe to shoot at him' : named(WEAPON_WAYS[active])}.`}</small></p>
       </Turnable>
       <div className="game-side">
         <Part title="Weapons">

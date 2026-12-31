@@ -149,7 +149,11 @@ describe('the words that say what can be done', () => {
     tell({ aside: false, words: 'Chop the tree', held: true });
     expect(pressed()).toBeNull();
     lay('tap');
-    expect(pressed()!.textContent).toBe('HoldActChop the tree');
+    expect(pressed()!.textContent).toBe('HoldChop the tree');
+    act(() => useAppStore.setState({ settings: { ...settings, inputMode: 'keyboard', touchLayout: 'one' } })); // (a laptop with a screen to touch)
+    tell({ key: 'E' });
+    expect(pressed()!.textContent).toBe('EReturn home');
+    lay('tap');
     tell({ aside: false, key: null, words: 'You need a pickaxe' });
     expect(pressed()).toBeNull();
   });
