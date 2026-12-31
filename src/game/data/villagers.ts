@@ -104,9 +104,13 @@ export function strollPoint(v: Pick<Villager, 'id' | 'world'>, claimedWorlds: Re
   };
 }
 
-/** The world a villager lives in: their settlement's, or null for the homestead. The homestead alone keeps a watch
- *  (tradesFor), so a settler sworn a defender in a save from before that rule lives at home with the rest of it. */
-export const livesIn = (v: Pick<Villager, 'job' | 'world'>): string | null => (v.job === 'defender' ? null : v.world ?? null);
+/** The world a villager lives in: their settlement's, or null for the homestead. Guards come from the homestead alone
+ *  (tradesFor), so a settler sworn a defender in a save from before that rule lives at home with the rest of them; but one of
+ *  them can be sent to keep watch in a settlement, and lives there for as long. */
+export const livesIn = (v: Pick<Villager, 'job' | 'world' | 'garrison'>): string | null => (v.job === 'defender' ? v.garrison ?? null : v.world ?? null);
+
+/** whether somebody is one of the guards of the homestead, and is there: none who keeps watch in a settlement */
+export const guardsHome = (v: Pick<Villager, 'job' | 'garrison'>): boolean => v.job === 'defender' && !v.garrison;
 
 
 interface JobDef {

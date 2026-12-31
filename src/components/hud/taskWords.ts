@@ -62,6 +62,7 @@ export function taskOf(st: Parameters<typeof pursuit>[0]): Task | null {
     case 'crypt': return inTheCrypt(at);
     case 'arena': return inTheArena(at);
     case 'challenge': return { title: at.name, words: at.objective, steps: [] };
+    case 'battle': return { title: at.battle.title, steps: [{ id: 'foes', words: at.battle.words, have: at.battle.have, need: at.battle.need }] };
     case 'errand': return anErrand(at);
     case 'quest': return aQuest(at);
     default: return null;

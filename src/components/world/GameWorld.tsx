@@ -63,6 +63,7 @@ import Bolts from '../combat/Bolts';
 import ArenaSpawner from '../combat/ArenaSpawner';
 import ChallengeRunner from '../combat/ChallengeRunner';
 import SettlementRaidRunner from '../combat/SettlementRaidRunner';
+import Allies from '../combat/Allies';
 import HideoutAssaultRunner from '../combat/HideoutAssaultRunner';
 import Roads from '../encounters/Roads';
 import AiRuntime from '@/ai/AiRuntime';
@@ -190,6 +191,7 @@ export default function GameWorld() {
           ChallengeRunner just above — ticks rival raids against a founded
           settlement (game/settlementRaid.ts). */}
       <SettlementRaidRunner />
+      <Allies />
       {/* G-16a · the same again, for the storming of an outlaw band's camp (game/hideoutAssault.ts) */}
       <HideoutAssaultRunner />
       {/* G-16b · and the siege of a band's stronghold, which hands on to that storm at its breach (game/strongholdSiege.ts) */}

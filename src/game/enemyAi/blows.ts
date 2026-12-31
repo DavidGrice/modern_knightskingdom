@@ -15,7 +15,9 @@ import { feetOf } from '@/game/hitbox';
 import { RAID_SIEGE_DMG } from '@/game/data/enemies';
 import { PERK_FX } from '@/game/data/effects';
 import { COMPANION_ID } from '@/game/data/companion';
+import { allyState } from '@/game/allies';
 import { guardAt, type DefenderState } from '@/game/defenders';
+import { nameOfPlace } from '@/game/garrisons';
 import { downedFor } from '@/game/infirmary';
 import { villagerCombatState } from '@/game/villagerCombat';
 import { companionCombatState } from '@/game/companion';
@@ -61,8 +63,10 @@ export function blowAtGuard(data: EnemyData, st: GameState, guard: DefenderState
     guard.downedUntil = gameClock.now() + downedFor(st.buildings, data.world ?? null);
     if (data.raid) raidDowned.add(id); // G-07 · for the raid's report, should the raid be settled
     bark('defenderDown', { at: guard, raid: data.raid }); // G-09 · in the defenders' own voice (GenG)
-    const name = st.villagers.find((v) => v.id === id)?.name ?? 'A defender';
-    st.notify(`${name} is knocked down defending ${onWall ? 'the battlements' : 'the homestead'}!`);
+    const name = st.villagers.find((v) => v.id === id)?.name;
+    // (whoever is not one of the player's own falls without a word: in a battle there are many)
+    if (!name && allyState[id]) { guard.downedUntil = Infinity; return; }
+    st.notify(`${name ?? 'A defender'} is knocked down defending ${onWall ? 'the battlements' : data.world ? nameOfPlace(data.world) : 'the homestead'}!`);
   }
 }
 

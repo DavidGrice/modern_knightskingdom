@@ -1,0 +1,77 @@
+'use client';
+// How things stand in the realm, on one page: the player's settlements, with who lives there, who guards them and what they earn; the
+// caravans on the road; the outlaws they know of.
+import { Card, Line, Part } from '@/components/ui/kit';
+import { HIDEOUT_AT } from '@/game/data/hideouts';
+import { livesIn } from '@/game/data/villagers';
+import { worldEnv } from '@/game/env';
+import { garrisonOf, HOLDS_FOR, isFree, isWounded, nameOfPlace } from '@/game/garrisons';
+import { TAX_COOLDOWN_MS } from '@/game/store/constants';
+import { useGameStore, type GameState } from '@/game/store/gameStore';
+import type { Settlement } from '@/game/types';
+import { capital, counted, listed } from '@/lib/words';
+
+const minutes = (ms: number) => counted(Math.max(1, Math.ceil(ms / 60_000)), 'minute');
+
+/** what a settlement earns the player just now */
+export function earns(s: Settlement, now: number): string {
+  if (!isFree(s)) return 'Nothing, as long as the raiders are there.';
+  const left = s.lastCollectedAt + TAX_COOLDOWN_MS - now;
+  return left > 0 ? `There is gold to collect in ${minutes(left)}.` : 'There is gold to collect.';
+}
+/** how it is with it: safe, surrounded, or lost */
+export function standsHow({ siege, lost }: Settlement, day: number): string {
+  if (lost) return 'It is lost. Go there and take it back.';
+  if (!siege) return 'It is safe.';
+  const left = HOLDS_FOR - (day - siege.day);
+  return `Raiders have surrounded it. ${left > 1 ? `It is lost in ${counted(left, 'day')} if nobody drives them off.` : 'It is lost by midnight if nobody drives them off.'}`;
+}
+
+function OneSettlement({ world, st }: { world: string; st: Pick<GameState, 'settlements' | 'villagers'> }) {
+  const s = st.settlements[world], day = worldEnv.dayCount, folk = st.villagers.filter((v) => v.job !== 'defender' && livesIn(v) === world), guards = garrisonOf(st.villagers, world);
+  return (
+    <Card title={capital(nameOfPlace(world))}>
+      <ul>
+        <Line mark={isFree(s) ? 'flag' : 'warn'} name={isFree(s) ? 'Yours' : s.lost ? 'Taken' : 'Under siege'} words={standsHow(s, day)} />
+        <Line mark="people" name="Who lives there" words={folk.length ? `${listed(folk.map(({ name }) => name))}.` : 'Nobody.'} much={folk.length} />
+        <Line
+          mark="shield" name="Who guards it" much={guards.length}
+          words={guards.length ? `${listed(guards.map((v) => (isWounded(v, day) ? `${v.name} (wounded)` : v.name)))}.` : 'Nobody. Send a defender there from the roster.'}
+        />
+        <Line mark="coin" name="What it earns" words={earns(s, Date.now())} />
+      </ul>
+    </Card>
+  );
+}
+
+export function TheRealm() {
+  const settlements = useGameStore((s) => s.settlements), villagers = useGameStore((s) => s.villagers), caravans = useGameStore((s) => s.caravans), hideouts = useGameStore((s) => s.hideouts);
+  const known = hideouts.filter((h) => h.scouted), runs = Object.entries(caravans), worlds = Object.keys(settlements);
+  return (
+    <>
+      <Part title="Your settlements">
+        {worlds.length ? <div className="lo-realm">{worlds.map((world) => <OneSettlement key={world} world={world} st={{ settlements, villagers }} />)}</div>
+          : <p>You have none yet. Out in the realm there are people who would help you to found one.</p>}
+      </Part>
+      {runs.length > 0 && (
+        <Part title="Your caravans">
+          <ul className="lo-ravens">
+            {runs.map(([road, { from, to, departedAt, etaMs }]) => {
+              const left = departedAt + etaMs - Date.now();
+              return <Line key={road} mark="cart" name={`From ${nameOfPlace(from)} to ${nameOfPlace(to)}`} words={left > 0 ? `It is there in ${minutes(left)}.` : 'It is there. Collect its gold at either end.'} />;
+            })}
+          </ul>
+        </Part>
+      )}
+      {known.length > 0 && (
+        <Part title="Outlaws you know of">
+          <ul className="lo-ravens">
+            {known.map(({ destination, strength }) => (
+              <Line key={destination} mark="swords" name={capital(HIDEOUT_AT[destination]?.band ?? 'outlaws')} words={strength ? `They have their camp at ${nameOfPlace(destination)}.` : `Their camp at ${nameOfPlace(destination)} is empty, for now.`} share={strength / 5} />
+            ))}
+          </ul>
+        </Part>
+      )}
+    </>
+  );
+}

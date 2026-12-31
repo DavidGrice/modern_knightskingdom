@@ -30,8 +30,7 @@ import { BUILDABLE_BY_ID } from '../../data/buildables';
 import { siteRuinIn } from '../../sites/sites';
 import { levelFromXp } from '../../data/ranks';
 import { audio } from '@/lib/audio';
-import { aName, inSentence, listed } from '@/lib/words';
-import { WORLD_DESTINATION_BY_ID } from '../../data/worlds';
+import { aName, listed } from '@/lib/words';
 import { freeName, settlersToday, somebodyComes } from '../../newcomers';
 import { worldEnv } from '../../env';
 import { horses, stableHorse, stabledHorses } from '../../riding';
@@ -200,7 +199,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
     for (const world of settlersToday(st)) {
       const { villagers } = get(), name = freeName(villagers);
       set({ villagers: [...villagers, { id: `v${seq.villager++}`, name, job: 'idle', world }], dirty: true });
-      st.notify(`${name} has come to live at ${inSentence(WORLD_DESTINATION_BY_ID[world].name)}. Give them a job in the roster ({roster}).`, false, 'people');
+      st.sendRaven({ kind: 'settler', world, name });
     }
   });
 
@@ -443,7 +442,8 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       const st = get();
       const who = st.villagers.find((v) => v.id === villagerId);
       if (!who || !tradesFor(who).includes(job)) return;
-      const sworn = { ...who, job };
+      // (a guard who is one no longer comes home)
+      const { garrison: _, ...rest } = who, sworn = { ...rest, job };
       const jobDef = JOB_BY_ID[job];
       // whoever lays down their arms gives back their horse: nobody would draw it any more, or could ride it
       if (job !== 'defender') delete stabledHorses.assigned[villagerId];

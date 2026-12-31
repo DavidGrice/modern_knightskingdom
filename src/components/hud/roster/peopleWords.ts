@@ -11,6 +11,7 @@ import { orderFor } from '@/game/defenders';
 import { isFed } from '@/game/supper';
 import type { PlacedBuilding, Villager, VillagerJob } from '@/game/types';
 import { aboutNow } from '@/game/workSignal';
+import { nameOfPlace } from '@/game/garrisons';
 import type { MarkName } from '@/lib/marks';
 import { percent } from '@/lib/math';
 import { inSentence, listed } from '@/lib/words';
@@ -23,6 +24,7 @@ export const tradeName = (job: VillagerJob): string => (job === 'idle' ? 'No tra
 /** What they are about just now; `left`: what is left of their trip (villagerProgress). */
 export function workOf(v: Villager, lord: Lord, left: number | undefined): string {
   if (v.job === 'idle') return 'Has no trade yet.';
+  if (v.garrison) return `Keeps watch at ${nameOfPlace(v.garrison)}.`;
   if (v.job === 'defender') return `Keeps watch by ${v.shift ?? 'night'}, with the order "${DEFENDER_ORDERS.find(({ id }) => id === orderFor(v.id))!.label}".`;
   if (v.job === 'builder') return 'Raises what waits to be built.';
   // (while the AI has them at work they carry a real load, and the tick's own trip, which the percentage is of, waits)

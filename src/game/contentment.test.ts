@@ -77,7 +77,7 @@ describe('somebody is content', () => {
     const upset = (Object.keys(HAPPENINGS) as Happening['kind'][]).flatMap((kind) => { const days = Math.max(...shakes(kind, nameOfWorld(SETTLEMENT))); return days < 0 ? [] : [[kind, days]]; });
     expect(Object.fromEntries(upset)).toEqual({
       raidWon: 1, raidLost: 3, settlementWon: 1, settlementLost: 3, fell: 3, dragonRouted: 1, dragonLeft: 1, blackDragonRouted: 1, blackDragonLeft: 1,
-      cedricRouted: 1, cedricLeft: 1, brokeOut: 1,
+      cedricRouted: 1, cedricLeft: 1, brokeOut: 1, settlementFallen: 3, settlementRetaken: 1,
     });
   });
 

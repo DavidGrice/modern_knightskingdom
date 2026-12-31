@@ -23,7 +23,7 @@ import { playerState } from '../fps/PlayerController';
 import RiggedFigure from '../character/RiggedFigure';
 import LoadoutGear from '../character/LoadoutGear';
 import { villagerConfig } from '@/game/data/villagerLooks';
-import { HOME_X, HOME_Z, isWatchHours, isWorkingHours } from '@/game/data/villagers';
+import { guardsHome, HOME_X, HOME_Z, isWatchHours, isWorkingHours } from '@/game/data/villagers';
 import { worldEnv } from '@/game/env';
 import { dragonAir, dragonAirBlack } from '@/game/dragonAir';
 import { horses, mountOf } from '@/game/riding';
@@ -646,7 +646,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
 }
 
 export default function Defenders() {
-  const villagers = useGameStore((s) => s.villagers).filter((v) => v.job === 'defender');
+  const villagers = useGameStore((s) => s.villagers).filter(guardsHome);
   return (
     <>
       {villagers.map((v) => <DefenderFigure key={v.id} villager={v} allDefenders={villagers} />)}

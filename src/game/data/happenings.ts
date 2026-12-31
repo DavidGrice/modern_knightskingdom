@@ -69,6 +69,24 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
     road: (h) => `It went badly at ${there(h)}, they say. Somebody should look in on those people.`,
     settlement: true,
   },
+  settlementFallen: {
+    unrest: 3,
+    chronicle: (h) => `Your settlement at ${there(h)} was surrounded for two days, and then it was lost.`,
+    village: [
+      () => saying('They took the whole place, and now they sit about and tell us what to do. Not one of them can cook.', 'I have come to take it back.', 'Then I will burn their supper once more, as a farewell.', 'shield'),
+    ],
+    road: (h) => `Strangers have put up their flag at ${there(h)}, I hear. I would want that back, if it were mine.`,
+    settlement: true,
+  },
+  settlementRetaken: {
+    unrest: 1,
+    chronicle: (h) => `You took back your settlement at ${there(h)}.`,
+    village: [
+      () => saying('You came back for us! I had a speech ready for this day, and now I have forgotten it.', 'You do not need one.', 'It was very good. There was a part about a goose.', 'flag'),
+    ],
+    road: (h) => `You have ${there(h)} back, I hear. Good. The other ones were bad for business.`,
+    settlement: true,
+  },
   fell: {
     unrest: 3,
     chronicle: ({ name = 'something', count = 1 }) => `${capital(name)} ${count > 1 ? `and ${counted(count - 1, 'more piece')} of your homestead ` : ''}fell.`,

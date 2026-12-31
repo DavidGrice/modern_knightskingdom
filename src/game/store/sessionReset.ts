@@ -33,6 +33,7 @@ import { clearMarch } from '../campaignMarch';
 import { resetDragonAir } from '../dragonAir';
 import { endArenaRun } from '../arena';
 import { runSessionResetHooks } from './sessionHooks';
+import { guardsHome } from '../data/villagers';
 
 /** `next` is the roster the new session starts with ([] for a new game): a
  *  defenderState entry is kept (reset in place) only if its id is a defender
@@ -53,7 +54,7 @@ export function resetSessionModules(next: { villagers: readonly Villager[] }): v
   resetSounds();
   clearAllWorkSignals();
 
-  resetDefenders(new Set(next.villagers.filter((v) => v.job === 'defender').map((v) => v.id)));
+  resetDefenders(new Set(next.villagers.filter(guardsHome).map((v) => v.id)));
   resetVillagerCombat();
   resetVillagerMobs();
   resetNpcMobs();
