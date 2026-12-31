@@ -6,9 +6,11 @@ import Icon from '@/components/ui/icons/Icon';
 import { Part, Setting, Steps, Switch, Tile } from '@/components/ui/kit';
 import { useControlNames } from '@/components/ui/useControlNames';
 import { QUESTS } from '@/game/data/quests';
+import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { useGameStore } from '@/game/store/gameStore';
 import type { Quest } from '@/game/types';
 import type { MarkName } from '@/lib/marks';
+import { inSentence } from '@/lib/words';
 import Shown, { Marked } from '../shared/Shown';
 import { aQuest } from '../taskWords';
 import Follow from './Follow';
@@ -45,13 +47,15 @@ export default function StoryTab() {
 
 function One({ quest, stage, before }: { quest: Quest; stage: 'now' | 'later' | 'done'; before?: Quest }) {
   const done = useGameStore((s) => s.questProgress[quest.id]), named = useControlNames();
+  const to = WORLD_DESTINATION_BY_ID[quest.objectives.find(({ kind }) => kind === 'visit')?.target ?? '']?.name, leads = to && inSentence(to);
   return (
     <Shown picture={<Marked mark={stage === 'now' ? 'scroll' : MARKS_OF[stage]} />} name={quest.name} told="What it is about" does={stage === 'now' && <Follow which="main" />}>
-      {stage === 'later' ? <p>It begins once you have finished &quot;{before?.name}&quot;.</p> : (
+      {stage === 'later' ? <><p>It begins once you have finished &quot;{before?.name}&quot;.</p>{leads && <p>It takes you to {leads}.</p>}</> : (
         <>
           <p>{named(quest.description)}</p>
           {stage === 'now' && <Steps steps={aQuest({ quest, done: done ?? {} }).steps.map((step) => ({ ...step, words: named(step.words) }))} />}
-          <p>{stage === 'done' ? 'You have done it. It brought you' : 'What it brings you'}: {quest.rewardText}.</p>
+          {stage === 'done' && <p>You have done it.</p>}
+          <p>Reward: {quest.rewardText}.</p>
         </>
       )}
     </Shown>

@@ -6,12 +6,13 @@ import { PRESS, useTurning } from '@/components/character/useTurning';
 import Icon from '@/components/ui/icons/Icon';
 import { Button, Line, Part, Tile } from '@/components/ui/kit';
 import { useControlNames } from '@/components/ui/useControlNames';
-import { armorReduction, ownsMeleeSlot, ownsWeapon, readyWeapon, weaponInHand } from '@/game/combat';
+import { armorReduction, MOST_REDUCTION, ownsMeleeSlot, ownsWeapon, readyWeapon, weaponInHand } from '@/game/combat';
 import { inHand } from '@/game/crafting/pieces';
 import { describe, edgeOf, nameOf } from '@/game/crafting/words';
 import { bestChestplateOwned, CHESTPLATES, HELMET_REDUCTION } from '@/game/data/armor';
 import { ITEMS } from '@/game/data/items';
 import { RUNES } from '@/game/data/melee';
+import { PERKS } from '@/game/data/perks';
 import { RECIPES } from '@/game/data/recipes';
 import { WEAPON_SLOTS, WEAPON_WAYS, type WeaponSlot } from '@/game/data/weapons';
 import { useGameStore } from '@/game/store/gameStore';
@@ -33,6 +34,7 @@ export default function GearTab() {
   if (!look) return null;
   const has = (item: ItemId) => (stock[item] ?? 0) > 0;
   const own = inHand(pieces, active), fists = active === 'sword' && !ownsMeleeSlot('sword', stock), plate = bestChestplateOwned(stock), rune = RUNES[active];
+  const worn = armorReduction(stock), all = armorReduction(stock, perks);
   const take = (slot: WeaponSlot) => { readyWeapon(slot); lookAgain(); };
   return (
     <div className="game-two">
@@ -63,7 +65,11 @@ export default function GearTab() {
           {own && <ul className="sa-does">{describe(own, { condition: own.condition, rune: !!rune && has(rune) }).does.map((words) => <li key={words}>{words}</li>)}</ul>}
         </Part>
         <Part title="Armor">
-          <p>{armorReduction(stock, perks) > 0 ? `What you wear takes ${percent(armorReduction(stock, perks))} off every blow.` : 'You wear nothing yet that would soften a blow.'}</p>
+          <p>
+            {worn > 0 ? `What you wear takes ${percent(worn)} off every blow.` : 'You wear nothing yet that would soften a blow.'}
+            {all > worn && ` Your perk ${PERKS.find(({ id }) => id === 'ironclad')!.name} takes ${percent(all - worn)} more.`}
+            {all >= MOST_REDUCTION && ` More than ${percent(MOST_REDUCTION)} in all it can never be.`}
+          </p>
           <ul className="ui-list">
             <Line mark={has('shield') ? 'shield' : 'lock'} name="Shield" words={has('shield') ? named('Hold {block}, and it takes most of a blow.') : madeAt('shield')} much={has('shield') && 'Carried'} />
             <Line mark={has('helmet') ? 'helm' : 'lock'} name="Helm" words={has('helmet') ? `${percent(HELMET_REDUCTION)} less harm from every blow.` : madeAt('helmet')} much={has('helmet') && 'Worn'} />

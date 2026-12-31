@@ -17,7 +17,7 @@
 // generic roving-focus rove scoped to the `.game-panel` DOM subtree every
 // panel already shares (confirmed: every one of the 19 panels' root element
 // carries that exact class) — it covers all that already-`<button>` content
-// for free, plus a short, separately-named pass (Panels.tsx, QuestLogPanel/
+// for free, plus a short, separately-named pass (Panels.tsx, QuestsWindow/
 // EmoteWheel/NpcEquipPanel) added `tabIndex`+Enter/Space wiring to the
 // specific onClick-`<div>` spots that weren't buttons. This also makes
 // keyboard Tab+Enter an official, visible, working feature (see

@@ -10,7 +10,7 @@ import { SLOT_ITEM, SLOT_ICON, SLOT_LABEL } from './gearSlots';
 // aren't a simple per-villager on/off toggle (a defender's loadout is one of
 // several mutually-exclusive combos), so this is a read-only stock display +
 // donate-from-Satchel row; the actual equip action lives in the Roster's own
-// Loadout buttons (VillagersPanel.tsx), which already show cost/stock.
+// Loadout buttons (the roster), which already show cost/stock.
 const WEAPON_ITEMS: { item: ItemId; icon: string; label: string }[] = [
   { item: 'sword', icon: '⚔️', label: 'Sword' },
   { item: 'shield', icon: '🛡️', label: 'Shield' },

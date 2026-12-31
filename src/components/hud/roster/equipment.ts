@@ -7,6 +7,7 @@ import { CARRIER_ITEM, CARRIERS, DEFENDER_LOADOUTS, LOADOUT_REQUIRES, LOADOUT_WE
 import type { MeleeTier } from '@/game/data/melee';
 import type { ChestplateTier, DefenderLoadout, ItemId, Villager } from '@/game/types';
 import type { MarkName } from '@/lib/marks';
+import { listed } from '@/lib/words';
 import { stockWords, type Choice } from './Choices';
 
 type Stock = Partial<Record<ItemId, number>>;
@@ -34,8 +35,9 @@ const LOADOUTS: Readonly<Record<DefenderLoadout, { name: string; mark: MarkName 
 export const weapons = (current: DefenderLoadout | undefined, armory: Stock, put: (loadout: DefenderLoadout | null) => void, melee = false): Choice[] => [
   { id: 'none', name: 'Bare hands', mark: 'hand', words: 'Hits much softer', on: !current, pick: () => put(null) },
   ...DEFENDER_LOADOUTS.filter(({ id }) => !melee || id !== 'bow').map(({ id }): Choice => {
-    const on = current === id, sets = Math.min(...Object.entries(LOADOUT_REQUIRES[id]).map(([item, many]) => Math.floor((armory[item as ItemId] ?? 0) / many)));
-    return { ...LOADOUTS[id], id, on, not: sets < 1, words: stockWords(sets, on), pick: () => put(id) };
+    const on = current === id, parts = Object.entries(LOADOUT_REQUIRES[id]) as [ItemId, number][], lacks = parts.filter(([item, many]) => (armory[item] ?? 0) < many);
+    const sets = Math.min(...parts.map(([item, many]) => Math.floor((armory[item] ?? 0) / many)));
+    return { ...LOADOUTS[id], id, on, not: !!lacks.length, words: on || !lacks.length ? stockWords(sets, on) : `No ${listed(lacks.map(([item]) => ITEMS[item].name))} in the Armory`, pick: () => put(id) };
   }),
 ];
 

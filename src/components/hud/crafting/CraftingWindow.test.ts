@@ -49,10 +49,10 @@ describe('the window of all that can be made', () => {
   it('shows what one there takes, and what is missing', () => {
     open({ nearStations: ['workbench'], inventory: { plank: 3, wood: 1 } });
     press(/^Pickaxe/);
-    expect([shown(), takes(), said(), button('Make one').disabled]).toEqual(['Pickaxe', ['3 Planks, done', '2 Wood Logs 1/2'], 'You need 1 more Wood Log.', true]);
+    expect([shown(), takes(), said(), button(/^Make one /).disabled]).toEqual(['Pickaxe', ['3 Planks, done', '2 Wood Logs 1/2'], 'You need 1 more Wood Log.', true]);
     act(() => game().addItems({ wood: 1 }));
-    expect([said(), button('Make one').disabled]).toEqual(['You have none yet.', false]);
-    press('Make one');
+    expect([said(), button(/^Make one /).disabled]).toEqual(['You have none yet.', false]);
+    press(/^Make one /);
     expect(game().inventory).toMatchObject({ pickaxe: 1, plank: 0, wood: 0 });
   });
 
@@ -68,14 +68,14 @@ describe('the window of all that can be made', () => {
   it('may be looked round in anywhere, but makes nothing away from the station', () => {
     open({ inventory: { iron_ore: 9, wood: 9 } });
     page('Forge');
-    expect([shown(), said(), button('Make one').disabled]).toEqual(['Iron Bar', 'Stand at a forge to make it.', true]);
+    expect([shown(), said(), button(/^Make one /).disabled]).toEqual(['Iron Bar', 'Stand at a forge to make it.', true]);
     expect(screen.getByText(/^You are not at a forge\./)).toBeTruthy();
   });
 
   it('says how one learns what one cannot do yet', () => {
     open({ nearStations: ['forge'], unlocks: ['mining'], inventory: { iron_bar: 9, plank: 9 } });
     press(/^Knight Sword/);
-    expect([said(), button('Make one').disabled]).toEqual(['To learn it, finish the quest "Forge Ahead".', true]);
+    expect([said(), button(/^Make one /).disabled]).toEqual(['To learn it, finish the quest "Forge Ahead".', true]);
     expect(button(/^Knight Sword/).textContent).toContain('Not learned yet');
   });
 
@@ -83,8 +83,8 @@ describe('the window of all that can be made', () => {
     open({ nearStations: ['forge'], inventory: { iron_bar: 20, herb: 20, flowers: 20 } });
     press(/^Sword Enchantment/);
     expect(screen.queryByRole('button', { name: /^Make (more|\d)/ })).toBeNull();
-    press('Make one');
-    expect([game().inventory.sword_rune, said(), button('Make one').disabled]).toEqual([1, 'You have it already, and it is yours for good.', true]);
+    press(/^Make one /);
+    expect([game().inventory.sword_rune, said(), button(/^Make one /).disabled]).toEqual([1, 'You have it already, and it is yours for good.', true]);
   });
 
   it('finds one by its name, and leaves out what there is not enough for', () => {

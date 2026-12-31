@@ -12,7 +12,7 @@ export const NPC_BY_ID: Record<string, NpcDef> = Object.fromEntries(
   // Wave 45 (B3): interior residents (./interiorResidents) are deliberately NOT in NPCS
   // itself — see INTERIOR_RESIDENTS' own header comment for why — but they
   // still need to resolve by id everywhere a quest-giver normally would
-  // (DialoguePanel, sideQuestsOf, sideQuestGiverName, QuestLogPanel), so
+  // (DialoguePanel, sideQuestsOf, sideQuestGiverName, QuestsWindow), so
   // they're merged into this lookup table alone.
   [...NPCS, ...Object.values(INTERIOR_RESIDENTS).map((r) => r.npc)].map((n) => [n.id, n]),
 );

@@ -44,7 +44,7 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
         return;
       }
       // Wave 26 bugfix: `sideQuestBlocker` only checks precursor/allegiance/
-      // alliance gates, never "already done" (that's QuestLogPanel's own
+      // alliance gates, never "already done" (that's QuestsWindow's own
       // separate `done` flag — see DialoguePanel.tsx's `offer` useMemo for
       // the full story on why it isn't folded into the shared blocker
       // itself). Re-accepting an already-completed errand isn't just

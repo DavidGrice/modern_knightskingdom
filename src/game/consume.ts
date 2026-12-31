@@ -15,9 +15,10 @@ function doneBy(id: ItemId): { does: () => void; says: string } | string | null 
   const vigour = EDIBLES[id];
   if (vigour) {
     if (combatState.hp >= combatState.maxHp) return 'You have all your vigour. Keep it for later.';
+    const back = Math.min(vigour, combatState.maxHp - combatState.hp);
     return {
       does: () => { combatState.hp = Math.min(combatState.maxHp, combatState.hp + vigour); },
-      says: `You ${consumeVerb(id)} the ${ITEMS[id].name} and get ${vigour} vigour back.`,
+      says: `You ${consumeVerb(id)} the ${ITEMS[id].name} and ${back < vigour ? 'have all your vigour back' : `get ${vigour} vigour back`}.`,
     };
   }
   if (id === 'potion_stamina') {

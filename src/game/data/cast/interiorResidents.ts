@@ -31,7 +31,7 @@ import type { NpcDef } from './types';
 //   out to that empty field see a floating "Talk to X" prompt with no NPC
 //   actually rendered (Npc.tsx would still correctly refuse to render them
 //   without a `world` match). Merged into NPC_BY_ID only (./roster), so
-//   DialoguePanel/sideQuestsOf/sideQuestGiverName/QuestLogPanel can still
+//   DialoguePanel/sideQuestsOf/sideQuestGiverName/QuestsWindow can still
 //   resolve them by id exactly like every other quest-giver.
 //
 // - x/z/yaw on each npc below are unused sentinels (0) — see `localX`/

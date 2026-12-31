@@ -67,6 +67,11 @@ export function givesFor({ xpSkill, xp: points, rewardItems = {}, gives = {} }: 
   ]);
 }
 
+/** The least of it, for its tile: where it is to be carried, and whose side it takes. */
+export const inShort = ({ kind, deliverTo, allegiance }: SideQuestDef): string => [
+  kind === 'deliver' && `To ${inSentence(worldName(deliverTo ?? ''))}`, allegiance && `For ${allegiance > 0 ? 'King Leo' : 'Cedric'}`,
+].filter(Boolean).join('. ');
+
 /** What there is to say of one: what it pays, whose side it takes, and what comes next. */
 export function wordsOf({ def, giver, stage, blocked }: Errand, st: Book): string[] {
   const whose = giverInSentence(giver), to = def.kind === 'deliver' ? inSentence(worldName(def.deliverTo ?? '')) : null, pays = givesFor(def, stage === 'done', st);

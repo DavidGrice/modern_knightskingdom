@@ -63,10 +63,18 @@ describe('what makes somebody content', () => {
 describe('the people', () => {
   it('are there by their names and trades, and one of them is told of', () => {
     open([WAT, EDDA]);
-    expect(within(document.querySelector<HTMLElement>('.ro-people')!).getAllByRole('button').map((it) => it.textContent)).toEqual(['WatMiner', 'EddaGuard']);
+    expect(within(document.querySelector<HTMLElement>('.ro-people')!).getAllByRole('button').map((it) => it.textContent)).toEqual(['WatMiner', 'EddaDefender']);
     expect(about('Wat')).toMatch(/^MinerBrings home Stone: \d+% of the way\.Carries \d+ at a time\.Content with/);
     fireEvent.click(screen.getByRole('button', { name: /^Edda/ }));
-    expect(about('Edda')).toMatch(/^Guard, level 0\d+ of \d+ on the way to level 1/); // (in numbers too)
+    expect(about('Edda')).toMatch(/^Defender, level 0\d+ of \d+ on the way to level 1/); // (in numbers too)
+  });
+
+  it('have the first who comes while one looks shown, and nothing of a Tam one does not have', () => {
+    open([]);
+    act(() => { useGameStore.setState({ villagers: [WAT] }); });
+    expect(about('Wat')).toMatch(/^Miner/);
+    expect(screen.getByRole('button', { name: /^Wat/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(pages()).toContain('Work');
   });
 
   it('have as many pages as there is something to choose for them', () => {
@@ -81,7 +89,7 @@ describe('the people', () => {
   it('are nobody at first: it says how they come', () => {
     open([]);
     expect(screen.getByText(/^Nobody lives with you yet/)).toBeTruthy();
-    expect(screen.getByText('The next one comes when you have 1 bed or hut (you have 0) and 5 buildings in all (you have 1).')).toBeTruthy();
+    expect(screen.getByText('The next one comes when you have 1 bed or hut (you have 0) and 5 finished buildings in all (you have 1).')).toBeTruthy();
   });
 
   it('are given another trade, and whoever is a guard no longer has no watch to keep', () => {
@@ -161,7 +169,7 @@ describe('a guard', () => {
     stabledHorses.ids.push('h1', 'h2'); // (a new game has none)
     stabledHorses.assigned.v9 = 'h1';
     turnTo('Watch');
-    expect(screen.getByText('They do as all the guards are told: Patrol.')).toBeTruthy();
+    expect(screen.getByText('They do as all the defenders are told: Patrol.')).toBeTruthy();
     choose('Order', /^Follow me/);
     expect([defenderOrders.overrides.v2, !!screen.getByText(/^They have an order of their own/)]).toEqual(['follow', true]);
     choose('Post', /^Watch tower 1/);

@@ -11,10 +11,12 @@ import { villagerConfig } from '@/game/data/villagerLooks';
 import { homeVillagers, MAX_VILLAGERS, villagerRequirement } from '@/game/data/villagers';
 import { useGameStore } from '@/game/store/gameStore';
 import { supperWords } from '@/game/supper';
-import { isHomeBuilding, type FigureLook, type Villager } from '@/game/types';
+import { isBuilt, isHomeBuilding, type FigureLook, type Villager } from '@/game/types';
 import type { MarkName } from '@/lib/marks';
 import { counted } from '@/lib/words';
+import Readable from '../shared/Readable';
 import Shown, { Marked } from '../shared/Shown';
+import { useReading } from '../useReading';
 import { contentWords, lifeWords, risesBy, TRADE_MARKS, tradeName, workOf } from './peopleWords';
 import { EquipmentPage, TamsEquipment, TraitsPage, WatchPage, WorkPage } from './pages';
 
@@ -34,18 +36,18 @@ function Face({ look, mark, size }: { look: FigureLook; mark: MarkName; size: st
 export default function PeopleTab() {
   const villagers = useGameStore((s) => s.villagers), withTam = useGameStore((s) => s.companionRecruited);
   const [chosen, choose] = useState(() => villagers[0]?.id ?? TAM), [wants, setPage] = useState<PageId>('people');
-  const one = villagers.find(({ id }) => id === chosen) ?? null, pages = pagesOf(one), page = pages.includes(wants) ? wants : 'people';
+  const one = villagers.find(({ id }) => id === chosen) ?? (withTam ? null : villagers[0] ?? null), pages = pagesOf(one), page = pages.includes(wants) ? wants : 'people';
   if (!villagers.length && !withTam) return <div><p>Nobody lives with you yet. Build beds or huts and make your home larger: people hear of it and come to stay.</p><Arrivals /></div>;
   return (
     <div className="game-two">
-      {one ? <Person key={one.id} v={one} /> : withTam ? <Tam /> : <Person v={villagers[0]} />}
+      {one ? <Person key={one.id} v={one} /> : <Tam />}
       <div className="game-side">
         <div className="ro-pages"><Seg label="What about them" options={pages.map((id) => ({ id, name: PAGES[id] }))} value={page} onPick={setPage} /></div>
         {page === 'people' ? (
           <>
             <div className="ui-tiles ro-people">
               {villagers.map((v) => (
-                <Tile key={v.id} on={v.id === chosen} onClick={() => choose(v.id)}>
+                <Tile key={v.id} on={v.id === one?.id} onClick={() => choose(v.id)}>
                   <Face look={villagerConfig(v)} mark={TRADE_MARKS[v.job]} size="2.75rem" /><b>{v.name}</b><small>{tradeName(v.job)}</small>
                 </Tile>
               ))}
@@ -62,15 +64,17 @@ export default function PeopleTab() {
 
 function Person({ v }: { v: Villager }) {
   const perks = useGameStore((s) => s.perks), gifts = useGameStore((s) => s.gifts), villagers = useGameStore((s) => s.villagers), chronicle = useGameStore((s) => s.chronicle);
-  const buildings = useGameStore((s) => s.buildings), left = useGameStore((s) => s.villagerProgress[v.id]), openVillagerEquip = useGameStore((s) => s.openVillagerEquip);
+  const buildings = useGameStore((s) => s.buildings), openVillagerEquip = useGameStore((s) => s.openVillagerEquip);
   const lord = { perks, gifts, villagers, chronicle, buildings };
+  // (what they are about while they work is kept outside of the store)
+  const about = useReading(() => workOf(v, lord, useGameStore.getState().villagerProgress[v.id]), 500);
   return (
     <Shown
       picture={<Portrait look={villagerConfig(v)} mark={TRADE_MARKS[v.job]} />} name={v.name} told={`About ${v.name}`}
       does={<Button mark="palette" onClick={() => openVillagerEquip(v.id)}>Change how they look</Button>}
     >
-      {v.job === 'defender' ? <Rises xp={v.xp} what="Guard" /> : <p><b>{tradeName(v.job)}</b></p>}
-      {[workOf(v, lord, left), ...lifeWords(v, buildings), ...contentWords(v, lord)].map((words) => <p key={words}>{words}</p>)}
+      {v.job === 'defender' ? <Rises xp={v.xp} what={tradeName(v.job)} /> : <p><b>{tradeName(v.job)}</b></p>}
+      {[about, ...lifeWords(v, buildings), ...contentWords(v, lord)].map((words) => <p key={words}>{words}</p>)}
     </Shown>
   );
 }
@@ -104,13 +108,13 @@ function Rises({ xp, what }: { xp?: number; what: string }) {
 /** what has to be there for the next one to come, and what everybody's day is like */
 function Arrivals() {
   const villagers = useGameStore((s) => s.villagers), all = useGameStore((s) => s.buildings), inventory = useGameStore((s) => s.inventory);
-  const buildings = all.filter(isHomeBuilding), home = homeVillagers(villagers).length, next = home < MAX_VILLAGERS ? villagerRequirement(home + 1) : null;
+  const buildings = all.filter((b) => isHomeBuilding(b) && isBuilt(b)), home = homeVillagers(villagers).length, next = home < MAX_VILLAGERS ? villagerRequirement(home + 1) : null;
   const supper = supperWords({ villagers, buildings, inventory });
   return (
-    <div className="ro-notes">
-      <p>{next ? `The next one comes when you have ${counted(next.beds, 'bed or hut', 'beds or huts')} (you have ${bedsAtHome(buildings)}) and ${counted(next.buildings, 'building')} in all (you have ${buildings.length}).` : 'Your home is full: nobody else can come to live there.'}</p>
-      {villagers.length > 0 && <p>Your people work by day and sleep from 8 in the evening until 5 in the morning. The guards keep watch as you tell them to.</p>}
+    <Readable name="Who comes next, and how everybody lives" className="ro-notes">
+      <p>{next ? `The next one comes when you have ${counted(next.beds, 'bed or hut', 'beds or huts')} (you have ${bedsAtHome(buildings)}) and ${counted(next.buildings, 'finished building')} in all (you have ${buildings.length}).` : 'Your home is full: nobody else can come to live there.'}</p>
+      {villagers.length > 0 && <p>Your people work by day and sleep from 8 in the evening until 5 in the morning. The defenders keep watch as you tell them to.</p>}
       {supper && <p>{supper}</p>}
-    </div>
+    </Readable>
   );
 }

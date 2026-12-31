@@ -1,11 +1,13 @@
 // What the roster says of somebody: what they are about, how content they are, what they have learned.
 import { attrsOf, ATTRS, carryCapacityOf, tradeLevelOf } from '@/game/data/attributes';
-import { ITEMS } from '@/game/data/items';
+import { DEFENDER_ORDERS } from '@/game/data/defenderOrders';
+import { goodName } from '@/game/data/items';
 import { levelFromXp, xpForLevel } from '@/game/data/ranks';
 import { tripDone, wellKept, type Lord } from '@/game/data/trips';
 import { JOB_BY_ID, JOBS } from '@/game/data/villagers';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { contentmentOf, type Realm } from '@/game/contentment';
+import { orderFor } from '@/game/defenders';
 import { isFed } from '@/game/supper';
 import type { PlacedBuilding, Villager, VillagerJob } from '@/game/types';
 import { aboutNow } from '@/game/workSignal';
@@ -16,16 +18,16 @@ import { inSentence, listed } from '@/lib/words';
 export const TRADE_MARKS: Readonly<Record<VillagerJob, MarkName>> = {
   idle: 'people', lumberjack: 'axe', miner: 'pick', farmer: 'wheat', herbalist: 'herb', fisherman: 'rod', merchant: 'coin', builder: 'hammer', defender: 'shield',
 };
-export const tradeName = (job: VillagerJob): string => (job === 'defender' ? 'Guard' : job === 'idle' ? 'No trade' : JOB_BY_ID[job].label);
+export const tradeName = (job: VillagerJob): string => (job === 'idle' ? 'No trade' : JOB_BY_ID[job].label);
 
 /** What they are about just now; `left`: what is left of their trip (villagerProgress). */
 export function workOf(v: Villager, lord: Lord, left: number | undefined): string {
   if (v.job === 'idle') return 'Has no trade yet.';
-  if (v.job === 'defender') return 'Guards your home, by day or by night.';
+  if (v.job === 'defender') return `Keeps watch by ${v.shift ?? 'night'}, with the order "${DEFENDER_ORDERS.find(({ id }) => id === orderFor(v.id))!.label}".`;
   if (v.job === 'builder') return 'Raises what waits to be built.';
   // (while the AI has them at work they carry a real load, and the tick's own trip, which the percentage is of, waits)
   const about = aboutNow(v.id) ?? `${percent(tripDone(v, lord, left))} of the way`;
-  return `Brings home ${ITEMS[JOB_BY_ID[v.job].produces].name}: ${about}.`;
+  return `Brings home ${goodName(JOB_BY_ID[v.job].produces, 2)}: ${about}.`;
 }
 
 /** What makes somebody content, what that does for their work, and what they would like. */

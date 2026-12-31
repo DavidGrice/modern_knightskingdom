@@ -9,6 +9,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import type { Happening } from '@/game/types';
 import { audio } from '@/lib/audio';
 import GameWindow from '../GameWindow';
+import Readable from '../shared/Readable';
 
 /** What happened, the last day first: its number, and what is told of it. (A save from a newer game may know of things that
  *  this one has no words for.) */
@@ -24,7 +25,7 @@ export function daysOf(chronicle: readonly Happening[]): [day: number, told: str
 function OfLate() {
   const days = daysOf(useGameStore((s) => s.chronicle));
   if (!days.length) return <p>Nothing has happened yet that anybody would write down.</p>;
-  return days.map(([day, told]) => <Part key={day} title={`Day ${day + 1}`}><div className="lo-day">{told.map((words, i) => <p key={i}>{words}</p>)}</div></Part>);
+  return days.map(([day, told]) => <Part key={day} title={`Day ${day + 1}`}><Readable name={`What happened on day ${day + 1}`} className="lo-day">{told.map((words, i) => <p key={i}>{words}</p>)}</Readable></Part>);
 }
 
 const TELLERS = NPCS.flatMap(({ id, name, title, portrait, loreLines }) => (loreLines?.length ? [{ id, name, title, portrait, lines: loreLines }] : []));

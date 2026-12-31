@@ -35,7 +35,7 @@ describe('the story', () => {
     expect(shown()).toBe('Cozy Beginnings');
     expect([...document.querySelectorAll('.shown .ui-steps li')].map((it) => it.textContent)).toEqual(['Craft 4 planks 3/4', 'Build a Campfire, done', 'Build a Workbench 0/1']);
     expect(told()).toContain('Press B to build.'); // (their own key)
-    expect(told()).toContain('What it brings you: Unlocks Fishing and sturdier walls.');
+    expect(told()).toContain('Reward: Unlocks Fishing and sturdier walls.');
     expect([under('Now'), under('Still to come').length]).toEqual([['Cozy Beginnings'], QUESTS.length - 2]);
   });
 
@@ -51,7 +51,7 @@ describe('the story', () => {
     expect(screen.queryByRole('region', { name: 'Done' })).toBeNull();
     fireEvent.click(screen.getByRole('switch', { name: 'Show what is done (1)' }));
     press(/^First Steps/);
-    expect(told()).toContain('You have done it. It brought you: Woodcutting XP and some gold.');
+    expect(told()).toContain('You have done it.Reward: Woodcutting XP and some gold.');
   });
 
   it('comes to an end', () => {

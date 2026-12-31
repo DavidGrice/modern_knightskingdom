@@ -155,9 +155,9 @@ export function tradesFor(v: Pick<Villager, 'world'>): VillagerJob[] {
 // Satchel, and arming a defender still spends Armory stock only — Sealed
 // Crypt salvage, or a deliberate donation. The two pools never mix.
 export const DEFENDER_LOADOUTS: { id: DefenderLoadout; label: string; icon: string }[] = [
-  { id: 'sword_shield', label: 'Sword & Shield', icon: '🗡️' },
+  { id: 'sword_shield', label: 'Sword and Shield', icon: '🗡️' },
   { id: 'halberd', label: 'Halberd', icon: '🔱' },
-  { id: 'bow', label: 'Bow', icon: '🏹' },
+  { id: 'bow', label: 'Crossbow', icon: '🏹' },
 ];
 
 /** Armory stock a loadout spends when equipped, refunded when unequipped or switched away from. */

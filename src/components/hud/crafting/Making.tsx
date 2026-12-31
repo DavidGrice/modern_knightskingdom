@@ -6,8 +6,9 @@ import Icon from '@/components/ui/icons/Icon';
 import { Button, Field, Part, Setting, Steps, Switch, Tile } from '@/components/ui/kit';
 import { standard } from '@/game/crafting/designs';
 import { describe } from '@/game/crafting/words';
-import { usesOf } from '@/game/data/goodsUses';
-import { amountOf, goodsWords, ITEMS } from '@/game/data/items';
+import { DYE_ROWS } from '@/game/data/dyes';
+import { shelfOf, usesOf } from '@/game/data/goodsUses';
+import { amountOf, goodName, goodsWords, ITEMS } from '@/game/data/items';
 import { RUNES } from '@/game/data/melee';
 import { RECIPES, repairCostFor, STATION_LABELS, UNLOCK_HINTS } from '@/game/data/recipes';
 import { wornItems } from '@/game/data/wear';
@@ -22,13 +23,18 @@ type Station = Recipe['station'];
 const isHere = (station: Station, near: readonly string[]) => station === 'hand' || near.includes(station);
 const at = (station: Station) => aName(STATION_LABELS[station].toLowerCase());
 
+/** what one makes once, for good; and what is used up, so that one may well want many of it at a time */
+const isOnce = (item: ItemId) => Object.values(RUNES).includes(item) || DYE_ROWS.some((row) => row.item === item);
+const isUsedUp = (item: ItemId) => ['food', 'stuff'].includes(shelfOf(item)) || item === 'bolt' || item === 'arrow';
+
 /** What stands in the way of making it: that it has not been learned, that one has it for good, or how often there is enough for
  *  it. */
 function useMakes() {
-  const stock = useGameStore((s) => s.inventory), unlocks = useGameStore((s) => s.unlocks);
+  const stock = useGameStore((s) => s.inventory), unlocks = useGameStore((s) => s.unlocks), dyes = useGameStore((s) => s.dyes);
   return ({ output, cost, requiresUnlock }: Recipe) => ({
     locked: !!requiresUnlock && !unlocks.includes(requiresUnlock),
-    done: Object.values(RUNES).includes(output) && (stock[output] ?? 0) > 0, // (a second enchantment would do nothing)
+    // (a second enchantment would do nothing, nor a dye whose colors are open already)
+    done: isOnce(output) && ((stock[output] ?? 0) > 0 || DYE_ROWS.some(({ id, item }) => item === output && dyes.includes(id))),
     times: timesOver(cost, stock),
   });
 }
@@ -80,15 +86,14 @@ function Recipes({ recipe: { id, output, outputCount, cost, station, requiresUnl
     : done ? 'You have it already, and it is yours for good.'
       : times < 1 ? `You need ${missingText(cost, stock)}.`
         : !here ? `Stand at ${at(station)} to make it.` : null;
-  const batch = outputCount > 1 ? amountOf(output, outputCount) : 'one';
   return (
     <Shown
       picture={<GoodPicture id={output} />} name={ITEMS[output].name} told="What it is for, and what it takes"
       does={(
         <div className="shown-does">
           <p role="status">{not ?? `You have ${own ? amountOf(output, own) : 'none yet'}.`}</p>
-          <Button kind="main" mark="hammer" disabled={!!not} onClick={() => craft(id)}>Make {batch}</Button>
-          {!Object.values(RUNES).includes(output) && <Button disabled={!!not || times < 2} onClick={() => craft(id, times)}>{not || times < 2 ? 'Make more' : `Make ${times * outputCount}`}</Button>}
+          <Button kind="main" mark="hammer" disabled={!!not} aria-label={`Make ${outputCount > 1 ? outputCount : 'one'} ${goodName(output, outputCount)}`} onClick={() => craft(id)}>Make {outputCount > 1 ? outputCount : 'one'}</Button>
+          {isUsedUp(output) && <Button disabled={!!not || times < 2} onClick={() => craft(id, times)}>{not || times < 2 ? 'Make more' : `Make ${times * outputCount}`}</Button>}
         </div>
       )}
     >

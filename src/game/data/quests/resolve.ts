@@ -28,7 +28,7 @@ export function sideQuestsOf(npcId: string): SideQuestDef[] {
  *  Never disable without naming the blocker (UI handoff pack §2).
  *  `alliance` is optional only so call sites written before Wave 13's
  *  `needsAlliance` gate keep compiling untouched — every real caller now
- *  passes it (see gameStore's acceptSideQuest, QuestLogPanel, DialoguePanel,
+ *  passes it (see gameStore's acceptSideQuest, QuestsWindow, DialoguePanel,
  *  ParleyPanel). `completedQuests` (Wave 25) is NOT similarly optional: it
  *  backs `needsQuest`, a gate real enough to need every real caller passing
  *  it from day one, same as `completed` (completedSideQuests) itself. `rep`

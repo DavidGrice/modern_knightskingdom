@@ -13,7 +13,7 @@ import type { MarkName } from '@/lib/marks';
 import Allegiance from '../shared/Allegiance';
 import Shown, { Marked } from '../shared/Shown';
 import { anErrand } from '../taskWords';
-import { BOOK, chaptersFor, errandsOf, giverOf, wordsOf, type Book, type Errand } from './errandBook';
+import { BOOK, chaptersFor, errandsOf, giverOf, inShort, wordsOf, type Book, type Errand } from './errandBook';
 import Follow from './Follow';
 
 /** what an errand is about, by its kind; one about goods has their mark */
@@ -47,7 +47,7 @@ export default function ErrandsTab() {
                     <div className="ui-tiles qu-all">
                       {seen.map(({ def, stage }) => (
                         <Tile key={def.id} on={def.id === one?.def.id} onClick={() => setLooksAt(def.id)}>
-                          <Icon name={stage === 'locked' ? 'lock' : stage === 'done' ? 'check' : markOf(def)} size="1.5rem" /><b>{def.label}</b><small>{SAID[stage]}</small>
+                          <Icon name={stage === 'locked' ? 'lock' : stage === 'done' ? 'check' : markOf(def)} size="1.5rem" /><b>{def.label}</b><small>{SAID[stage]}</small>{inShort(def) && <small>{inShort(def)}</small>}
                         </Tile>
                       ))}
                     </div>

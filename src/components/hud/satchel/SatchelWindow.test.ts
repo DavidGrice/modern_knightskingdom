@@ -77,13 +77,24 @@ describe('the goods', () => {
   it('are weapons too: that very one is taken in hand, and is told of as it was made', () => {
     open({ sword: 1, sword_crested: 1, halberd: 1 });
     readyWeapon('halberd');
-    press('1 Knight Sword');
-    expect(told().slice(1, 3)).toEqual(['Iron.', 'A blow does 3 harm.']);
+    press(/^Knight Sword/);
+    expect(told().slice(0, 2)).toEqual(['Iron.', 'A blow does 3 harm.']);
     press('Take it in hand');
     expect([weaponInHand(), inHand(game().pieces, 'sword')!.plan]).toEqual(['sword', 'base']);
-    press('1 Crested Sword');
+    expect([screen.getByRole('status').textContent, button('Take it in hand').disabled]).toEqual(['You have it in hand.', true]);
+    press(/^Crested Sword/);
     press('Take it in hand');
     expect(inHand(game().pieces, 'sword')!.plan).toBe('crested');
+  });
+  it('have a tile for each weapon, for two of a kind are not the same', async () => {
+    open({ spear: 2 });
+    const [plain, good] = game().pieces.filter(({ kind }) => kind === 'spear');
+    act(() => useGameStore.setState({ pieces: game().pieces.map((piece) => (piece.id === good.id ? { ...piece, element: 'flame' as const } : piece)) }));
+    readyWeapon('spear');
+    await screen.findByText('In hand');
+    const tiles = [...document.querySelectorAll('.sa-goods .ui-tile')];
+    expect([tiles.length, tiles.filter((tile) => /In hand/.test(tile.textContent!)).length]).toEqual([2, 1]);
+    expect(inHand(game().pieces, 'spear')!.id).not.toBe(plain.id);
   });
 
   it('are none at the very beginning', () => {
@@ -134,11 +145,16 @@ describe('the gear', () => {
     expect(stands.turn).toBeCloseTo(Math.PI * 0.75, 9);
   });
 
+  it('counts apart what they wear and what a perk of theirs adds', () => {
+    open({}, { perks: ['ironclad'] });
+    page('Gear');
+    expect(screen.getByText('You wear nothing yet that would soften a blow. Your perk Ironclad takes 5% more.')).toBeTruthy();
+  });
   it('says where they stand between the two houses, and when that is not what they have sworn', () => {
     open({}, { allegiance: 30, alliance: 'cedric' });
     page('Gear');
-    expect(under('Between the two houses').textContent).toContain("Leo's Vassal. You keep the King's peace, and the King looks after you.You have sworn to Cedric the Bull, but what you have done of late says otherwise.");
-    expect(screen.getByRole('meter', { name: /King Leo/ }).getAttribute('aria-valuenow')).toBe('65');
+    expect(under('Between the two houses').textContent).toContain("Leo's Vassal. You keep the King's peace, and the King looks after you.You stand 30 of 100 on the side of King Leo.You have sworn to Cedric the Bull, but what you have done of late says otherwise.");
+    expect(screen.getByRole('meter', { name: /King Leo/ }).getAttribute('aria-valuenow')).toBe('30');
     act(() => useGameStore.setState({ alliance: null }));
     expect(screen.getByText(/^You have sworn to neither of them/)).toBeTruthy();
   });
@@ -165,7 +181,7 @@ describe('the controls', () => {
     useAppStore.setState({ settings: { ...settings, inputMode: 'gamepad', gamepadButtons: { ...settings.gamepadButtons, jump: 3 } } });
     open();
     page('Controls');
-    expect([pressed('Jump'), pressed('Walk')]).toEqual(['Y', 'Left stick']);
+    expect([pressed('Jump'), pressed('Walk')]).toEqual(['Y', 'Left stick or D-pad']);
     act(() => useAppStore.setState({ settings: { ...settings, inputMode: 'touch' } }));
     expect(pressed('Walk')).toBe('The stick at the left');
   });

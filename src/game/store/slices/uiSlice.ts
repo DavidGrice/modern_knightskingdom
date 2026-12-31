@@ -143,7 +143,7 @@ export const createUiSlice: SliceCreator<UiSlice> = (set, get) => {
 
     // walking up to a specific station and pressing E should offer only
     // THAT station's own recipes, not the whole tabbed Crafting book — see
-    // StationMenuPanel.tsx, which links back to the full book if the player
+    // StationWindow, which links back to the full book if the player
     // wants to browse everything anyway
     openStationMenu: (station) => {
       // …and it says whether the player is AT that station from where he stands now, not from the sweep's last
