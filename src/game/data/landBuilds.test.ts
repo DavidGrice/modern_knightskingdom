@@ -8,14 +8,15 @@ import { trapsIn } from '@/testing/traps';
 import { frameOf } from '../playerPhysics/body';
 import { roomFor, solidAt } from '../solidGeometry';
 import { layOut, type Build } from './builds';
-import { allRocks, boundaryStone, CAIRN, DOCK, FALL, laddersTo, PEG, rockAt, SIGN, SPRING, stake, STUMP } from './landBuilds';
+import { WALK_CORNER_HALF, WALK_DEEP_HALF, WALK_RUN_HALF } from './keep';
+import { allRocks, boundaryStone, CAIRN, DOCK, FALL, laddersTo, PEG, rockAt, RUBBLE, SIGN, SPRING, stake, STUMP } from './landBuilds';
 import { buildShape } from './shapes';
 import { regionSurfaceY, TERRAIN_REGIONS } from './terrainRegions';
 import { FISHING_DOCK } from './world';
 
 const ALL: Record<string, Build> = {
   stump: STUMP, spring: SPRING, cairn: CAIRN, dock: DOCK, sign: SIGN, stone: boundaryStone(true), 'gray stone': boundaryStone(false),
-  stake: stake(true), 'gray stake': stake(false), peg: PEG, ...Object.fromEntries(allRocks().map((rock, i) => [`rock ${i}`, rock])),
+  rubble: RUBBLE.wall, 'a corner in rubble': RUBBLE.corner, stake: stake(true), 'gray stake': stake(false), peg: PEG, ...Object.fromEntries(allRocks().map((rock, i) => [`rock ${i}`, rock])),
 };
 const { r, tall, step } = frameOf(false), somebody = { r, low: step, high: tall };
 
@@ -25,6 +26,13 @@ describe('what stands on the land', () => {
       expect([clashes(build.of), falling(build.of)], id).toEqual([[], []]);
       expect(build.of.filter(({ colour }) => !colour), id).toEqual([]);
       expect(build.of.length, id).toBeLessThan(80);
+    }
+  });
+
+  it('is rubble on the very ground that a piece of a castle took up, and no higher than somebody steps', () => {
+    for (const [kind, w, d] of [['wall', WALK_RUN_HALF, WALK_DEEP_HALF], ['corner', WALK_CORNER_HALF, WALK_CORNER_HALF]] as const) {
+      const { size: [wide, high, deep] } = layOut(RUBBLE[kind]);
+      expect([wide <= 2 * w + 0.01, wide > 1.4 * w, deep <= 2 * d + 0.01, high < step + 0.1], kind).toEqual([true, true, true, true]);
     }
   });
 

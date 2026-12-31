@@ -123,9 +123,11 @@ describe('a castle laid out on sockets', () => {
   });
 
   it('is a building site where a piece is being raised, on its own ground, and of what is left of it where one lies in ruins', async () => {
-    await draw({ built: { nw: 0.5, gate: 1, n1: 0 }, ruined: { n1: true } });
+    const { w, sw } = SOCKET_BY_ID;
+    useGameStore.setState({ keep: { x: 1000, y: 14, z: 900, parts: { sw: 'corner_turret', w: 'wall_crenel' }, built: { sw: 0.5, w: 0 }, ruined: { w: true } } });
+    mounted = await mountScene(createElement(SiteAssembly, { siteId: KEEP_SITE_ID }));
     const [run, turret] = plans().sort((a, b) => where(a)[2] - where(b)[2]);
-    expect([where(run), where(turret)]).toEqual([[1000 - 14.8, 14, 900 + 8], [1000 - 14, 14, 900 + 14]]);
+    expect([where(run), where(turret)]).toEqual([w, sw].map(({ x, z }) => [1000 + x, 14, 900 + z]));
     // (its broken form is less deep than the whole one; and it is turned a quarter)
     const deep = (thing: THREE.Object3D) => { const { x } = boxOf(thing).getSize(new THREE.Vector3()); return x; };
     expect(deep(run)).toBeCloseTo(BUILDABLE_BY_ID.mc009.size[2], 3);
@@ -134,7 +136,14 @@ describe('a castle laid out on sockets', () => {
     const cuts = new Set<number>();
     mounted.scene.traverse((thing) => { for (const { constant } of ((thing as THREE.Mesh).material as THREE.Material)?.clippingPlanes ?? []) cuts.add(constant); });
     expect([...cuts]).toEqual([expect.closeTo(14 + heightOf(KEEP_PART_BY_ID.corner_turret.piece) / 2, 6)]);
-    expect(where(mounted.scene.getObjectByName('gatehouse')!)).toEqual([1000 + 14.8, 14, 900]);
     expect(mounted.scene.getObjectByName('stonewall')).toBeUndefined();
+  });
+
+  it('lies in rubble where a piece of a band\'s walls has been battered down, which nobody is to raise again', async () => {
+    await draw({ built: { nw: 1, gate: 0, n1: 0 }, ruined: { gate: true, n1: true } });
+    expect([plans(), mounted.scene.getObjectByName('gatehouse')]).toEqual([[], undefined]);
+    // stones all along the gateway, and none higher than one steps
+    const heap = mounted.scene.children[0].children.find((thing) => where(thing)[0] === 1000 + 14.8)!, { min, max } = boxOf(heap);
+    expect([max.x - min.x < 2.5, max.z - min.z > 6, max.y - 14 > 0.3, max.y - 14 < 0.7]).toEqual([true, true, true, true]);
   });
 });
