@@ -23,7 +23,7 @@ import { builtUnderRaid } from '../../barks';
 import { cartLivePos } from '../../carts';
 import { waterworksInRect } from '../../waterworks';
 import { buildChallengeState, BUILD_CHALLENGE_ID, BUILD_CHALLENGE_TARGET } from '../../buildChallenge';
-import { campaignBuildSite, placingCost } from '../../campaign';
+import { campaignBuildSite, campaignPushedTo, placingCost, PUSHED_THERE } from '../../campaign';
 import { buildUndo, seq } from '../storeCounters';
 import { keepTurn } from '../../data/keep';
 import { KEEP_SITE_ID, siteById, sitesIn, siteTakes, siteWrite } from '../../sites/sites';
@@ -315,6 +315,8 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // G-12b · a challenge ground's own piece stands on that ground alone (so no placement, row or blueprint lays one
       // anywhere else). G-15b · nor the castle's foundation anywhere but home (keepAway)
       if (!buildableHere(def, st.destination) || keepAway(type, st.destination)) return invalid;
+      // (nor is what is to be pushed to a mark set down on it from above)
+      if (campaignPushedTo(st.destination, st.campaign, type, x, z)) return invalid;
       if (!onSite) {
         if (x - hx < region.minX || x + hx > region.maxX) return invalid;
         if (z - hz < region.minZ || z + hz > region.maxZ) return invalid;
@@ -371,6 +373,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       }
       const { y, valid } = st.evalPlacement(type, x, z, rot);
       if (!valid) {
+        if (campaignPushedTo(st.destination, st.campaign, type, x, z)) st.notify(PUSHED_THERE);
         audio.play('brick_collide', 0.5);
         return false;
       }
@@ -655,6 +658,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       }
       const { y, valid } = st.evalPlacement(mv.type, x, z, rot, mv.id);
       if (!valid) {
+        if (campaignPushedTo(st.destination, st.campaign, mv.type, x, z)) st.notify(PUSHED_THERE);
         audio.play('brick_collide', 0.5);
         return false;
       }

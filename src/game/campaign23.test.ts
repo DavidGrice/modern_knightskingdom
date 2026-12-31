@@ -151,6 +151,10 @@ function pushEast(p: { x: number; y: number; z: number }, metres: number, each: 
 
 /** the beat a ground's script waits on a trigger of this kind */
 const waitBeat = (g: string, kind: 'build' | 'place' | 'reach') => CAMPAIGN_BEATS[g].findIndex((b) => 'wait' in b && kind in b.wait);
+const placeWait = () => {
+  const w = CAMPAIGN_BEATS[III][waitBeat(III, 'place')];
+  return ('wait' in w && 'place' in w.wait ? w.wait : null)!;
+};
 
 describe('golden: before this wave (and what it changed on purpose)', () => {
   it('the catalogue had no entry for c2_wall or c3_cannon — CHANGED: both are buildable now', () => {
@@ -406,10 +410,6 @@ const ACTION_CTX = { grounded: { current: true }, pos: { current: new THREE.Vect
 
 describe('Challenge III: the cannon pushed up onto the raised platform', () => {
   const o = ORIGIN[III];
-  const placeWait = () => {
-    const w = CAMPAIGN_BEATS[III][waitBeat(III, 'place')];
-    return ('wait' in w && 'place' in w.wait ? w.wait : null)!;
-  };
   /** Challenge Ground III as whoever walks on it finds it, for as long as `goes` takes */
   async function onItsGround(goes: () => void) {
     const mounted = await mountScene(createElement('group', { position: [o.x, 0, o.z] }, createElement(ChallengeGround, { dest: WORLD_DESTINATION_BY_ID[III] })));
@@ -614,6 +614,23 @@ describe('the challenges\' pieces are their grounds\' alone', () => {
       expect(game().evalPlacement(own, x, z, 0).valid, `${own} at ${g}`).toBe(true);
       expect(game().evalPlacement(other, x, z, 0).valid, `${other} at ${g}`).toBe(false);
     }
+  });
+
+  it('the cannon is built beside its mark on the platform, but not on it: it is to be pushed there', () => {
+    rich();
+    const { site } = placeWait(), x = ORIGIN[III].x + site.x, z = ORIGIN[III].z + site.z, beside = x - site.r - 1;
+    useGameStore.setState({ destination: III, campaign: { [III]: waitBeat(III, 'build') } });
+    game().claimWorld(III, x, z, PLATFORM);
+    expect(game().placeBuilding('c3_cannon', x, z, 0)).toBe(false);
+    expect(notes.at(-1)).toBe('You are to push it to that spot, so put it down somewhere else.');
+    expect(game().evalPlacement('stonewall', x, z, 0).valid).toBe(true); // the control: the spot takes a piece
+    expect(game().placeBuilding('c3_cannon', beside, z, 0)).toBe(true);
+    game().pickupBuilding(game().buildings[0].id);
+    expect(game().finishMove(x, z, 0)).toBe(false);
+    expect(game().finishMove(beside, z, 0)).toBe(true);
+    // nobody asks for it any more
+    useGameStore.setState({ campaign: { [III]: 999 } });
+    expect(game().evalPlacement('c3_cannon', x, z, 0).valid).toBe(true);
   });
 });
 

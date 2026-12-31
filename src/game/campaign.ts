@@ -252,6 +252,16 @@ export function campaignBuildSite(
   return mark && mark.trigger === 'build' && mark.type === type ? mark : null;
 }
 
+export const PUSHED_THERE = 'You are to push it to that spot, so put it down somewhere else.';
+
+/** Whether (x, z) is on the mark that the ground's challenge has the player push a `type` to: none is built there, nor carried
+ *  there from above, for as long as the challenge runs. */
+export function campaignPushedTo(destination: string | null, campaign: Progress, type: string, x: number, z: number): boolean {
+  return cursorAt(destination, campaign) !== null && CAMPAIGN[destination!].steps.some(({ trigger: t }) => (
+    !!t && 'place' in t && t.place === type && onSite(t.site, destination!, x, z)
+  ));
+}
+
 /** G-14b · where a `type` is Richard's gift to raise — the site his challenge marks for it, if the materials are his —
  *  and not where the player has one up or begun there already, nor while he has the one he was given, wherever he has
  *  moved it: the gift is one */
