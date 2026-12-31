@@ -40,13 +40,27 @@ beforeEach(async () => {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
   vi.spyOn(audio, 'preload').mockImplementation(async () => {});
   vi.spyOn(audio, 'hold').mockImplementation(() => {});
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
   begin();
   app().setGuest(true);
   app().resetTo('game');
   const { default: App } = await import('./App');
   await act(async () => { render(h(App)); });
 });
-afterEach(() => { stopSessionFlush(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); stopSessionFlush(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+it('time played is counted while the game is on and to be seen, and not while it rests or its tab is hidden', () => {
+  let hidden = false;
+  vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
+  const played = () => { const was = game().stats.playtimeSec; act(() => { vi.advanceTimersByTime(60_000); }); return game().stats.playtimeSec - was; };
+  expect(played()).toBe(60);
+  hidden = true;
+  expect(played()).toBe(0);
+  hidden = false;
+  expect(played()).toBe(60);
+  press(app().settings.keybinds.help);
+  expect(played()).toBe(0);
+});
 
 describe('a screen opened out of the game', () => {
   it.each([['Options', 'options'], ['Your deeds', 'stats'], ['How to play', 'help']])('%s, from the pause: the same world is there after it, still at rest', (name, to) => {

@@ -89,7 +89,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - If a download fails once, some engines, workshop bricks, the dragon or the menu's marks stay missing until the page is loaded again. (`lib/propRig.ts`, `lib/rigParts.ts`, `lib/setBuild.ts`, `world/DragonOmen.tsx`, `ui/KkIcon.tsx`)
 - A save that is damaged inside one of its lists is accepted and then crashes the game. (`lib/saveSchema.ts`)
 - On a slow connection, a late answer about your login can throw you back to the menu out of a game you just started. (`App.tsx`)
-- Play time goes on counting while the game is hidden in another tab. (`stacks/GameScreen.tsx`)
 - With two computers whose clocks disagree, the older of two saves can be loaded. (`lib/save.ts`)
 - "Not saved" can stay up after the game has been saved. (`autosave.ts`)
 - If you load a second save without reloading the page, story lines heard in the first are skipped, an arrow in the air flies on, and the last words of a ceremony can appear in the wrong game. (`barks.ts`, `combat/session.ts`, `slices/progressionSlice.ts`)

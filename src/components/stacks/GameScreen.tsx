@@ -113,7 +113,7 @@ export default function GameScreen({ covered = false }: { covered?: boolean }) {
       const st = useGameStore.getState();
       if (!st.paused && st.character) st.checkDeeds();
       if (!st.paused && st.character) st.checkChallenges();
-      if (!st.paused && st.character) statsAccum.playtimeSec += 4;
+      if (!st.paused && st.character && !document.hidden) statsAccum.playtimeSec += 4; // (out of sight nobody plays: the world stands still)
       if (statsAccum.distanceMeters > 0 || statsAccum.playtimeSec > 0) {
         st.flushStats({ distanceMeters: statsAccum.distanceMeters, playtimeSec: statsAccum.playtimeSec });
         statsAccum.distanceMeters = 0;
