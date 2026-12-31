@@ -32,6 +32,8 @@ export const MODELS = {
   /** the throne: gold, and no larger than any chair */
   throne: lifeSize('castle_accessories/10_l407900'),
   bush: lifeSize('scenery/l606400'),
+  /** a length of wooden rail */
+  rail: lifeSize('scenery/l607900'),
   /** the Bull's red cloak, mask and weapons on a stand */
   armoury: lifeSize('buildings/oc6032b4'),
   siegeTower: lifeSize('lab/oc6096b3'),
@@ -189,6 +191,9 @@ export const CEDRICS_BARS: SetDown[] = [0, 1, 2].flatMap((row) => [-0.5, 0.5].ma
   { what: 'lattice', x: side * MADE.lattice[0], z: 2.1, y: row * MADE.lattice[1] }
 )));
 
+/** the two colours that flags and tents are dyed in for a festive day: the red and the blue of the two ends of a tilt */
+export const FESTIVE = { red: '#b03a2e', blue: '#2e5fb0' } as const;
+
 /** the original's pennant with its pole on a spot, at a height */
 export const flagOn = (x: number, z: number, y = 0, colour?: string): SetDown => ({ what: 'flag', x: x + 0.54, y, z, ...(colour && { colour }) });
 /** ...and raised on a pole of its own, higher than whoever rides by, in a colour */
@@ -223,6 +228,37 @@ export const DOME: SetDown[] = [
   }),
   { what: 'duelBridge', x: 4.5, z: 0, yaw: -Math.PI / 2 },
   { what: 'honourStand', x: -4.5, z: 0, yaw: Math.PI / 2 },
+];
+
+/** The lists at the Tourney Grounds on a feast day, about the middle of the rail (tilt/feastDay.ts): on their west side, for whoever
+ *  comes by the road from the east, a stand of honour with benches before it and beside it, a table and barrels and the blue tents
+ *  to the north, the red tent of whoever has come from Cedric's side to the south. Pennants and torches on both sides, red in the
+ *  half where the player sets out and blue in the other. The way of the horses stays free. */
+const BENCHES = [[-4.9, 0], [-4.9, 4.2], [-4.9, -4.2], [-4.9, 8.4], [-4.9, -8.4], [-6.8, 8.4], [-6.8, -8.4]] as const;
+/** the seats on them, one on either half of each, and the best ones first */
+export const LISTS_SEATS: readonly { x: number; z: number }[] = [-0.7, 0.7].flatMap((aside) => BENCHES.map(([x, z]) => ({ x, z: z + aside })));
+/** where somebody stands with a cup in their hand, and the barrel that they stand at */
+export const LISTS_BARREL = { x: -6.4, z: -13.4 };
+export const LISTS_STANDING: readonly { x: number; z: number }[] = [-1.5, 1.5].map((aside) => ({ x: LISTS_BARREL.x, z: LISTS_BARREL.z + aside }));
+export const LISTS_ON_A_FEAST_DAY: SetDown[] = [
+  { what: 'honourStand', x: -9.4, z: 0, yaw: Math.PI / 2 },
+  ...BENCHES.map(([x, z]): SetDown => ({ what: 'bench', x, z })),
+  ...[-3.7, 3.7].flatMap((x) => [
+    ...[-14.5, -10.8, 10.8, 14.5].flatMap((z) => pennantOn(x, z, 0, z < 0 ? FESTIVE.red : FESTIVE.blue)),
+    ...[-6.3, 6.3].map((z): SetDown => ({ what: 'torch', x, z })),
+  ]),
+  { what: 'barrel', ...LISTS_BARREL },
+  { what: 'barrel', x: LISTS_BARREL.x - 1, z: LISTS_BARREL.z, yaw: 0.7 },
+  { what: 'longTable', x: -6.6, z: -17.8 },
+  { what: 'roundTent', x: -11, z: -8.4, yaw: Math.PI / 2 },
+  { what: 'tent', x: -11, z: -13.4, yaw: Math.PI / 2, colour: FESTIVE.blue },
+  { what: 'tent', x: -11, z: 14, yaw: Math.PI / 2, colour: FESTIVE.red },
+  { what: 'weaponRail', x: -11, z: -17.3, yaw: Math.PI / 2 },
+  ...[18, 19.6].map((z): SetDown => ({ what: 'hay', x: -10.8, z, yaw: z })),
+];
+/** where whoever has come to ride against the player waits, before the red tent, and his horse beside him */
+export const LISTS_WAITING: readonly { x: number; z: number; horse: { x: number; z: number } }[] = [
+  { x: -6.6, z: 12.6, horse: { x: -8.2, z: 17.6 } }, { x: -6.6, z: 15.2, horse: { x: -8.2, z: 19.8 } },
 ];
 
 /** The camp of whoever lays siege to a stronghold, about its marker, away from the gate that it is before (that is to the

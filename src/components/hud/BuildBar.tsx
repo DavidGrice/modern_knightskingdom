@@ -1,6 +1,6 @@
 'use client';
 // Build menu 3.0 (2026-07-20): relocated to the right-hand rail — the
-// minimap already hides during build mode, freeing that whole side — as a
+// map already hides during build mode, freeing that whole side — as a
 // tall vertical panel instead of a cramped bottom bar, with category tabs
 // laid out as a proper 2-column grid (piece counts included) rather than one
 // long horizontal strip, plus the same sort/hide-unavailable toolbar pattern

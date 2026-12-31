@@ -7,6 +7,7 @@
 // "The ground" at a spot is its highest surface, as a ray from the sky finds it, and all below that is under the ground.
 // Three only: a leaf.
 import * as THREE from 'three';
+import { materialsOf } from '@/lib/meshesOf';
 
 export interface GroundIndex {
   /** the highest surface over (x, z), or null where there is none */
@@ -36,9 +37,25 @@ export interface Survey {
   readonly rows: number;
   /** the highest surface over each point, or NaN where there is none: as over the outermost, all the way round */
   readonly heights: Float32Array;
-  /** and which of these `meshes` it is a part of */
+  /** and which of these materials that the ground `wears` is on it there */
   readonly on: Uint16Array;
-  readonly meshes: readonly THREE.Mesh[];
+  readonly wears: readonly THREE.Material[];
+}
+
+/** Two surveys as one: `over` wherever that has any ground, and what lies `under` it everywhere else. */
+export function overlaid(over: Survey, under: Survey): Survey {
+  const x0 = Math.min(over.x0, under.x0), z0 = Math.min(over.z0, under.z0);
+  const cols = Math.max(over.x0 + over.cols, under.x0 + under.cols) - x0, rows = Math.max(over.z0 + over.rows, under.z0 + under.rows) - z0;
+  const heights = new Float32Array(cols * rows).fill(NaN), on = new Uint16Array(cols * rows);
+  const lay = (one: Survey, first: number) => one.heights.forEach((y, n) => {
+    if (Number.isNaN(y)) return;
+    const at = (Math.floor(n / one.cols) + one.z0 - z0) * cols + (n % one.cols) + one.x0 - x0;
+    heights[at] = y;
+    on[at] = first + one.on[n];
+  });
+  lay(under, 0);
+  lay(over, under.wears.length);
+  return { x0, z0, cols, rows, heights, on, wears: [...under.wears, ...over.wears] };
 }
 
 /** what is kept of a triangle: its third corner (x, y, z), how fast each of the first two corners' weights grows along x
@@ -59,8 +76,13 @@ const HAIR = 1e-6;
 
 const NOTHING: GroundIndex = {
   heightAt: () => null, keepOff: (x, z) => ({ x, z }), roomAt: () => true, meets: () => null, bounds: null,
-  survey: () => ({ x0: 0, z0: 0, cols: 0, rows: 0, heights: new Float32Array(0), on: new Uint16Array(0), meshes: [] }),
+  survey: () => ({ x0: 0, z0: 0, cols: 0, rows: 0, heights: new Float32Array(0), on: new Uint16Array(0), wears: [] }),
 };
+
+/** which of a mesh's materials is on its triangle that begins with the corner `i`: the only one, for most */
+const wornAt = ({ material, geometry: { groups } }: THREE.Mesh, i: number): number => (
+  Array.isArray(material) ? groups.find(({ start, count }) => i >= start && i < start + count)?.materialIndex ?? 0 : 0
+);
 
 /** Index the ground under `root` as it stands now. Every mesh in it counts, whether shown or not; an instanced one, whose
  *  triangles are drawn somewhere else, does not. */
@@ -79,12 +101,13 @@ export function indexGround(root: THREE.Object3D): GroundIndex {
   const kept = new Float64Array(most * KEPT);
   const tops = new Float64Array(most);
   const boxes = new Float64Array(most * 4);
-  const partOf = new Uint16Array(most);
+  const worn = new Uint16Array(most), wears: THREE.Material[] = [];
   const bounds = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   let count = 0;
-  for (const [part, mesh] of meshes.entries()) {
-    const { index, attributes: { position } } = mesh.geometry;
+  for (const mesh of meshes) {
+    const { index, attributes: { position } } = mesh.geometry, first = wears.length;
+    wears.push(...materialsOf(mesh));
     const corner = (v: THREE.Vector3, i: number) => v.fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(mesh.matrixWorld);
     for (let i = 0, end = cornersOf(mesh.geometry) - 2; i < end; i += 3) {
       corner(a, i); corner(b, i + 1); corner(c, i + 2);
@@ -96,7 +119,7 @@ export function indexGround(root: THREE.Object3D): GroundIndex {
         ax * (a.y - c.y) + bx * (b.y - c.y), az * (a.y - c.y) + bz * (b.y - c.y),
       ], count * KEPT);
       tops[count] = Math.max(a.y, b.y, c.y);
-      partOf[count] = part;
+      worn[count] = first + wornAt(mesh, i);
       const minX = Math.min(a.x, b.x, c.x), maxX = Math.max(a.x, b.x, c.x);
       const minZ = Math.min(a.z, b.z, c.z), maxZ = Math.max(a.z, b.z, c.z);
       boxes.set([minX, maxX, minZ, maxZ], count * 4);
@@ -171,12 +194,12 @@ export function indexGround(root: THREE.Object3D): GroundIndex {
             const at = row * cols + col, y = heightOf(kept, t * KEPT, x0 + col, z0 + row);
             if (y <= heights[at]) continue;
             heights[at] = y;
-            on[at] = partOf[t];
+            on[at] = worn[t];
           }
         }
       }
       for (let at = 0; at < heights.length; at++) if (heights[at] === -Infinity) heights[at] = NaN;
-      return { x0, z0, cols, rows, heights, on, meshes };
+      return { x0, z0, cols, rows, heights, on, wears };
     },
     roomAt: (x, z, r, above) => nearestAbove(x, z, r, above).away === r,
     keepOff(x, z, r, above) {

@@ -25,6 +25,7 @@ import { atPost, figureTurn, keepWatch } from '@/game/facing';
 import { agentManager } from '@/ai/core/AgentManager';
 import { driveIntent, MOVE_CLIPS, strollClip } from '@/ai/core/intentDrive';
 import { SCOPED_DESTINATIONS, type WorldDestination } from '@/game/data/worlds';
+import { useLists } from '@/game/tilt/now';
 import { useWorldFrame } from './useWorldFrame';
 
 // origin-offset for an instance rendered inside DestinationScope.tsx's own
@@ -168,6 +169,7 @@ export default function Npc() {
   // DestinationCourtNpcs below).
   const campaign = useGameStore((s) => s.campaign);
   const audience = useAudience(completedQuests);
+  useLists((s) => s.joust); // (Richard leaves his post for it, and comes back)
   const revealed = courtHere({ destination, completedQuests, campaign, villagers }, audience).filter((n) => !SCOPED_DESTINATIONS.has(n.world ?? ''));
   return (
     <Suspense fallback={null}>
@@ -189,6 +191,7 @@ export function DestinationCourtNpcs({ dest }: { dest: WorldDestination }) {
   const villagers = useGameStore((s) => s.villagers);
   const campaign = useGameStore((s) => s.campaign);
   const audience = useAudience(completedQuests);
+  useLists((s) => s.joust); // (Richard leaves his post for it, and comes back)
   const revealed = courtHere({ destination: dest.id, completedQuests, campaign, villagers }, audience);
   return (
     <Suspense fallback={null}>

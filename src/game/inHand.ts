@@ -6,8 +6,8 @@ import { crewState } from './crew';
 import type { Design } from './crafting/designs';
 import { inHand } from './crafting/pieces';
 import { ownsMeleeSlot, type MeleeTier } from './data/melee';
-import { couchingTourneyLance } from './joust';
 import { useGameStore } from './store/gameStore';
+import { joustNow } from './tilt/now';
 import type { ItemId } from './types';
 
 /** a weapon, a tool to work with, or the lance of a joust */
@@ -38,15 +38,15 @@ export interface PlayerHolds {
 /** both hands on the engine that is crewed */
 const EMPTY_HANDED: PlayerHolds = { has: 'fists', tier: 'base', design: null, loaded: false, shield: false };
 
-/** The lance on a pass at Richard; else the bow or crossbow readied; else the tool for the work before them; else the
- *  weapon readied; else nothing, as at a siege engine. Nothing they do not own. */
+/** The lance in a joust, and a shield with it, both lent; else the bow or crossbow readied; else the tool for the work before
+ *  them; else the weapon readied; else nothing, as at a siege engine. Nothing else that they do not own. */
 export function playerHolds(): PlayerHolds {
   if (crewState.engineId) return EMPTY_HANDED;
   const st = useGameStore.getState();
   const owns = (item: ItemId) => (st.inventory[item] ?? 0) > 0;
   const melee = activeMelee();
   const work = TOOL_FOR[st.targetKind ?? ''];
-  const lance = couchingTourneyLance(st), working = work && owns(work.item);
+  const lance = !!joustNow(), working = work && owns(work.item);
   const weapon = lance ? null : activeRanged() ?? (!working && ownsMeleeSlot(melee, st.inventory) ? melee : null);
   const has: PlayerHolds['has'] = lance ? 'lance' : weapon ?? (working ? work.tool : 'fists');
   const design = weapon && inHand(st.pieces, weapon);
@@ -55,6 +55,6 @@ export function playerHolds(): PlayerHolds {
     tier: design?.plan ?? 'base',
     design,
     loaded: owns(has === 'longbow' ? 'arrow' : 'bolt'),
-    shield: owns('shield') && has !== 'longbow',
+    shield: lance || (owns('shield') && has !== 'longbow'),
   };
 }

@@ -8,13 +8,18 @@ export const REMEMBERED = 40;
 /** what is older than this is no news any more (days) */
 const NEWS_FOR = 3;
 
-/** ...with one more. Pieces that fall one after the other on the same day fall together, or forty of them would be all there
- *  is to read after a dragon. */
+/** Which entry of the same day what happens again goes with, if any. Pieces that fall one after the other fall together, or forty
+ *  of them would be all there is to read after a dragon. And the jousts won against the same man are one entry, whomever else the
+ *  player rode against in between. */
+const goesWith = (list: readonly Happening[], { kind, day, name }: Happening): Happening | undefined => (
+  kind === 'fell' ? list.slice(-1).find((h) => h.kind === kind && h.day === day)
+    : kind === 'joust' ? list.find((h) => h.kind === kind && h.day === day && h.name === name) : undefined
+);
+
+/** ...with one more */
 export function remember(list: readonly Happening[], happened: Happening): Happening[] {
-  const last = list.at(-1);
-  if (last && last.kind === 'fell' && happened.kind === 'fell' && last.day === happened.day) {
-    return [...list.slice(0, -1), { ...last, count: (last.count ?? 1) + (happened.count ?? 1) }];
-  }
+  const same = goesWith(list, happened);
+  if (same) return list.map((h) => (h === same ? { ...h, count: (h.count ?? 1) + (happened.count ?? 1) } : h));
   return [...list, happened].slice(-REMEMBERED);
 }
 

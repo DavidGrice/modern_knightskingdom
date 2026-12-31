@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { clearsHomestead, GROUNDS, sectionsOverlap } from './grounds';
+import { clearsHomestead, GROUNDS, sectionsOverlap, stoneOf } from './grounds';
+import { distanceToRoad, ROAD_REACH } from './road';
 import type { RectSection } from '../types';
 
 const rect = (x: number, z: number, halfX: number, halfZ: number): RectSection =>
@@ -31,5 +32,14 @@ describe('GROUNDS data', () => {
 
   it('keeps every ground clear of the fully-bought homestead', () => {
     expect(GROUNDS.filter((g) => !clearsHomestead(g)).map((g) => g.id)).toEqual([]);
+  });
+
+  it('has the stone of each on its fence, where the road comes to it, and always the same one', () => {
+    for (const g of GROUNDS) {
+      const stone = stoneOf(g), [east, south] = [Math.abs(stone.x - g.x) - g.halfX, Math.abs(stone.z - g.z) - g.halfZ];
+      expect([g.id, Math.max(east, south)]).toEqual([g.id, 0]);
+      expect(distanceToRoad(stone.x, stone.z), g.id).toBeLessThanOrEqual(ROAD_REACH);
+      expect(stoneOf(g)).toBe(stone);
+    }
   });
 });

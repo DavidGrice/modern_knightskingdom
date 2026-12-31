@@ -10,6 +10,7 @@ import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST } from '../world';
 import { HIDEOUT_AT, hideoutSpot } from '../hideouts';
 import { DUNGEON_ORIGIN, DUNGEON_UNLOCK_QUEST } from '../../dungeon';
 import { hideoutOf, quietFor, strengthWords } from '../../hideouts';
+import { isInTheLists } from '../../tilt/now';
 import type { Hideout } from '../../types';
 
 /** whether an NPC has appeared yet — see NpcDef.revealAfterQuest (./types). */
@@ -34,9 +35,8 @@ export function isCourtHours(time: number): boolean {
  *  gate, actually in session right now. Used wherever a check needs to know
  *  if this NPC is really there to talk to this instant, not just whether
  *  they've ever appeared — findTarget's destination interact loop (game/interaction/) and
- *  Minimap's own NPC-dot loop (both already run every frame off a live
- *  `worldEnv.time` read, so the gate is genuinely reactive there — see each
- *  file's own call site). */
+ *  the marks of the map (game/atlas/marks.ts), which both look at `worldEnv.time` again and
+ *  again, so the gate is genuinely reactive there. */
 export function isNpcPresent(npc: NpcDef, completedQuests: string[], time: number): boolean {
   return isNpcRevealed(npc, completedQuests) && (!npc.courtHours || isCourtHours(time));
 }
@@ -48,7 +48,7 @@ export function isNpcPresent(npc: NpcDef, completedQuests: string[], time: numbe
  *  lore seen, its npcMobs record and Agent — stays valid. A moved member is there whatever his reveal and whatever the
  *  hour (the challenge is played by night too), and is not at home meanwhile. Being derived, the override ends the
  *  moment the challenge is done or the player leaves, and a load (which always lands at home) starts with the court in
- *  its own places. What Npc.tsx draws, courtSync.ts gives an Agent, findTarget offers to talk to, the minimap dots and
+ *  its own places. What Npc.tsx draws, courtSync.ts gives an Agent, findTarget offers to talk to, the map marks and
  *  courtBarks lets speak.
  *
  *  G-14b · `audience`: a ceremony is under way before the King (progressionSlice's holdCeremony), so he is at his castle
@@ -61,7 +61,8 @@ export function castIn(
   return NPCS.flatMap((n) => {
     if (stands?.[n.id]) return [standAt(n, destination!, stands[n.id])];
     if (audience && n.id === 'king' && n.world === destination) return [RECEIVING];
-    return isNpcRevealed(n, completedQuests) && (n.world ?? null) === (destination ?? null) ? [n] : [];
+    // (whoever is in the saddle is not at his post: components/world/Lists.tsx draws him)
+    return isNpcRevealed(n, completedQuests) && (n.world ?? null) === (destination ?? null) && !isInTheLists(n.id) ? [n] : [];
   });
 }
 

@@ -454,7 +454,7 @@ export type HappeningKind =
   | 'dragonRouted' | 'dragonLeft' | 'blackDragonRouted' | 'blackDragonLeft'
   | 'cedricRouted' | 'cedricLeft' | 'cedricTaken' | 'cedricFree'
   | 'campBurned' | 'captainFell' | 'captainTaken' | 'captainFree' | 'lockedUp'
-  | 'ransomed' | 'toLeo' | 'toCedric' | 'wonOver' | 'brokeOut' | 'joined' | 'newcomer' | 'founded' | 'kingFound' | 'feast';
+  | 'ransomed' | 'toLeo' | 'toCedric' | 'wonOver' | 'brokeOut' | 'joined' | 'newcomer' | 'founded' | 'kingFound' | 'feast' | 'joust';
 
 /** Something that happened (game/chronicle.ts): SaveGame.chronicle */
 export interface Happening {

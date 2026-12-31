@@ -8,10 +8,10 @@ import StyleShelf from './StyleShelf';
 
 const OPEN = SKINS.filter(({ open }) => open), TO_COME = SKINS.filter(({ open }) => !open);
 const SIZES = [.85, 1, 1.25, 1.5].map((size) => ({ id: size, name: percent(size) }));
-const MAPS = [{ id: 'small', name: 'Small' }, { id: 'large', name: 'Large' }] as const;
+const REACHES = [{ id: 'near', name: 'Near' }, { id: 'far', name: 'Far' }] as const;
 
 export default function InterfacePage() {
-  const { wordSize, strongContrast, minimapDefaultSize, colorblindMode, keybinds } = useAppStore((s) => s.settings);
+  const { wordSize, strongContrast, mapTurns, mapReach, colorblindMode, keybinds } = useAppStore((s) => s.settings);
   const set = useAppStore((s) => s.updateSettings);
   return (
     <>
@@ -33,10 +33,15 @@ export default function InterfacePage() {
         <p className="ui-note">Both show at the front door for now. The windows of the game follow, one after another.</p>
       </Part>
       <Part title="Map">
-        <Setting name="Size at the start" hint={<>You change it any time in the game with <kbd className="ui-key">{codeLabel(keybinds.minimap)}</kbd>.</>}>
-          <Seg options={MAPS} value={minimapDefaultSize} onPick={(size) => set({ minimapDefaultSize: size })} />
+        <Setting name="Turns with you" hint="Off, it has north at the top.">
+          <Switch on={mapTurns} onChange={(on) => set({ mapTurns: on })} />
         </Setting>
-        <Setting name="Color-blind friendly" hint="Colors that can be told apart without red and green.">
+        <Setting name="How far it shows" hint={<>You change it any time in the game with <kbd className="ui-key">{codeLabel(keybinds.minimap)}</kbd>.</>}>
+          <Seg options={REACHES} value={mapReach} onPick={(reach) => set({ mapReach: reach })} />
+        </Setting>
+      </Part>
+      <Part title="Marked enemies">
+        <Setting name="Color-blind friendly" hint="The light around them comes in colors that can be told apart without red and green. On the map each kind of sign has a shape of its own.">
           <Switch on={colorblindMode} onChange={(on) => set({ colorblindMode: on })} />
         </Setting>
       </Part>

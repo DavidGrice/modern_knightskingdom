@@ -28,6 +28,10 @@
     --pad-person: 1rem 1.875rem 1rem 1.25rem;
     --gap-bars: .5625rem;
     --pad-goods: .8125rem 1.5rem;
+    --pad-place: .6875rem 2.5rem .8125rem 1.5rem;
+    --place-up: 1.375rem;
+    --place-under: .875rem;
+    --dial-rim: .25rem;
     --pad-belt: 1.1875rem 1.5rem 1.4375rem;
     --slot-w: 4rem;
     --slot-h: 4rem;
@@ -218,7 +222,15 @@
       box-shadow: 0 0 0 .125rem #5a3a0c, 0 0 0 .5rem #d0a03c, 0 0 0 .5625rem #5a3a0c, 0 .3125rem .5625rem .375rem rgb(20 8 0 / .6);
       > .picture { border-radius: 50%; }
     }
-    :is(.ui-person .who, .ui-banner) > b, .ui-over, .ui-said b, .ui-tag b, .ui-steps b { color: var(--gilt); -webkit-text-stroke: .35px currentColor; }
+    .ui-dial {
+      &::before {
+        background: conic-gradient(from 30deg, #fbe9ae, #a8761f 12%, #f3d684 24%, #99691c 38%, #f7e09a 50%, #a8761f 63%, #eccb74 76%, #8d601a 88%, #fbe9ae);
+        box-shadow: inset 0 0 0 1.5px #5a3a0c, inset 0 0 0 .25rem rgb(255 240 190 / .4), 0 .3125rem 0 #4a2f0a, 0 1rem 1.75rem rgb(20 8 0 / .6);
+      }
+      > .map { box-shadow: 0 0 0 .125rem #5a3a0c; }
+      &::after { background: radial-gradient(70% 40% at 40% 6%, rgb(255 255 255 / .35), transparent 80%); box-shadow: inset 0 .3125rem 1rem rgb(40 16 0 / .8), inset 0 0 0 1px #3a200d; }
+    }
+    :is(.ui-person .who, .ui-banner, .ui-place) > b, .ui-over, .ui-said b, .ui-tag b, .ui-steps b { color: var(--gilt); -webkit-text-stroke: .35px currentColor; }
     .ui-over { text-shadow: 0 0 3px #1a0a02, 0 1px 3px #1a0a02, 0 0 .625rem #1a0a02; }
     .ui-slot > .n { color: #fff0c9; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
     .ui-notice.gold { color: var(--gilt); }

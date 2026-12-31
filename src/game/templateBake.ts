@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { isCloth, scaleWaves } from '@/lib/cloth';
 import { isFlame } from '@/lib/flames';
+import type { Tree } from '@/lib/land';
 import { isTree } from '@/lib/landscape';
 import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { UNIT } from '@/lib/scale';
@@ -25,8 +26,11 @@ import { plantTrees } from './woods';
  *  in the eight worlds with what is missing from it (missingGround.ts), and `rest` what is no ground to stand on: what hangs
  *  overhead, the flags, the trees, and the meadow far off. (A tree is a print on an upright card, and a card that leans a
  *  little is, seen from above, a strip ten centimetres wide and ten metres up.) Both are drawn partly from what is `scene`'s
- *  own and partly from what is made here, so whoever draws them disposes of what they drew. */
-export function visitedBake(scene: THREE.Object3D, dest: Pick<WorldDestination, 'id' | 'middle' | 'worldScale'>): { land: THREE.Object3D; rest: THREE.Object3D } {
+ *  own and partly from what is made here, so whoever draws them disposes of what they drew. `trees`: where those of an open
+ *  world are, for its map. */
+export function visitedBake(
+  scene: THREE.Object3D, dest: Pick<WorldDestination, 'id' | 'middle' | 'worldScale'>,
+): { land: THREE.Object3D; rest: THREE.Object3D; trees: Tree[] } {
   const land = scene.clone(true), rest = new THREE.Group(), scale = dest.worldScale ?? TEMPLATE_WORLD_SCALE;
   const roads = plates(dest), overhead = BAKED_OVERHEAD[dest.id] ?? [];
   const out = [LEFT_OUT, SET_ANEW].flatMap((those) => Object.values(those[dest.id] ?? {}).flat()).concat(roads.flatMap(({ all }) => all));
@@ -56,6 +60,7 @@ export function visitedBake(scene: THREE.Object3D, dest: Pick<WorldDestination, 
   });
   const middle = new THREE.Vector3(...dest.middle ?? [0, 0, 0]);
   for (const part of [land, rest]) lay(part, middle, scale);
+  let trees: Tree[] = [];
   if (isOpenWorld(dest.id)) { // (a challenge ground lies in a field: TemplateWorld.tsx)
     const ground = indexGround(land), hem = hemOf(land, ground), missing = missingGround(land, ground);
     if (hem) rest.attach(hem);
@@ -63,9 +68,9 @@ export function visitedBake(scene: THREE.Object3D, dest: Pick<WorldDestination, 
       land.attach(missing.ground);
       rest.attach(missing.far);
     }
-    plantTrees(rest, indexGround(land));
+    trees = plantTrees(rest, indexGround(land));
   }
-  return { land, rest };
+  return { land, rest, trees };
 }
 
 /** The kinds of plates that the roads of `dest` are laid with, each with where in the file the first of them is to `lie`. */

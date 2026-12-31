@@ -24,6 +24,10 @@ export const UNDER_THE_SEAT = 8 * UNIT;
  *  hangs with its nose down, and would stick through what is before him. */
 export const AT_THE_READY: Stance = { rightarm: [-4, -3, -16], righthand: [0, 0, 15], leftarm: [-22, -72, 39] };
 
+/** A rider's with a lance: under his right arm as the original's own two riders have it, and from there a little across the neck of
+ *  his horse to its left, where the other one comes. */
+export const COUCHED: Stance = { ...SEATED, rightarm: [-8, -31.5, -12.4], righthand: [0, 0, 90] };
+
 /** a prisoner's: both arms up before him, his hands empty */
 export const HANDS_UP: Stance = { leftarm: [-10, 70, 15], rightarm: [10, 70, -15] };
 

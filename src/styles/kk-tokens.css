@@ -8,13 +8,11 @@
 
 :root {
   /* ---------- ground + text (Nocturne base) ---------- */
-  --kk-text:          #e9e9ed;
-  --kk-text-dim:      #9397ab;
   --kk-text-faint:    #595d6c;
   --kk-divider:       rgba(233,233,237,.16);
 
   /* ---------- neutral ramp (surfaces, borders, chrome) ---------- */
-  --kk-n-500: #9397ab; --kk-n-700: #595d6c; --kk-n-800: #3f424d;
+  --kk-n-500: #9397ab; --kk-n-700: #595d6c;
 
   /* ---------- accent ramp (selection, focus) ---------- */
   --kk-a-400: #b5abfc; --kk-a-500: #968ae0; --kk-accent: var(--kk-a-500);
@@ -22,11 +20,7 @@
   /* ---------- game roles: derived in OKLCH at the accent's own
        lightness + chroma, so no role shouts louder than another ---------- */
   --kk-vigour:   oklch(0.62 0.135 22);   /* hearts / health           */
-  --kk-stamina:  oklch(0.68 0.135 145);  /* stamina / sprint          */
   --kk-renown:   oklch(0.75 0.125 84);   /* gold, rank, rewards       */
-  --kk-taint:    oklch(0.58 0.150 350);  /* enemy, threat, corruption */
-  --kk-ok:       oklch(0.78 0.140 145);  /* "you can afford this"     */
-  --kk-warn:     oklch(0.68 0.150 25);   /* "you cannot / danger"     */
 
   /* ---------- type ---------- */
   --kk-font: Inter, system-ui, sans-serif;
@@ -34,10 +28,6 @@
   /* if you keep your gold serif for display, set ONLY this one: */
   --kk-font-display: Inter, system-ui, sans-serif;
 
-  /* ---------- spacing: Nocturne 0.7x density ---------- */
-  --kk-hud-inset: 22px;   /* every HUD cluster sits this far from the viewport edge */
-  --kk-slot: 52px;        /* hotbar + satchel slot                                */
-  --kk-slot-gap: 7px;
   --kk-r-lg: 14px;
 
   /* ---------- elevation ---------- */

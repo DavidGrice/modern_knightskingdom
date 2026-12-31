@@ -54,7 +54,7 @@ export function registerHorse(id: string, url: string, x: number, z: number, wor
  *  too). So what draws a grazing horse and what offers one both ask this:
  *  Wildlife.tsx draws it only here, and findTarget's two "Ride the horse"
  *  loops (game/interaction/) offer it only here (horseOnOffer, below). The same residency test
- *  joust.ts makes for Richard himself. */
+ *  data/cast/presence.ts makes for Richard himself. */
 export function horseIsHere(h: { world: string | null }, destination: string | null | undefined): boolean {
   return h.world === (destination ?? null);
 }
@@ -112,11 +112,18 @@ export const ridingState = {
   active: false,
   horseId: null as string | null,
   horseUrl: null as string | null,
+  /** the way the horse goes, where that is not where its rider looks (a joust: tilt/lists.ts); null: it goes where they look */
+  heading: null as number | null,
+  /** how high the eyes are over the ground of whoever has been thrown out of the saddle and is not on their feet again (metres);
+   *  null: nobody has */
+  thrown: null as number | null,
 };
 
+/** The player gets on it. One they sat on until then stands where it was when they mounted it. */
 export function mountHorse(id: string) {
-  const h = horses[id];
+  const h = horses[id], other = ridingState.horseId && horses[ridingState.horseId];
   if (!h || h.mounted) return;
+  if (other) other.mounted = other.out = false;
   h.mounted = h.out = true;
   ridingState.active = true;
   ridingState.horseId = id;
@@ -125,7 +132,9 @@ export function mountHorse(id: string) {
 
 /** How high the player's eyes are over the ground: a rider's by the height of the saddle higher, and so over the ears of
  *  their horse. */
-export const eyeHeight = (): number => EYE_HEIGHT + (ridingState.active ? SADDLE_Y : 0);
+export const eyeHeight = (): number => ridingState.thrown ?? EYE_HEIGHT + (ridingState.active ? SADDLE_Y : 0);
+/** whether the player sees with their own eyes whichever view they have chosen: from the saddle, and from where they were thrown */
+export const seesFromWithin = (): boolean => ridingState.active || ridingState.thrown !== null;
 
 /** how far from its rider's feet the horse is once they have got off: its flank clear of them (metres) */
 const BESIDE = 1.2;
@@ -136,6 +145,7 @@ export function dismountHorse(x: number, z: number, yaw: number) {
   const id = ridingState.horseId;
   ridingState.active = false;
   ridingState.horseId = null;
+  ridingState.heading = null;
   const h = id ? horses[id] : null;
   if (h) {
     h.mounted = false;
@@ -156,6 +166,7 @@ export function resetRiding(): void {
   ridingState.active = false;
   ridingState.horseId = null;
   ridingState.horseUrl = null;
+  ridingState.heading = ridingState.thrown = null;
   for (const id in horses) horses[id].mounted = horses[id].out = false;
 }
 

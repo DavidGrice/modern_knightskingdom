@@ -70,6 +70,10 @@ function inWorld(jail: PlacedBuilding, p: P): P {
   return { x: jail.x + p.x * cos + p.z * sin, z: jail.z - p.x * sin + p.z * cos };
 }
 
+/** a good place to see them come from: beside the open ground before the door, and out of their way */
+const ASIDE: P = { x: -5, z: 5 };
+export const asideOf = (jail: PlacedBuilding): P => inWorld(jail, ASIDE);
+
 /** Where both are `t` seconds into the march to a jail, and how far open its door stands (0 shut, 1 open). */
 export function marchAt(jail: PlacedBuilding, t: number): { cedric: Marcher; storm: Marcher; door: number } {
   const turn = turnOf(jail);

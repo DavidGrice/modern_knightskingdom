@@ -71,6 +71,14 @@ export const HOTKEYS: Record<string, Hotkey> = {
   // about. Held open here, steered by the mouse (components/fps/input/usePointerLock.ts), given as the key comes up
   tactics: { when: (st) => inPlay(st) && !commandWheel.open, press: () => openWheel(DEFENDER_ORDER_COUNT) },
   photoMode: { when: inPlay, press: (st) => st.setPhotoMode(!st.photoMode) },
+  // (a room and the arena are shown whole, however far the map is set to show)
+  minimap: {
+    when: (st) => inPlay(st) && !st.interior && st.destination !== 'arena',
+    press: () => {
+      const { settings, updateSettings } = useAppStore.getState();
+      updateSettings({ mapReach: settings.mapReach === 'near' ? 'far' : 'near' });
+    },
+  },
   help: { when: inPlay, press: () => useAppStore.getState().push('help') },
   swapWeapon: { when: inPlay, press: () => cycleWeapon() },
   // each weapon has a key of its own, by its name in the table of keys

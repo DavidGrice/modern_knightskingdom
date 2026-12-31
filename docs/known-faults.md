@@ -86,16 +86,15 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 ## Windows, words and controls
 
-- With a gamepad or on a touch screen there is no way to give guards orders, record a foe, change the camera or enlarge the small map; on a gamepad none to mark enemies or to build either. (`data/gamepadInput.ts`, `hud/TouchMenu.tsx`)
+- With a gamepad or on a touch screen there is no way to give guards orders, record a foe, change the camera or have the map show more of the land; on a gamepad none to mark enemies or to build either. (`data/gamepadInput.ts`, `hud/TouchMenu.tsx`)
 - A controller that the browser does not list first does nothing. (`combat/CombatController.tsx`)
 - Windows in the game are not announced to screen readers and do not hold the keyboard's focus, and the villagers' color squares cannot be reached with the keyboard. (`hud/PanelFrame.tsx`, `hud/NpcEquipPanel.tsx`)
 - The travel map shows no picture of the six challenge grounds. (`data/worlds.ts`)
-- The small map is blurry on sharp screens and shows no trees or rocks in your settlements. (`hud/Minimap.tsx`)
 - The names of friends show through walls and hills. (`fps/aimReadout.ts`)
 - Any number of sounds can play at once, which makes a wall of noise in a big fight. (`lib/audio.ts`)
 - On a phone the quest log and the equipment window are only squeezed to fit. (`styles/kk-responsive.css`)
 - If you put the Collection Book on the same key as the emotes, it moves back to O at the next start. (`data/keybinds.ts`)
-- The map key still changes the size of the map while a window is open over it. (`hud/Minimap.tsx`)
+- On a phone held sideways a notice of two lines covers the name of whoever is speaking. (`hud/hud.css`)
 - The experience bars of guards and of Tam have no numbers. (`hud/VillagersPanel.tsx`)
 - When somebody at court tells their story, the subtitle shows half hidden behind the window with the same words. (`hud/HUD.tsx`, `hud/DialoguePanel.tsx`)
 - During a knighting the offer to claim land can still show, and be accepted. If the game is closed then, you keep the rank but never see the ceremony again. (`inPlay.ts`, `slices/progressionSlice.ts`)

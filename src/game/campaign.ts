@@ -27,7 +27,7 @@ import { isBuilt, type Buildable, type PlacedBuilding } from './types';
 import { goesAlong } from './carts';
 import { crewState } from './crew';
 import { towerState } from './campaignSiege';
-import { MARCH_FROM, marchState } from './campaignMarch';
+import { asideOf, MARCH_FROM, marchState } from './campaignMarch';
 import { BUILDABLE_BY_ID } from './data/buildables';
 import type { JailPaint } from './data/jailSet';
 import { trialRunning } from './trials';
@@ -207,6 +207,28 @@ export function campaignMark(destination: string | null, campaign: Progress, bui
   const { origin } = WORLD_DESTINATION_BY_ID[destination!];
   const { trigger, type, site, given } = marked;
   return { trigger, type, x: origin.x + site.x, z: origin.z + site.z, r: site.r, ...(given ? { given } : {}) };
+}
+
+/** Where the step under way is to be done (world metres), for the map: the place, the person, the site or the engine it asks for.
+ *  Null while the challenge only says something, or a Trial holds it. */
+export function campaignWhere(destination: string | null, campaign: Progress, buildings: readonly PlacedBuilding[]): { x: number; z: number } | null {
+  const at = cursorAt(destination, campaign);
+  if (at === null || trialRunning(destination!)) return null;
+  const ground = destination!, beat = askedAt(ground, at, buildings);
+  if (!('wait' in beat)) return null;
+  const t = beat.wait, { cast, gates, bench } = CAMPAIGN[ground];
+  // (the tower rolls, and an engine may have been pushed: each is where it is now)
+  if ('down' in t) return towerState.ground === ground ? { x: towerState.x, z: towerState.z } : null;
+  if ('man' in t || 'fire' in t) {
+    const engine = buildings.find((b) => b.world === ground && b.type === ('man' in t ? t.man : t.fire));
+    return engine ? { x: engine.x, z: engine.z } : null;
+  }
+  // (from beside the jail one sees him marched in: whoever stands before its door holds them up)
+  const cell = 'jailed' in t && campaignCell(ground, buildings);
+  if (cell) return asideOf(cell);
+  const { origin } = WORLD_DESTINATION_BY_ID[ground];
+  const spot = 'reach' in t ? t.reach : 'talk' in t ? cast[t.talk] : 'act' in t ? gates : 'build' in t || 'place' in t ? t.site : bench;
+  return spot ? { x: origin.x + spot.x, z: origin.z + spot.z } : null;
 }
 
 /** G-14b · the step of the ground's challenge that has the player raise the jail Cedric is marched into */

@@ -27,7 +27,7 @@ import { arenaState } from './arena';
 import { FRESH_MOSAIC } from './mosaic/mosaic';
 import { dungeonState } from './dungeon';
 import {
-  HIDEOUT_SIGHT, MAX_STRENGTH, burntOut, falconFinds, freshHideouts, grownHideouts, hideoutPressure, knownBand, pressureShare,
+  HIDEOUT_SIGHT, MAX_STRENGTH, burntOut, falconFinds, freshHideouts, grownHideouts, hideoutPressure, isHidden, knownBand, pressureShare,
   raidersAdded, raidingBand, siegeSure, strengthWords, weakenedHideouts,
 } from './hideouts';
 import {
@@ -716,6 +716,11 @@ describe('a hideout found', () => {
     game().hideoutBeaten(KEEP);
     expect(game().hideouts[1]).toMatchObject({ strength: 0, scouted: true });
     expect(notes.at(-1)).toBe('The Broken Lances are beaten, for now.');
+  });
+
+  it('is hidden until then, as long as there is anybody there', () => {
+    expect([RIVER, KEEP, CAMP, null].map((place) => isHidden(at(1, 0), place))).toEqual([true, false, false, false]);
+    expect(isHidden(at(4, 4, { scouted: true }), RIVER)).toBe(false);
   });
 
   it('by a tamed falcon, one day in five or so, and by no wild one', () => {

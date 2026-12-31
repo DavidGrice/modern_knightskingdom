@@ -5,10 +5,13 @@ import { useState, type CSSProperties } from 'react';
 import { MARKS, type MarkName } from '@/lib/marks';
 import { percent } from '@/lib/math';
 import Dressed from '@/skins/Dressed';
+import Dial from '../../hud/map/Dial';
+import type { RoundView } from '../../hud/map/round';
 import Icon from '../icons/Icon';
 import {
   ask, Asking, Banner, Bar, Button, Card, Field, Hold, KeyCap, Line, Notice, Part, Person, Reticle, Seg, Setting, Sheet, Slider, Slot, Steps, Swatch, Switch, Tabs, Tile,
 } from '.';
+import { VALLEY, VALLEY_MARKS } from './valley';
 
 const KINDS = [undefined, 'main', 'quiet', 'danger'] as const;
 const TABS = [
@@ -25,6 +28,7 @@ const GOODS = [['wood', 236], ['stone', 128], ['iron', 14], ['herb', 7], ['gold'
 const WEAPONS = [['sword', 'Sword'], ['halberd', 'Halberd'], ['spear', 'Spear'], ['crossbow', 'Crossbow', 24], ['longbow', 'Longbow', 8]] as const;
 const ROW = { display: 'flex', flexWrap: 'wrap', gap: '.875rem' } as const;
 const STACK = { display: 'grid', justifyItems: 'start', gap: '1.125rem' } as const;
+const THERE: RoundView = { land: VALLEY, reach: 80, x: 0, z: 26, youX: 0, youZ: 26, turn: -.3, looks: 0, marks: VALLEY_MARKS, hour: { bearing: 130, night: false } };
 
 /** What one sees over the world while one plays, over something like a world. */
 function Playing() {
@@ -32,7 +36,7 @@ function Playing() {
   return (
     <div
       style={{
-        position: 'relative', gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'auto 1fr 20.625rem', gap: '1.75rem', padding: '2.5rem 1.75rem', overflow: 'hidden',
+        position: 'relative', gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'auto 1fr 20.625rem', gap: '1.25rem', padding: '2.5rem 1.25rem', overflow: 'hidden',
         background: 'linear-gradient(#6fa9d4, #d3e6ea 48%, #7ba052 48%, #44692b)',
       }}
     >
@@ -76,6 +80,10 @@ function Playing() {
         <Notice mark="wood">You have gathered 3 wood</Notice>
         <Notice gold mark="star">Woodcutting has reached level 5</Notice>
         <Notice>The gate stands open, and the road to the river lies before you.</Notice>
+        <div className="ui-where" style={{ justifySelf: 'end', marginTop: '1.25rem' }}>
+          <p className="ui-plate ui-place"><b>{"The King’s\nApproach"}</b><span>Day 12, 10:20</span></p>
+          <Dial label="Map" view={() => THERE} />
+        </div>
       </div>
       <div className="ui-hurt" style={{ '--hurt': .35 } as CSSProperties} />
     </div>

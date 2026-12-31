@@ -1,11 +1,11 @@
 # What one sees while playing
 
-General rules: [interface.md](interface.md).
+General rules: [interface.md](interface.md). The map has a page of its own: [map.md](map.md).
 
 - `components/hud/HUD.tsx` says **which** parts are there, `hud.css` **where** each stands (its comments explain the layers and the grid), the style how it looks. How it folds on small windows: `hud/folds.ts`.
 - The kit's parts for it are in `ui/kit/readings.tsx`.
 - The layers from below: what a finger looks round with 9, the readings 10, the list of the build view 12, what is said in the world 14, a window over the world 15 ([interface.md](interface.md)), the notices 16, the pause 18.
-- Read the game with `useReading(read, every)` or `useRafPoll(every, look)`: one shared loop. A picture in the HUD, such as the portrait, is drawn only when it changes. (The minimap, the compass and the wheel of orders are older and do it their own way: no models to copy.)
+- Read the game with `useReading(read, every)` or `useRafPoll(every, look)`: one shared loop. A picture in the HUD, such as the portrait or the map, is drawn only when it changes. (The wheel of orders is older and does it its own way: no model to copy.)
 - The rules behind it are free of React: `src/game/inPlay.ts` (`awake`, `afoot`, `inPlay`), `offers.ts` (claims, trials and a feast at home, held for 0.6 s), `hotkeys.ts` (`act(action)`, `canDo(action)`), `combat/readied.ts`; `hud/eventWords.ts` (what is cried out) and `hud/taskWords.ts` (what there is to do).
 - **A prompt** is `{words, key, held, aside}`: the verb first, sentence case, "the" before the thing ("Chop the tree"). Names keep their capitals, and possessive names stand without "the" ("Richard's Cannon"). `aside` means it stands there all the while (dismount, leave) and so goes over the belt.
 - What a finger is to press has to lie above `.touch-controls`. `fireEvent.click` does not notice when it doesn't, so `HUD.test.ts` compares the layers.

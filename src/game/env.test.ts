@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { daylight, skyLight, worldEnv, type Light, type RGB } from './env';
+import { clockLabel, dateLabel, daylight, hourInTheSky, skyLight, worldEnv, type Light, type RGB } from './env';
 
 const clear = { time: 0.5, rain: 0, flash: 0 };
 beforeEach(() => { Object.assign(worldEnv, clear); });
@@ -50,6 +50,44 @@ describe('daylight', () => {
     expect(strength(rain.lamp)).toBeLessThan(strength(clear.lamp) / 2);
     expect(strength(rain.air)).toBeGreaterThan(strength(clear.air) / 2);
     expect(strength(struck.air)).toBeGreaterThan(strength(clear.lamp) + strength(clear.air) / 2);
+  });
+});
+
+describe('the hour as it is told', () => {
+  it('is that of a clock, a minute at a time or as many as one asks for', () => {
+    expect([0, 0.25, 0.5, 0.999, 14.35 / 24].map((time) => clockLabel(time))).toEqual(['00:00', '06:00', '12:00', '23:58', '14:21']);
+    expect([0, 0.25, 0.999, 14.35 / 24].map((time) => clockLabel(time, 10))).toEqual(['00:00', '06:00', '23:50', '14:20']);
+    // a time that is a whole ten minutes is told as that, though it may be a hair short of it as a number
+    for (let tens = 0; tens < 144; tens++) expect(clockLabel((tens * 10) / 1440, 10)).toBe(`${String(Math.floor(tens / 6)).padStart(2, '0')}:${tens % 6}0`);
+  });
+
+  it('comes with the day, of which the first is day 1', () => {
+    expect([dateLabel(0, 0.5), dateLabel(11, 0.6)]).toEqual(['Day 1, 12:00', 'Day 12, 14:20']);
+  });
+
+  it('is where the sun stands, from north as a clock goes, and by night the moon', () => {
+    const told = (time: number) => { Object.assign(worldEnv, clear, { time }); return hourInTheSky(); };
+    expect(told(0.25)).toEqual({ bearing: expect.closeTo(90, 6), night: false });
+    expect(told(0.5)).toEqual({ bearing: expect.closeTo(180, 6), night: false });
+    expect(told(0.749)!.bearing).toBeCloseTo(270, 0);
+    expect([told(0.76), told(0)].map((hour) => hour!.night)).toEqual([true, true]);
+    expect(told(0)!.bearing).toBeCloseTo(180, 6); // (it goes the same way)
+  });
+
+  it('goes on from the east to the west by day and by night, and never counts back', () => {
+    for (const rises of [0.25, 0.75]) {
+      const way = Array.from({ length: 49 }, (_, i) => { Object.assign(worldEnv, clear, { time: (rises + 0.001 + i * 0.01) % 1 }); return hourInTheSky()!.bearing; });
+      expect(way).toEqual([...way].sort((a, b) => a - b));
+      expect([Math.round(way[0]), way.at(-1)! < 270, way.at(-1)! > 250]).toEqual([90, true, true]);
+    }
+  });
+
+  it('is told by nothing under the ground', () => {
+    worldEnv.under = 1;
+    expect(hourInTheSky()).toBeNull();
+    worldEnv.under = 0.3; // (on the way down one still sees the sky)
+    expect(hourInTheSky()).not.toBeNull();
+    worldEnv.under = 0;
   });
 });
 

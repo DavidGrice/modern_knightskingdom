@@ -1,6 +1,7 @@
 // An hour on the road: somebody is always about, something happens every now and then, and nobody comes out of thin air.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { combatState, damagePlayer, useEnemyStore } from '@/game/combat';
+import { jousting } from '@/testing/joust';
 import { fellThemAll, goTo, onTheWay, roadGoesOn, talk } from '@/testing/road';
 import { game } from '@/testing/session';
 import { mulberry32 } from '@/lib/rng';
@@ -9,6 +10,7 @@ import { playerState } from '../playerState';
 import { raidHaul, resetRaidHaul } from '../plunder';
 import { useGameStore } from '../store/gameStore';
 import { runSessionResetHooks } from '../store/sessionHooks';
+import { useLists } from '../tilt/now';
 import { DECK } from './deck';
 import { begin, inTheOpen, stepRoads } from './director';
 import { useRoad } from './folk';
@@ -28,7 +30,7 @@ beforeEach(() => {
   vi.spyOn(Math, 'random').mockImplementation(rnd);
   at = onTheWay({ gold: 100, bread: 3 });
 });
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => { vi.restoreAllMocks(); useLists.setState({ joust: null, isDressed: false }); });
 
 /** a meeting begins here and now, and the player goes up to whoever speaks first, until they speak, or strike */
 function upTo(id: string): Folk {
@@ -59,6 +61,19 @@ function walks(seconds: number, each: () => void = () => {}): void {
 }
 
 describe('on the road', () => {
+  it('nothing happens while the player jousts, and something does after that', () => {
+    jousting();
+    walks(900, () => { expect(game().panel).toBe('none'); });
+    expect(met()).toBe(0);
+    // ...nor where the lists are dressed for a feast day
+    useLists.setState({ joust: null, isDressed: true });
+    walks(600);
+    expect(met()).toBe(0);
+    useLists.setState({ isDressed: false });
+    walks(600);
+    expect(met()).toBeGreaterThan(0);
+  });
+
   it('there is somebody about before long, who is going somewhere and says good day', () => {
     roadGoesOn(60);
     expect(road().folk.length).toBeGreaterThan(0);

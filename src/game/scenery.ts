@@ -6,7 +6,7 @@ import { memoEach, memoLast } from '@/lib/memo';
 import { castleStandsOpen } from './castleGates';
 import { CASTLE_AT, CASTLES, RIVAL_WALLS, RIVAL_WALLS_AT, RIVER_BRIDGE, RIVER_BRIDGE_AT, type CastleWorld, type Footing } from './data/castles';
 import { SMOKED } from './data/campBuilds';
-import { CEDRICS_BARS, CEDRICS_CAMP, COURT, DOME, flagOn, guildHall, JOHNS_STORES, pennantOn, SIEGE_CAMP, type SetDown } from './data/dressing';
+import { CEDRICS_BARS, CEDRICS_CAMP, COURT, DOME, FESTIVE, flagOn, guildHall, JOHNS_STORES, LISTS_ON_A_FEAST_DAY, pennantOn, SIEGE_CAMP, sizeOf, type SetDown } from './data/dressing';
 import { BANNER_AT, CEDRICS_BANNER, doesBannerFly } from './data/finds';
 import { GUILDS } from './data/guilds';
 import { CAMP_ARMOURY, CAMP_PARTS, HIDEOUT_AT, hideoutSpot, type HideoutSite, type CampPart } from './data/hideouts';
@@ -18,6 +18,8 @@ import { feastSet } from './feast/now';
 import { DRESSING } from './gardens/plan';
 import { campParts, type PartState } from './hideoutCamp';
 import { siegeAt, type Siege } from './siegeCamp';
+import { isListsClear, LISTS, LISTS_WORLD } from './tilt/grounds';
+import { areListsDressed } from './tilt/now';
 import { useGameStore } from './store/gameStore';
 import { strongholdRot } from './strongholds';
 import type { ClaimedPlot } from './types';
@@ -29,10 +31,22 @@ export interface Setting {
   y?: number;
   yaw?: number;
   of: readonly SetDown[];
+  /** whose camp it is lies hidden until it is found (hideouts.ts, isHidden) */
+  hides?: true;
 }
 
 const about = ({ x, z }: { x: number; z: number }, of: readonly SetDown[]): Setting => ({ x, z, of });
 const footed = ({ x, z, turn }: Footing, of: readonly SetDown[]): Setting => ({ x, z, yaw: turn, of });
+/** The rail that keeps two jousters apart, with a red pennant at its north end, where the player sets out, and a blue one at the
+ *  other. Where the player has built on their course there is none of it (tilt/grounds.ts). On a feast day there is a good deal more
+ *  (tilt/feastDay.ts). */
+const RAILS = 5, LENGTH = sizeOf('rail')[0], RAILS_END = (RAILS * LENGTH) / 2 + 0.3, { red: RED, blue: BLUE } = FESTIVE;
+const tiltRail = (isClear: boolean, isDressed: boolean): Setting[] => (
+  isClear ? [about(LISTS, [
+    ...Array.from({ length: RAILS }, (_, i) => ({ what: 'rail' as const, x: 0, z: (i - (RAILS - 1) / 2) * LENGTH, yaw: Math.PI / 2 })),
+    ...pennantOn(0, -RAILS_END, 0, RED), ...pennantOn(0, RAILS_END, 0, BLUE), ...(isDressed ? LISTS_ON_A_FEAST_DAY : []),
+  ])] : []
+);
 const pennant = (colour: string): SetDown[] => pennantOn(0, 0, 0, colour);
 
 /** what is there whatever happens */
@@ -40,8 +54,8 @@ const ALWAYS: readonly (Setting & { world: string })[] = [
   { world: 'template-01', ...about(NPC_KING, COURT) },
   { world: 'template-01', ...about(NPC_BY_ID.john, JOHNS_STORES) },
   // at either end of the tilt: the red one where the riders come from, the blue one on Richard's side
-  { world: 'template-02', ...about(placeAt('template-02', 'redPennant'), pennant('#b03a2e')) },
-  { world: 'template-02', ...about(placeAt('template-02', 'bluePennant'), pennant('#2e5fb0')) },
+  { world: 'template-02', ...about(placeAt('template-02', 'redPennant'), pennant(RED)) },
+  { world: 'template-02', ...about(placeAt('template-02', 'bluePennant'), pennant(BLUE)) },
   { world: RIVER_BRIDGE_AT.world, ...footed(RIVER_BRIDGE_AT, RIVER_BRIDGE) },
   { world: RIVAL_WALLS_AT.world, ...footed(RIVAL_WALLS_AT, RIVAL_WALLS) },
   { world: STORM_WORLD, ...about(BATTLE_DOME, DOME) },
@@ -74,7 +88,7 @@ function partNow({ at: [x, z], of }: CampPart, state: PartState): SetDown[] {
 function bandsCamp(site: HideoutSite | undefined, ...parts: PartState[]): Setting[] {
   if (!site || !parts[0]) return [];
   const of = [...CAMP_PARTS.flatMap((part, i) => partNow(part, parts[i])), ...(parts.every((part) => part === 'charred') ? [] : CAMP_ARMOURY)];
-  return [{ ...hideoutSpot(site), y: site.groundY, yaw: strongholdRot(site), of }];
+  return [{ ...hideoutSpot(site), y: site.groundY, yaw: strongholdRot(site), of, hides: true }];
 }
 
 /** The camp of a siege: its banner, where it is struck, and to one side of that its marker with the rest. The way out from
@@ -91,7 +105,7 @@ const claimed = (plot: ClaimedPlot | undefined): Setting[] => (plot ? [about({ x
 /** what asks how much there is of a world's scenery now */
 const inWorld = memoEach((world: string) => {
   const always = ALWAYS.filter((setting) => setting.world === world), hideout = HIDEOUT_AT[world];
-  const castle = memoLast(castleOf(world)), flag = memoLast(claimed), camp = memoLast(cedrics), colours = memoLast(banner), bands = memoLast(bandsCamp), siege = memoLast(besiegers);
+  const castle = memoLast(castleOf(world)), flag = memoLast(claimed), camp = memoLast(cedrics), colours = memoLast(banner), bands = memoLast(bandsCamp), siege = memoLast(besiegers), rail = memoLast(tiltRail);
   const all = memoLast((...settings: (readonly Setting[])[]): readonly Setting[] => settings.flat());
   return () => {
     const st = useGameStore.getState();
@@ -103,6 +117,7 @@ const inWorld = memoEach((world: string) => {
       camp(world === CEDRIC_WORLD && st.completedQuests.includes(CEDRIC_REVEAL_QUEST), st.defeatedCedric),
       bands(hideout, ...(hideout ? campParts(hideout, st) : [])),
       siege(siegeAt(world)),
+      rail(world === LISTS_WORLD && isListsClear(st.buildings), world === LISTS_WORLD && areListsDressed()),
     );
   };
 });

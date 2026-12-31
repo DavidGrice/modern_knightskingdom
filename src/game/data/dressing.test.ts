@@ -9,7 +9,7 @@ import { modelName } from '@/lib/modelName';
 import { standUpright } from '@/lib/obj/standUpright';
 import { BUILDABLE_BY_ID } from './buildables';
 import {
-  CEDRICS_BARS, CEDRICS_CAMP, CEDRICS_TOWER, COURT, DOME, JOHNS_STORES, LAID, MADE, MODELS, SIEGE_CAMP, STALL_GOODS, guildHall, sizeOf,
+  CEDRICS_BARS, CEDRICS_CAMP, CEDRICS_TOWER, COURT, DOME, JOHNS_STORES, LAID, LISTS_ON_A_FEAST_DAY, MADE, MODELS, SIEGE_CAMP, STALL_GOODS, guildHall, sizeOf,
   type ModelThing, type SetDown,
 } from './dressing';
 import { CAMP_ARMOURY, CAMP_FIRE, CAMP_PARTS } from './hideouts';
@@ -70,6 +70,7 @@ const PLACES: Record<string, { list: readonly SetDown[]; under?: number }> = {
   // (a post counts here as wide as its head from the ground up, and would stand in the panels beside it; scenery.test.ts has them
   // end at their pillars)
   "Storm's ring": { list: DOME.filter(({ what }) => what !== 'ringWall') },
+  'the lists on a feast day': { list: LISTS_ON_A_FEAST_DAY },
   "a siege's camp": { list: SIEGE_CAMP },
   'a market stall': { list: STALL_GOODS, under: COUNTER },
   "a hideout's armoury": { list: CAMP_ARMOURY },

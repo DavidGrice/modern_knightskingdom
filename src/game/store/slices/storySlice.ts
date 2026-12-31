@@ -1,5 +1,5 @@
-// CLN-07 · the store's story slice: allegiance and reputation, the guilds, Cedric's and Leo's arcs, Richard's joust,
-// lore, and the dragons' and Cedric's sieges — and (G-06) what raiders got away with.
+// CLN-07 · the store's story slice: allegiance and reputation, the guilds, Cedric's and Leo's arcs, lore,
+// and the dragons' and Cedric's sieges — and (G-06) what raiders got away with.
 import type { Alliance, ItemId } from '../../types';
 import { NPC_BY_ID, sideQuestBlocker, sideQuestsOf } from '../../data/npcs';
 import { GUILD_BY_ID, guildEligible, guildRankIndex, SWITCH_TITHE } from '../../data/guilds';
@@ -7,7 +7,6 @@ import { ITEMS } from '../../data/items';
 import { rankFromTotalLevel, totalSkillLevel } from '../../data/ranks';
 import { audio } from '@/lib/audio';
 import { aName } from '@/lib/words';
-import { playerState } from '../../playerState';
 import { ALLEGIANCE_MAX, ALLEGIANCE_MIN, allegianceTier } from '../../data/allegiance';
 import { CAMPAIGN, CAMPAIGN_BEATS } from '../../data/campaign';
 import { SET_PLANS } from '@/lib/setBuild';
@@ -15,11 +14,6 @@ import { BUILDABLES } from '../../data/buildables';
 import { CHALLENGE_DESTINATIONS } from '../../data/worlds';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
-import { gameClock } from '../../clock';
-
-// CLN-04 · a 3 s throttle, by the game's clock, on Richard's joust (joustRichard) — nothing to reset on a session start.
-// (The id counters and the undo stack this sat among are in storeCounters.ts.)
-let lastJoustAt = 0;
 
 /** G-16a · the share of the plunder ledger a burnt-out band pays back */
 const PLUNDER_SHARE = 0.5;
@@ -37,8 +31,6 @@ export interface StorySlice {
    *  convention acceptSideQuest documents), then delegates to buyOffer for
    *  the actual gold math (Silver Tongue discount included for free). */
   buyGuildOffer: (guildId: string, item: ItemId, qty: number, price: number) => void;
-
-  joustRichard: () => void;
 
   markDragonSeen: () => void;
   recordDragonSiege: (routed: boolean) => void;
@@ -93,7 +85,7 @@ export interface StorySlice {
 }
 
 export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
-  const { bumpSideQuest, announceRankChange } = sharedActions(set, get);
+  const { announceRankChange } = sharedActions(set, get);
 
   return {
     shiftAllegiance: (delta, reason) => {
@@ -110,44 +102,6 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       const nowTier = allegianceTier(after);
       if (wasTier.title !== nowTier.title) {
         st.notify(`You are now known as ${nowTier.title}.`, true, 'people');
-      }
-    },
-
-    joustRichard: () => {
-      const st = get();
-      const now = gameClock.now();
-      if (now - lastJoustAt < 3000) return; // a beat to recover the lance between passes
-      lastJoustAt = now;
-      const richard = NPC_BY_ID['richard'];
-      const d = Math.hypot(richard.x - playerState.x, richard.z - playerState.z);
-      // a real lance has a sweet-spot reach (~2.2m) — too close or too far
-      // scuffs the hit, same "timing" skill as a real pass down the list
-      const precision = Math.max(0, 1 - Math.abs(d - 2.2) / 1.4) * (0.75 + Math.random() * 0.25);
-      audio.play('thud', 0.8);
-      if (precision < 0.25) {
-        st.notify(`Your lance misses. You are too ${d < 2.2 ? 'close' : 'far away'}.`);
-        st.addXp('combat', 8);
-        return;
-      }
-      st.pokeNpc('richard', 'anim_g_fallbackward');
-      if (precision < 0.55) {
-        st.notify('A weak hit!', true, 'spear');
-        st.addItems({ gold: 5 }, 'grant');
-        st.addXp('combat', 25);
-        st.addReputation('richard', 4);
-      } else if (precision < 0.85) {
-        st.notify('A solid hit! Richard salutes you.', true, 'spear');
-        st.addItems({ gold: 15 }, 'grant');
-        st.addXp('combat', 55);
-        st.addReputation('richard', 8);
-        bumpSideQuest('joust', 'any', 1); // his lists errand counts solid+ passes
-      } else {
-        audio.play('horn', 0.7);
-        st.notify('A perfect hit! Richard yields to you.', true, 'spear');
-        st.addItems({ gold: 30 }, 'grant');
-        st.addXp('combat', 90);
-        st.addReputation('richard', 14);
-        bumpSideQuest('joust', 'any', 1);
       }
     },
 

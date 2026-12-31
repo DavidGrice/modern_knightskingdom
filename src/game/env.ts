@@ -56,11 +56,14 @@ export function nightFactor(time: number, winterBias = 0): number {
   return Math.min(1, Math.max(0, 0.5 - elev * 2.2 + winterBias));
 }
 
-export function clockLabel(time: number): string {
-  const h = Math.floor(time * 24);
-  const m = Math.floor((time * 24 - h) * 60);
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+/** The hour as a clock says it, which goes on by so many minutes at a time. */
+export function clockLabel(time: number, step = 1): string {
+  const minutes = Math.floor((time * 24 * 60) / step + 1e-6) * step; // (a whole one may come out a hair short)
+  return [minutes / 60, minutes % 60].map((n) => String(Math.floor(n)).padStart(2, '0')).join(':');
 }
+/** The day and the hour as they are told while one plays: ten minutes at a time, for a day is over within a few minutes, and a clock
+ *  that says each of them would race. */
+export const dateLabel = (dayCount: number, time: number): string => `Day ${dayCount + 1}, ${clockLabel(time, 10)}`;
 
 /** red, green and blue, for the strength of light */
 export type RGB = [red: number, green: number, blue: number];
@@ -116,6 +119,14 @@ export function daylight(): Light {
     from: [Math.cos(turn) * (up < 0 ? -1 : 1), Math.abs(up) * Math.sin(NOON), Math.abs(up) * Math.cos(NOON)],
     air: air.map((v) => v * (1 - rain * 0.2) + flash * 3.5) as RGB,
   };
+}
+
+/** Where the light in the sky stands, for a compass: so many degrees from north, as a clock goes (90 as it rises, 270 as it sets);
+ *  and whether it is the moon. Null where one does not see it, under the ground. */
+export function hourInTheSky(): { bearing: number; night: boolean } | null {
+  if (worldEnv.under >= 0.5) return null;
+  const { from: [x, , z] } = daylight();
+  return { bearing: ((Math.atan2(x, -z) * 180) / Math.PI + 360) % 360, night: worldEnv.time < 0.25 || worldEnv.time >= 0.75 };
 }
 
 /** No daylight comes where there is a roof: there it is the same at any hour, and what more there is comes of fires. */

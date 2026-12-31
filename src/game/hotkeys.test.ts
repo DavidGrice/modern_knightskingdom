@@ -83,8 +83,8 @@ describe('whose a key is', () => {
 });
 
 describe('the keys\' table', () => {
-  it('has a row for every action the options list, but for what is held to move, to look and to act, the roll and the map: these are listened for elsewhere', () => {
-    const elsewhere = [...KEYBIND_GROUPS.find((g) => g.label === 'Movement')!.actions.map((a) => a.id), 'interact', 'dodge', 'minimap'];
+  it('has a row for every action the options list, but for what is held to move, to look and to act, and the roll: these are listened for elsewhere', () => {
+    const elsewhere = [...KEYBIND_GROUPS.find((g) => g.label === 'Movement')!.actions.map((a) => a.id), 'interact', 'dodge'];
     const listed = KEYBIND_GROUPS.flatMap((g) => g.actions.map((a) => a.id));
     expect(Object.keys(HOTKEYS).sort()).toEqual(listed.filter((a) => !elsewhere.includes(a)).sort());
     expect(Object.keys(HOTKEYS)).toEqual(expect.arrayContaining([...WEAPON_SLOTS, 'swapWeapon', 'accept', 'inventory', 'help']));
@@ -100,7 +100,7 @@ describe('the keys\' table', () => {
     expect(acts).toEqual({
       inventory: 'play panel build', craft: 'play panel build', quests: 'play panel build', skills: 'play panel build',
       emotes: 'play panel', roster: 'play panel', lore: 'play panel', bestiary: 'play panel', camera: 'play panel',
-      build: 'play build', scan: 'play', tactics: 'play', photoMode: 'play', help: 'play', swapWeapon: 'play',
+      build: 'play build', minimap: 'play', scan: 'play', tactics: 'play', photoMode: 'play', help: 'play', swapWeapon: 'play',
       sword: 'play', halberd: 'play', spear: 'play', crossbow: 'play', longbow: 'play', accept: 'play', mark: 'play',
     });
   });
@@ -115,6 +115,24 @@ describe('the keys\' table', () => {
     expect([canDo('build'), game().buildMode]).toEqual([true, true]);
     act('dance');
     expect(canDo('dance')).toBe(false);
+  });
+
+  it('the map shows more of the land at one press of its key and less at the next, but not behind a window', () => {
+    const reach = () => useAppStore.getState().settings.mapReach;
+    expect(reach()).toBe('near');
+    tap('KeyM');
+    expect(reach()).toBe('far');
+    useGameStore.setState({ panel: 'crafting' });
+    tap('KeyM');
+    expect(reach()).toBe('far');
+    useGameStore.setState({ panel: 'none' });
+    tap('KeyM');
+    expect(reach()).toBe('near');
+  });
+
+  it('and not where one is shown all of a place, however far the map is set to show', () => {
+    const at = (st: Partial<GameState>) => HOTKEYS.minimap.when({ ...game(), ...st });
+    expect([at({ interior: 'h1' }), at({ destination: 'arena' }), at({ destination: 'dungeon' }), at({ destination: 'template-02' })]).toEqual([false, false, true, true]);
   });
 
   it('the build view opens at home and on land the player holds, never in a room', () => {

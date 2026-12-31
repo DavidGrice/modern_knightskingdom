@@ -113,7 +113,7 @@ describe('at home', () => {
     expect(FOLK.map((v) => apart(drawn(v), FIRE) < 2.4)).toEqual(FOLK.map(() => true));
     for (const v of FOLK) agentManager.get(v.id)!.bb.needs.energy = 1; // (nobody sits up for not being tired)
     worldEnv.time = 22.1 / 24;
-    await seconds(60);
+    await seconds(120); // (one in fifteen evenings somebody is still on the way after sixty)
     const own = FOLK.map((v) => game().buildings.find((b) => b.owner === v.id)!);
     expect(new Set(own).size).toBe(FOLK.length);
     expect(FOLK.map((v, i) => apart(drawn(v), own[i]) < 1)).toEqual(FOLK.map(() => true));

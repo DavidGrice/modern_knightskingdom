@@ -9,6 +9,7 @@ import { runClip, walkClip } from '@/game/combat/fightClips';
 import { MADE } from '@/game/data/dressing';
 import { stepRoads } from '@/game/encounters/director';
 import { stepFeast } from '@/game/feast/feast';
+import { stepFeastDay } from '@/game/tilt/feastDay';
 import { inTalk, isAbove, useRoad } from '@/game/encounters/folk';
 import type { Folk, Thing } from '@/game/encounters/types';
 import { figureTurn } from '@/game/facing';
@@ -96,7 +97,7 @@ function Somebody({ of: f }: { of: Folk }) {
     <>
       <group ref={group}>
         <RiggedFigure config={f.look} stance={held ? STANCES[held] : null} onReady={setRig} {...play} />
-        {rig && holds && <Armed rig={rig} arms={holds} crest="lion" />}
+        {rig && holds && <Armed rig={rig} arms={holds} crest={f.crest ?? 'lion'} />}
         {rig && cup && <Supper rig={rig} />}
       </group>
       {rig && held === 'bound' && <Bonds of={f} rig={rig} />}
@@ -126,7 +127,7 @@ function Something({ of: t }: { of: Thing }) {
 
 export default function Roads() {
   const folk = useRoad((s) => s.folk), things = useRoad((s) => s.things);
-  useWorldFrame((_, dt) => { stepRoads(dt); stepFeast(dt); stepPrisoners(); });
+  useWorldFrame((_, dt) => { stepRoads(dt); stepFeast(dt); stepFeastDay(dt); stepPrisoners(); });
   return (
     <>
       {folk.map((f) => <Suspense key={f.id} fallback={null}><Somebody of={f} /></Suspense>)}

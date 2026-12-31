@@ -45,9 +45,8 @@ export const falconPos = { x: 0, y: 24, z: 8 };
 export const FALCON_CALL_RANGE = 9;
 
 /** How far a tamed companion's periodic resource ping can reach. Generous —
- *  it is a bird's-eye view, and away from home it is the only source of that
- *  view at all: Minimap.tsx draws resource nodes for the homestead only, not
- *  for any destination (see its own `dest ? … : …` branch). */
+ *  it is a bird's-eye view, and it says what lies there without a look at the
+ *  map (game/atlas/marks.ts). */
 export const FALCON_SPOT_RANGE = 50;
 
 /** What the falcon "found" reads as in a notification. Kept here rather than

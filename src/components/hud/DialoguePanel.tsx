@@ -21,6 +21,7 @@ import type { ItemId } from '@/game/types';
 import { playerState } from '@/game/playerState';
 import { sampleTemplateGroundY } from '@/game/ground';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
+import { tiltOffer } from '@/game/tilt/lists';
 import { pick } from '@/lib/rng';
 import { campaignClaims } from '@/game/campaign';
 import { useControlNames } from '../ui/useControlNames';
@@ -157,6 +158,9 @@ export default function DialoguePanel() {
   ) ? sideQuest : null;
   const mySideDef = mySideQuest ? activeDef : null;
 
+  // (whether there is a joust to be had, and what it says: tilt/lists.ts)
+  const joust = tiltOffer(useGameStore.getState(), npc.id);
+
   const challengeStorm = () => {
     if (useEnemyStore.getState().enemies.some((e) => e.kind === 'storm')) {
       setPanel('none');
@@ -248,6 +252,13 @@ export default function DialoguePanel() {
               <button className="menu-btn small follow" onClick={challengeStorm}>
                 Challenge to a Duel
               </button>
+            </div>
+          )}
+          {joust && (
+            <div className="quest-item">
+              <div className="q-name">⚔ {joust.title}</div>
+              <div className="q-desc">{joust.words}</div>
+              {joust.accept && <button className="menu-btn small follow" onClick={joust.accept}>{joust.button}</button>}
             </div>
           )}
 

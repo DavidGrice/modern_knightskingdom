@@ -45,8 +45,12 @@ const LEFT = {
   /** under the stock of a crossbow at the eye */
   under: way(pose([0.1, -0.64, 1.15], [60, 10, 50], [60, 10, 0])),
   shield: way(pose([0.56, -0.48, 0.95], [35, 5, 0], [35, 15, 0])),
+  /** down beside the saddle, with a lance in the other hand: whoever comes at one does so on this side */
+  aside: way(pose([0.64, -0.74, 0.95], [35, 5, 0], [35, 15, 0])),
   /** up against a blow */
   blocks: way(pose([0.4, -0.26, 0.95], [18, 0, 0], [25, 10, 0])),
+  /** ...and up against one that is to land under it, where it leaves the view of him free */
+  guards: way(pose([0.52, -0.55, 0.95], [25, 5, 0], [30, 12, 0])),
   /** (a bow is jolted as the arrow leaves it) */
   bow: way(pose([0.24, -0.44, 1.1], [90, 0, 24], [55, 25, 0]), pose([0.22, -0.42, 1.16], [90, 0, 18], [55, 28, 0]), 0.35),
   /** up to shoot */
@@ -158,7 +162,7 @@ export class HandsInView {
     const swing = Math.sin(this.steps) * this.pace, sink = Math.abs(swing) * SINK;
 
     const bow = has === 'longbow', carries = bow ? 'bow' : shield ? 'shield' : 'nothing';
-    const left = LEFT[bow ? (aims || drawn > 0 ? 'draws' : 'bow') : shield ? (blocks ? 'blocks' : 'shield')
+    const left = LEFT[bow ? (aims || drawn > 0 ? 'draws' : 'bow') : shield ? (has === 'lance' ? (blocks ? 'guards' : 'aside') : blocks ? 'blocks' : 'shield')
       : has === 'crossbow' && aims ? 'under' : 'empty'];
     this.left.go(left.held, carries === this.carries ? settled : 1);
     if (carries !== this.carries) this.left.drop();

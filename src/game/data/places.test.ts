@@ -11,9 +11,10 @@ import { broughtIn } from '../claims';
 import { inFrontOf } from '../facing';
 import { indexGround } from '../groundIndex';
 import { visitedBake } from '../templateBake';
+import { LISTS, LISTS_WORLD } from '../tilt/grounds';
 import { valleyFrom } from '../valley';
 import { CLAIM_RADIUS } from './buildables';
-import { CEDRICS_TOWER, MODELS } from './dressing';
+import { CEDRICS_TOWER, LISTS_ON_A_FEAST_DAY, MODELS } from './dressing';
 import { HIDEOUT_AT, HIDEOUTS, SITE_HALF, hideoutSpot } from './hideouts';
 import { NPC_BY_ID, NPCS } from './npcs';
 import { WORLD_PLACES, type PlacedWorld } from './places';
@@ -61,6 +62,12 @@ function areasOf(world: PlacedWorld): Record<string, Area> {
     ...(world === CEDRIC_WORLD ? [["Cedric's siege tower", area(
       { x: CEDRIC_CAMP.x + CEDRICS_TOWER.x, z: CEDRIC_CAMP.z + CEDRICS_TOWER.z }, Math.ceil(Math.max(MODELS.siegeTower.size[0], MODELS.siegeTower.size[2])) / 2,
     )] as const] : []),
+    // (the way of the two horses there: 36 m long, and six wide with the riders' arms)
+    ...(world === LISTS_WORLD ? [-15, -9, -3, 3, 9, 15].map((along) => [`the lists, ${along} m along`, area({ x: LISTS.x, z: LISTS.z + along }, 3)] as const) : []),
+    // (and all that is set out about them on a feast day: most of it west of the rail, and a row of pennants and torches on the
+    // other side)
+    ...(world === LISTS_WORLD ? [-13, 0.5, 14].map((along) => [`west of the lists, ${along} m along`, area({ x: LISTS.x - 6.75, z: LISTS.z + along }, 6.75)] as const) : []),
+    ...(world === LISTS_WORLD ? LISTS_ON_A_FEAST_DAY.filter(({ x, what }) => x > 3 && (what === 'torch' || what === 'flagpole')).map(({ x, z }) => [`east of the lists, ${z} m along`, area({ x: LISTS.x + x, z: LISTS.z + z }, 1)] as const) : []),
   ]);
 }
 

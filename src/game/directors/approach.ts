@@ -3,7 +3,7 @@
 // off the road. Now each raid has sides — the road's, and one flank or both — drawn from a seed (the day's, so that what
 // is to come can be known before it comes: G-19's informants), and each raider his own point on one of them, on a ring
 // round home: he walks to it, then closes in from there (enemyAi/step.ts). The sides are kept in the directors' state
-// (state.ts's raidPlan) for G-04's minimap arrow.
+// (state.ts's raidPlan) for the ring round the map, which tells them (G-04).
 import { mulberry32 } from '@/lib/rng';
 import { listed } from '@/lib/words';
 import { roadEntry } from '@/game/data/road';

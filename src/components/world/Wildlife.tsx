@@ -111,8 +111,7 @@ function Falcon() {
   // mirrored into a leaf module the way ridingState.active is.
   const tamed = useGameStore((s) => s.falconTamed);
   // Wave 29 · the WILD bird only — once tamed it's a real companion
-  // (game/falcon.ts's resource-node pings work specifically "away from
-  // home, where Minimap.tsx draws no resource nodes at all"), so a tamed
+  // (game/falcon.ts: it finds things to gather in every world), so a tamed
   // falcon keeps following the player everywhere, exactly like Tam the
   // squire or the player's own horse. Only the untamed, purely-ambient bird
   // gets confined to meadow destinations.
@@ -160,9 +159,8 @@ function Falcon() {
     }
     // Wave 13 · the one real benefit of taming: every 45-75s it calls out
     // over the nearest un-worked resource node within range that it hasn't
-    // just pointed at — genuinely useful away from home, where Minimap.tsx
-    // draws no resource nodes at all, and ambient flavor at the homestead,
-    // where it already does. A one-off imperative getState() read, not a
+    // just pointed at, so that one need not look for it on the map
+    // (game/atlas/marks.ts). A one-off imperative getState() read, not a
     // subscription — this runs every frame and st.nodes changes on every
     // respawn, which would otherwise re-render the whole component for
     // nothing (the same reason PlayerController's own frame loop reads the
