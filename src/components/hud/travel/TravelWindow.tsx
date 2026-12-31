@@ -7,6 +7,7 @@ import { ARENA_ENVS } from '@/game/arena';
 import { captainOnMap } from '@/game/captainWords';
 import { destinationOpen, lockReason } from '@/game/data/campaign';
 import { poisForDestination, type Poi } from '@/game/data/npcs';
+import { HELD_BY, HOLDS_MARK, LEANS } from '@/game/data/war';
 import { isOwnPlace, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { DUNGEON_UNLOCK_QUEST } from '@/game/dungeon';
 import { hideoutOf, quietFor, strengthWords } from '@/game/hideouts';
@@ -17,6 +18,7 @@ import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { boundFor, showTheWay } from '@/game/travel/bound';
 import { offerTo, setOut } from '@/game/travel/setOut';
 import { HOME, isAtHome } from '@/game/travel/ways';
+import { holderOf, whyHeld } from '@/game/war';
 import { capital, inSentence } from '@/lib/words';
 import GameWindow from '../GameWindow';
 import Readable from '../shared/Readable';
@@ -40,6 +42,8 @@ function stateOf(id: string, st: GameState): string {
   if (id === HOME) return 'yours';
   if (!isOpen(id, st)) return 'not open to you yet';
   if (st.settlements[id]) return 'yours';
+  const holder = id in LEANS ? holderOf(id, st) : 'nobody';
+  if (holder !== 'nobody') return `${HELD_BY[holder]}, and ${st.visitedWorlds.includes(id) ? 'you have been there' : 'you have not been there yet'}`;
   return isSealed(id) ? 'open to you' : st.visitedWorlds.includes(id) ? 'you have been there' : 'you have not been there yet';
 }
 /** outlaws who have been found there, and are not beaten */
@@ -48,7 +52,7 @@ function pinOf(id: string, st: GameState): Pin {
   const open = isOpen(id, st), here = isHere(id, st), outlaws = open && outlawsAt(id, st);
   return {
     id, name: nameOf(id), state: stateOf(id, st) + (outlaws ? ', outlaws hide there' : ''), mark: here ? 'here' : open ? SPOTS[id].mark : 'lock',
-    signs: open ? [...(st.settlements[id] ? ['crown' as const] : !here && st.visitedWorlds.includes(id) ? ['check' as const] : []), ...(outlaws ? ['axe' as const] : [])] : [],
+    signs: open ? [...(st.settlements[id] ? ['flag' as const] : id in LEANS && holderOf(id, st) !== 'nobody' ? [HOLDS_MARK[holderOf(id, st)]] : !here && st.visitedWorlds.includes(id) ? ['check' as const] : []), ...(outlaws ? ['axe' as const] : [])] : [],
   };
 }
 
@@ -80,6 +84,7 @@ function Place({ id, st }: { id: string; st: GameState }) {
       <Readable name={`About ${name}`} className="tr-about">
       <p>{capital(stateOf(id, st))}.</p>
       <p>{blurb}</p>
+      {id in LEANS && <p>{whyHeld(id, st)}</p>}
       {!open && <p>{isSealed(id) ? 'It is closed until you are a knight.' : lockReason(id)}</p>}
       {away && open && <p>You can only go there from your homestead.</p>}
       {band && hideout && (

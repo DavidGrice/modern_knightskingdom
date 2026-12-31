@@ -11,6 +11,7 @@ import { SETTLEMENT_RAID_YIELD_PENALTY_MS } from '../../settlementRaid';
 import { hideoutPressure } from '../../hideouts';
 import { freed, isFree } from '../../garrisons';
 import { worldEnv } from '../../env';
+import { worthIn } from '../../war';
 import { amountOf } from '../../data/items';
 import { missingText } from '../../repair';
 import { audio } from '@/lib/audio';
@@ -214,7 +215,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       const n = Math.min(amount, cap, held);
       if (n <= 0) return;
       const insuranceCost = insured
-        ? Math.ceil(caravanQuoteGold(item, n, haggleOf(st)) * CARAVAN_INSURANCE_RATE)
+        ? Math.ceil(caravanQuoteGold(item, n, haggleOf(st), worthIn(to, item, st)) * CARAVAN_INSURANCE_RATE)
         : 0;
       if (insured && (st.inventory.gold ?? 0) < insuranceCost) {
         st.notify(`You need ${insuranceCost} gold to insure this caravan.`);
@@ -259,7 +260,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
         amount = Math.max(1, Math.round(amount * CARAVAN_LOSS_SURVIVE_FRACTION));
         damaged = true;
       }
-      const payout = caravanQuoteGold(run.item, amount, haggleOf(st));
+      const payout = caravanQuoteGold(run.item, amount, haggleOf(st), worthIn(run.to, run.item, st));
       const caravans = { ...st.caravans };
       delete caravans[key];
       set({ caravans, dirty: true });
@@ -299,6 +300,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
         if (won) {
           set({ settlements: { ...st.settlements, [destId]: { ...freed(settlement, worldEnv.dayCount, now), lastRaidAt: now } }, dirty: true });
           st.recordEvent(settlement.lost ? 'settlementRetaken' : 'settlementWon', inSentence(destName));
+          st.swayPlace(destId, settlement.lost ? 'freed' : 'held');
           st.addXp('combat', settlement.lost ? 90 : 60);
           audio.play('treasure', 0.8);
           st.notify(settlement.lost ? `${capital(inSentence(destName))} is yours again!` : `The raiders are gone, and ${inSentence(destName)} is safe!`, true, 'flag');
@@ -308,6 +310,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       }
       st.recordEvent(won ? 'settlementWon' : 'settlementLost', inSentence(destName));
       if (won) {
+        st.swayPlace(destId, 'held');
         const bonus = Math.round(30 * hpFrac);
         const xp = Math.round(50 * hpFrac);
         set({ settlements: { ...st.settlements, [destId]: { ...settlement, lastRaidAt: now, raidedOn: worldEnv.dayCount } }, dirty: true });

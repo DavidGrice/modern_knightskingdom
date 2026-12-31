@@ -63,8 +63,9 @@ function soldAs(item: ItemId): Stock {
  *  flooded market bought up a lot at a time and sold back at once sold everything at +25% that was bought nearer 0%.
  *  Against the ceiling no run of purchases and sales, in lots of any size, comes out ahead (the gold a unit outweighs
  *  the roundings; store/slices/inventorySlice.test.ts runs the loops through the store). Cross-market profit is meant
- *  (OD-07): this is the floor of one market. A weapon or a piece of armor counts as the metal that comes back when it is melted down. */
-export function buyQuote(offer: { item: ItemId; qty: number; price: number }, market: number, h: Haggler): number {
+ *  (OD-07): this is the floor of one market. A weapon or a piece of armor counts as the metal that comes back when it is melted down. `worth`: what a good is
+ *  worth at the market where it is bought, as a share of what the merchant at home gives for it (data/markets.ts). */
+export function buyQuote(offer: { item: ItemId; qty: number; price: number }, market: number, h: Haggler, worth: (item: ItemId) => number = () => 1): number {
   const cost = Math.max(1, Math.round(offer.price * (1 + market - h.wit * HAGGLE_PER_WIT
     - (h.silverTongue ? SILVER_TONGUE_HAGGLE : 0)
     - (h.honestWeight ? HONEST_WEIGHT_HAGGLE : 0)
@@ -72,7 +73,7 @@ export function buyQuote(offer: { item: ItemId; qty: number; price: number }, ma
   const floor = (Object.entries(soldAs(offer.item)) as [ItemId, number][]).reduce((sum, [item, each]) => {
     const price = SELL_PRICES[item], many = each * offer.qty;
     if (item === 'gold') return sum + many + 1; // (that needs no buyer)
-    return price ? sum + sellQuote(price, many, MARKET_SENSITIVITY, h) + many : sum;
+    return price ? sum + sellQuote(price * worth(item), many, MARKET_SENSITIVITY, h) + many : sum;
   }, 0);
   return Math.max(cost, floor);
 }

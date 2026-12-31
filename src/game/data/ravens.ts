@@ -21,6 +21,8 @@ export const RAVENS: Readonly<Record<RavenKind, Told>> = {
   besieged: { mark: 'warn', grave: true, words: (r) => `${who(r)} have surrounded your settlement at ${at(r)}. It pays you nothing until you go there and drive them off. If nobody does in two days, it is lost.` },
   lastDay: { mark: 'warn', grave: true, words: (r) => `Your settlement at ${at(r)} cannot hold out much longer. If nobody comes before midnight, it is lost.` },
   fallen: { mark: 'warn', grave: true, words: (r) => `${who(r)} have taken your settlement at ${at(r)}. Your guards have come home. Go there and take it back.` },
+  placeWon: { mark: 'flag', words: (r) => `The people at ${at(r)} hold with your side now.` },
+  placeLost: { mark: 'warn', grave: true, words: (r) => `The people at ${at(r)} do not hold with your side any more.` },
   outlawsGrow: { mark: 'eye', grave: true, words: (r) => `Outlaws are gathering near ${at(r)}. They grow stronger as long as you leave them alone.` },
   outlawsRam: { mark: 'warn', grave: true, words: (r) => `${who(r)} at ${at(r)} have grown so strong that they can bring a ram to your gate.` },
 };

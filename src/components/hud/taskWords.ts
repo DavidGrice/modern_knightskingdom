@@ -42,7 +42,9 @@ const byDay = (who: string): string => (NPC_BY_ID[who]?.courtHours && !isCourtHo
 export function anErrand({ errand, giver, have: got }: Omit<Of<'errand'>, 'of'>): Task {
   const { id, label, need, kind, deliverTo } = errand, have = Math.min(need, got), whose = giverInSentence(giver);
   const steps: Step[] = [{ id, words: label, have, need }];
-  if (kind === 'deliver') steps.push({ id: 'carry', words: `Carry it to ${inSentence(WORLD_DESTINATION_BY_ID[deliverTo ?? '']?.name ?? whose)}`, have: 0, need: 1 });
+  if (kind === 'letter') steps[0] = { id, words: label, have: 0, need: 1 }; // (it is in hand, and that is all)
+  else if (kind === 'escort') { if (have >= need) steps.push({ id: 'tell', words: 'Talk to somebody who lives there', have: 0, need: 1 }); }
+  else if (kind === 'deliver') steps.push({ id: 'carry', words: `Carry it to ${inSentence(WORLD_DESTINATION_BY_ID[deliverTo ?? '']?.name ?? whose)}`, have: 0, need: 1 });
   else if (have >= need) steps.push({ id: 'tell', words: `${kind === 'gather' ? `Take it to ${whose}` : `Tell ${whose} that it is done`}${byDay(giver)}`, have: 0, need: 1 });
   return { title: `An errand for ${whose}`, steps };
 }

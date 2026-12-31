@@ -115,6 +115,7 @@ export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
       const weapon = unarmed ? null : weaponLeft(captain), left = hideoutOf(hideouts, destination)!.strength;
       set({ hideouts, dirty: true });
       st.recordEvent(taken ? 'captainTaken' : 'captainFell', captain.called);
+      st.swayPlace(destination, 'captain');
       if (weapon) st.grantArmory(weapon, 1);
       st.notify(captainLost(h.scouted ? HIDEOUT_AT[destination].band : null, inRaid ? left : null, weapon && ITEMS[weapon].name), true, 'swords');
     },

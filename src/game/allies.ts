@@ -9,7 +9,8 @@ import type { DefenderLoadout, FigureLook, Villager } from './types';
 export interface Fellow {
   id: string;
   name: string;
-  world: string;
+  /** (null: at home, or out in the open country) */
+  world: string | null;
   look: FigureLook;
   loadout?: DefenderLoadout;
   tier?: Villager['loadoutTier'];
@@ -20,10 +21,12 @@ export interface Fellow {
   every: number;
   /** where they stand with nobody to fight */
   post: { x: number; z: number };
+  /** they fight nobody, and keep behind the player */
+  follows?: true;
   /** one of the player's own people */
   villager?: Villager;
 }
-export interface Ally extends DefenderState, Pick<NavAgent, 'id' | 'region' | 'nav'> { name: string; world: string }
+export interface Ally extends DefenderState, Pick<NavAgent, 'id' | 'region' | 'nav'> { name: string; world: string | null }
 
 export const allyState: Record<string, Ally> = {};
 

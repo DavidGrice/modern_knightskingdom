@@ -11,8 +11,11 @@ import { canChallengeStorm, useEnemyStore } from '@/game/combat';
 import { CARAVAN_MARKUP, CARAVAN_ROUTES, caravanPartnersOf, caravanRiskQuote, caravanRouteKey } from '@/game/data/caravan';
 import { HOUSE_NAME } from '@/game/data/allegiance';
 import { amountOf } from '@/game/data/items';
-import { giverInSentence, isNpcRevealed, NPC_BY_ID, sideQuestOffers, sideQuestsOf, type NpcDef, type SideQuestDef } from '@/game/data/npcs';
+import { giverInSentence, isNpcRevealed, NPC_BY_ID, sideQuestOffers, errandById, isCarried, type NpcDef, type SideQuestDef } from '@/game/data/npcs';
+import { hasMarket } from '@/game/data/markets';
+import { realmErrandOf, timeLeft } from '@/game/data/realmErrands';
 import { SETTLEMENT_FOUNDING } from '@/game/data/settlements';
+import { CEDRIC_WORLD } from '@/game/data/world';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { settlementRaidSource } from '@/game/settlementRaid';
 import { tiltOffer } from '@/game/tilt/lists';
@@ -54,16 +57,17 @@ const goodsSteps = (cost: Partial<Record<ItemId, number>>, { inventory }: Pick<G
 const aboutErrand = (def: SideQuestDef, st: GameState): string[] => [
   `You get ${givesFor(def, false, st)} for it.`,
   ...(def.allegiance ? [`It brings you ${Math.abs(def.allegiance)} nearer to ${def.allegiance > 0 ? 'King Leo' : 'Cedric the Bull'}.`] : []),
+  ...(timeLeft(def, st.dayCount) ? [timeLeft(def, st.dayCount)!] : []),
   ...(def.kind === 'deliver' ? [`It is to be carried to ${placeName(def.deliverTo ?? '')}.`] : []),
 ];
 
 /** The errands of somebody: the one in hand, if it is theirs or is to be brought to where they are (`world`), or those they have to give. */
 export function errandTopics(giver: string, st: GameState, world?: string): Topic[] {
-  const { sideQuest } = st, def = sideQuest && sideQuestsOf(sideQuest.npcId).find(({ id }) => id === sideQuest.questId);
+  const { sideQuest } = st, def = sideQuest && errandById(sideQuest.npcId, sideQuest.questId);
   if (sideQuest) {
-    const brought = def?.kind === 'deliver' && !!world && def.deliverTo === world;
+    const brought = !!def && isCarried(def) && !!world && def.deliverTo === world;
     if (!def || (sideQuest.npcId !== giver && !brought)) return [];
-    const ready = sideQuest.have >= def.need && (def.kind !== 'deliver' || brought);
+    const ready = sideQuest.have >= def.need && (!isCarried(def) || brought);
     const handIn: Reply = { words: 'Hand it in.', mark: 'check', act: () => game().turnInSideQuest() };
     return [{
       id: 'yours', mark: ready ? 'check' : 'scroll', words: `${ready ? 'It is done' : 'My errand'}: ${def.label}`,
@@ -81,7 +85,11 @@ export function errandTopics(giver: string, st: GameState, world?: string): Topi
 
 /** (none from one of the court whom one meets at a challenge ground before they come to court: they are gone again afterwards, and
  *  could not take it back) */
-const offersOf = (giver: string, st: GameState) => (
+const offersOf = (giver: string, st: GameState): SideQuestDef[] => {
+  const ofTheRealm = realmErrandOf(giver, giver === 'cedric' ? CEDRIC_WORLD : NPC_BY_ID[giver]?.world, st, st.dayCount);
+  return [...(ofTheRealm ? [ofTheRealm] : []), ...theirOwn(giver, st)];
+};
+const theirOwn = (giver: string, st: GameState) => (
   !NPC_BY_ID[giver] || isNpcRevealed(NPC_BY_ID[giver], st.completedQuests) ? sideQuestOffers(giver, st.completedSideQuests, st.completedQuests, st.allegiance, st.alliance, st.reputation[giver] ?? 0) : []
 );
 
@@ -183,6 +191,8 @@ export function courtTopics(npc: NpcDef, st: GameState): Topic[] {
     }] : []),
     ...welcome(id, name, st),
     ...(world && SETTLEMENT_FOUNDING[world] ? settlement(world, st) : []),
+    // (nobody trades with raiders all around, and a king leaves it to his men)
+    ...(hasMarket(world) && id !== 'king' && (!st.settlements[world] || isFree(st.settlements[world])) ? [{ id: 'market', mark: 'coin' as const, words: 'What do you buy and sell here?', act: () => game().setPanel('shop') }] : []),
   ];
 }
 

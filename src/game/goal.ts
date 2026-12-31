@@ -9,7 +9,7 @@ import { BUILDABLE_BY_ID } from './data/buildables';
 import { BANNER_AT, looksFor, type FindId } from './data/finds';
 import { groundOpen, GROUND_BY_ID, GROUNDS, stoneOf } from './data/grounds';
 import { GUILD_BY_ID } from './data/guilds';
-import { courtHere, INTERIOR_RESIDENTS, isNpcPresent, NPC_BY_ID, NPCS, sideQuestsOf, type SideQuestDef } from './data/npcs';
+import { courtHere, INTERIOR_RESIDENTS, isNpcPresent, NPC_BY_ID, NPCS, errandById, type SideQuestDef } from './data/npcs';
 import { RECIPES } from './data/recipes';
 import { livesIn } from './data/villagers';
 import { CEDRIC_CAMP, CEDRIC_WORLD, SIGNPOST } from './data/world';
@@ -55,7 +55,7 @@ export function pursuit(st: Asked): Pursuit | null {
   if (destination && trialRunning(destination)) return null;
   const asked = campaignObjective(destination, st.campaign, st.buildings);
   if (asked) return { of: 'challenge', ...asked };
-  const quest = activeQuestOf(st.completedQuests), errand = sideQuest && sideQuestsOf(sideQuest.npcId).find(({ id }) => id === sideQuest.questId);
+  const quest = activeQuestOf(st.completedQuests), errand = sideQuest && errandById(sideQuest.npcId, sideQuest.questId);
   if (errand && (st.trackedQuest === 'side' || !quest)) return { of: 'errand', errand, giver: sideQuest.npcId, have: gotFor(errand, sideQuest.have, st) };
   return quest && { of: 'quest', quest, done: st.questProgress[quest.id] ?? {} };
 }
@@ -162,13 +162,17 @@ const FOUND_AT: Record<FindId, Whereabouts> = { cedricsBanner: { world: BANNER_A
 
 function forAnErrand({ errand, giver, have }: Extract<Pursuit, { of: 'errand' }>, st: Known, from: Spot): Spot | null {
   const { kind, target, need } = errand;
-  if (have >= need) return wayTo(st, whereIs((kind === 'deliver' && NPCS.find(({ world }) => world === errand.deliverTo)?.id) || giver, st, from), from);
+  if (have >= need) return wayTo(st, whereIs((errand.deliverTo && NPCS.find(({ world }) => world === errand.deliverTo)?.id) || giver, st, from), from);
   switch (kind) {
     case 'gather': case 'deliver': return toGet(target, need - have, st, from);
     case 'craft': return toMake(target, need - have, st, from);
     case 'joust': return wayTo(st, whereIs('richard', st, from), from);
     case 'duel': return wayTo(st, whereIs('storm', st, from), from);
     case 'find': return wayTo(st, FOUND_AT[target], from);
+    case 'event': case 'escort': case 'defend': {
+      const goes = errand.takesTo ?? errand.deliverTo;
+      return goes ? wayTo(st, { world: goes, at: null }, from) : null;
+    }
     default: return null; // (one builds wherever one likes, lays stones in a window, and foes are on the map themselves)
   }
 }

@@ -105,8 +105,8 @@ export interface QuestObjective {
   /** kind decides which store counter drives it — 'visit' (travelTo a
    *  destination id) and 'talk' (openDialogue with an npc id) are the
    *  Phase 20 travel beats that walk the main quest across the realm */
-  kind: 'gather' | 'craft' | 'build' | 'rank' | 'visit' | 'talk';
-  target: string; // itemId, recipeId, buildableId, rank name, destination id or npc id
+  kind: 'gather' | 'craft' | 'build' | 'rank' | 'visit' | 'talk' | 'event' | 'held';
+  target: string; // itemId, recipeId, buildableId, rank name, destination id, npc id, or what has to happen (data/quests.ts's WAR_EVENTS, any of them with | between)
   count: number;
 }
 

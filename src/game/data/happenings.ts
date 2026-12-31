@@ -285,6 +285,34 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
     ],
     road: (h) => `So it was you who won against ${some(h)} in the lists! I would shake your hand, but I hear what it can do with a lance.`,
   },
+  placeWon: {
+    chronicle: (h) => `The people at ${there(h)} came over to your side.`,
+    village: [
+      (h) => saying(`They hold with us at ${there(h)} now, I hear. I have waved in that direction, to be polite.`, 'Did anybody wave back?', 'It is very far away. But I had the feeling that somebody did.', 'flag'),
+    ],
+    road: (h) => `I came by ${there(h)}. They speak well of you there now. One of them did it for so long that my soup got cold.`,
+  },
+  placeLost: {
+    chronicle: (h) => `The people at ${there(h)} turned away from your side.`,
+    village: [
+      (h) => saying(`They do not hold with us any more at ${there(h)}, people say. I take back the wave.`, 'We will win them back.', 'Good. I still have the arm for it.', 'flag'),
+    ],
+    road: (h) => `They have changed their minds about you at ${there(h)}, it seems. A good deed or two might change them back.`,
+  },
+  castleTaken: {
+    chronicle: () => 'You took the Rival Castle.',
+    village: [
+      () => saying('You have taken a whole castle! I once took a chair from an inn, and I was proud of that for a year.', 'You can be proud of us for longer.', 'I will. And I will take the chair back tomorrow.', 'keep'),
+    ],
+    road: () => 'The great castle has changed hands, and they say that the hands are yours. I hope that you have somebody to do the sweeping.',
+  },
+  warWon: {
+    chronicle: () => 'You won the last battle, and the war between King Leo and Cedric the Bull was over.',
+    village: [
+      () => saying('The war is over! I have looked under the bed, and there is nobody there any more. I used to hope that, and now I know it.', 'Now we can all sleep.', 'I am much too glad to sleep. But I will lie down and be glad there.', 'crown'),
+    ],
+    road: () => 'No more war! I have walked these roads for years with my head pulled in, and only now do I see how tall the trees are.',
+  },
   founded: {
     chronicle: (h) => `You founded a settlement at ${there(h)}.`,
     village: [

@@ -120,6 +120,7 @@ export const createPrisonerSlice: SliceCreator<PrisonerSlice> = (set, get) => {
       const [house, more, kind] = fate === 'leo' ? ['King Leo', 1, 'toLeo'] as const : ['Cedric', -1, 'toCedric'] as const, was = st.allegiance;
       set({ prisoners: st.prisoners.filter((one) => one !== p), dirty: true });
       st.recordEvent(kind, toldOf(p));
+      if (p.band) st.swayPlace(p.band, 'prisoner', fate === 'leo' ? 'leo' : 'cedric');
       st.shiftAllegiance(more * thanksFor(p), `You handed ${p.name} to ${house}`);
       // (who trusts the player as much as anybody can has nothing to add)
       if (get().allegiance === was) st.notify(`You handed ${p.name} to ${house}.`, true, fate === 'leo' ? 'crown' : 'bull');

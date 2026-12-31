@@ -69,8 +69,8 @@ describe('the first talk with somebody who has a story', () => {
 
 describe('King Leo', () => {
   it('names the next royal quest, with the player\'s own keys in it', () => {
-    talk('king', { completedQuests: QUESTS.slice(0, -1).map(({ id }) => id) });
-    const last = QUESTS.at(-1)!;
+    const last = QUESTS.find(({ id }) => id === 'paladins_keep')!;
+    talk('king', { completedQuests: QUESTS.slice(0, QUESTS.indexOf(last)).map(({ id }) => id) });
     expect(last.description).toContain('{build}');
     expect(more()[0]).toBe(`Your next quest is "${last.name}". ${last.description.replace('{build}', 'B')}`);
   });

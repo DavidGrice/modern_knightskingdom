@@ -359,8 +359,24 @@ export interface Settlement {
 }
 interface Held { day: number; house: 'leo' | 'cedric' | null; band: string | null }
 
+/** What moved a place nearer to one house or the other, and which way: each is told in data/war.ts's DEEDS. */
+export type WarDeed = 'camp' | 'captain' | 'held' | 'fell' | 'freed' | 'errand' | 'prisoner' | 'cedricBeaten' | 'riders' | 'castle';
+/** SaveGame.war · the war between King Leo and Cedric (game/war.ts) */
+export interface War {
+  /** how far each place leans, from -100 (Cedric) to 100 (King Leo); one that is not here is as it was at the beginning */
+  leans: Record<string, number>;
+  /** what moved them last, the oldest first */
+  moved: { day: number; world: string; to: 'leo' | 'cedric' | 'own'; deed: WarDeed }[];
+  /** the day on which each of those who give errands was last helped with one of the war's (data/realmErrands.ts) */
+  helped: Record<string, number>;
+  /** the day on which the player took the Rival Castle */
+  castle?: number;
+  /** how it ended, and on which day */
+  ending?: { as: 'crown' | 'bull' | 'own'; day: number };
+}
+
 /** what a raven can bring word of: how each is told is in data/ravens.ts */
-export type RavenKind = 'settler' | 'caravan' | 'held' | 'pressed' | 'besieged' | 'lastDay' | 'fallen' | 'outlawsGrow' | 'outlawsRam';
+export type RavenKind = 'placeWon' | 'placeLost' | 'settler' | 'caravan' | 'held' | 'pressed' | 'besieged' | 'lastDay' | 'fallen' | 'outlawsGrow' | 'outlawsRam';
 /** Word that a raven has brought from somewhere the player was not (game/data/ravens.ts): SaveGame.ravens */
 export interface Raven {
   kind: RavenKind;
@@ -503,7 +519,7 @@ export type HappeningKind =
   | 'cedricRouted' | 'cedricLeft' | 'cedricTaken' | 'cedricFree'
   | 'campBurned' | 'captainFell' | 'captainTaken' | 'captainFree' | 'lockedUp'
   | 'ransomed' | 'toLeo' | 'toCedric' | 'wonOver' | 'brokeOut' | 'joined' | 'newcomer' | 'founded' | 'kingFound' | 'chessWon' | 'riddlesSolved' | 'feast' | 'joust'
-  | 'settlementFallen' | 'settlementRetaken';
+  | 'settlementFallen' | 'settlementRetaken' | 'placeWon' | 'placeLost' | 'castleTaken' | 'warWon';
 
 /** Something that happened (game/chronicle.ts): SaveGame.chronicle */
 export interface Happening {

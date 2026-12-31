@@ -1,14 +1,17 @@
 'use client';
 // How things stand in the realm, on one page: the player's settlements, with who lives there, who guards them and what they earn; the
 // caravans on the road; the outlaws they know of.
+import { useEffect } from 'react';
 import { Card, Line, Part } from '@/components/ui/kit';
 import { HIDEOUT_AT } from '@/game/data/hideouts';
+import { HELD_BY, HOLDS_MARK, LEANS } from '@/game/data/war';
 import { livesIn } from '@/game/data/villagers';
 import { worldEnv } from '@/game/env';
 import { garrisonOf, HOLDS_FOR, isFree, isWounded, nameOfPlace } from '@/game/garrisons';
 import { TAX_COOLDOWN_MS } from '@/game/store/constants';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import type { Settlement } from '@/game/types';
+import { holderOf, whyHeld } from '@/game/war';
 import { capital, counted, listed } from '@/lib/words';
 
 const minutes = (ms: number) => counted(Math.max(1, Math.ceil(ms / 60_000)), 'minute');
@@ -47,8 +50,16 @@ function OneSettlement({ world, st }: { world: string; st: Pick<GameState, 'sett
 export function TheRealm() {
   const settlements = useGameStore((s) => s.settlements), villagers = useGameStore((s) => s.villagers), caravans = useGameStore((s) => s.caravans), hideouts = useGameStore((s) => s.hideouts);
   const known = hideouts.filter((h) => h.scouted), runs = Object.entries(caravans), worlds = Object.keys(settlements);
+  const lookAtRealm = useGameStore((s) => s.lookAtRealm);
+  useEffect(() => lookAtRealm(), [lookAtRealm]); // (the story asks for a look at this page)
+  const war = useGameStore((s) => s.war), holds = Object.keys(LEANS).map((world) => ({ world, holder: holderOf(world, { war, settlements }) }));
   return (
     <>
+      <Part title="Who holds what">
+        <ul className="lo-ravens">
+          {holds.map(({ world, holder }) => <Line key={world} mark={HOLDS_MARK[holder]} name={capital(nameOfPlace(world))} words={whyHeld(world, { war, settlements })} much={HELD_BY[holder]} />)}
+        </ul>
+      </Part>
       <Part title="Your settlements">
         {worlds.length ? <div className="lo-realm">{worlds.map((world) => <OneSettlement key={world} world={world} st={{ settlements, villagers }} />)}</div>
           : <p>You have none yet. Out in the realm there are people who would help you to found one.</p>}

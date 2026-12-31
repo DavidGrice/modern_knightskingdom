@@ -31,6 +31,8 @@ import { FINDS } from './finds';
 import { QUESTS } from './quests';
 import { RANKS } from './ranks';
 import { RECIPES } from './recipes';
+import { HAPPENINGS } from './happenings';
+import { HELD } from '../war';
 import { ASKS } from '../mosaic/asks';
 import { MAKINGS } from '../mosaic/makings';
 import { exposeDebug } from '@/lib/debugHooks';
@@ -81,6 +83,10 @@ export function validateGameData(): string[] {
         if (!has(WORLD_DESTINATION_BY_ID, o.target)) out.push(`${where}: visit target '${o.target}' is not a destination`);
       } else if (o.kind === 'talk') {
         if (!has(NPC_BY_ID, o.target)) out.push(`${where}: talk target '${o.target}' is not an NPC`);
+      } else if (o.kind === 'held') {
+        if (!has(HELD, o.target)) out.push(`${where}: nothing keeps count of '${o.target}'`);
+      } else if (o.kind === 'event') {
+        for (const one of o.target.split('|')) if (!has(HAPPENINGS, one) && !['realm', 'errand'].includes(one)) out.push(`${where}: '${one}' never happens`);
       } else if (o.kind === 'rank') {
         if (!rankNames.has(o.target)) out.push(`${where}: rank target '${o.target}' is not a rank`);
       }

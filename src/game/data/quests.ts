@@ -152,4 +152,48 @@ export const QUESTS: Quest[] = [
     xp: { building: 200 },
     grantItems: { gold: 60 },
   },
+  // ---- the war between King Leo and Cedric (game/war.ts). Whom the player serves in it is theirs to choose, and may change up to
+  // the last battle, so nothing here may say so.
+  {
+    id: 'drums_of_war',
+    name: 'The Drums of War',
+    description: 'King Leo and Cedric both want the whole realm, and every place in it has to choose. Open your lore book ({lore}) and see on the page "The realm" who holds what. Then show that your own home can stand: beat back a raid, or burn down a camp of outlaws.',
+    objectives: [
+      { id: 'look', label: 'Look at the page "The realm" in your lore book', kind: 'event', target: 'realm', count: 1 },
+      { id: 'stand', label: 'Beat back a raid, or burn down a camp of outlaws', kind: 'event', target: 'raidWon|cedricRouted|settlementWon|campBurned', count: 1 },
+    ],
+    rewardText: 'Combat XP and gold',
+    xp: { combat: 80 },
+    grantItems: { gold: 40 },
+  },
+  {
+    id: 'those_between',
+    name: 'Those in Between',
+    description: 'Outlaws rob both sides, and the people between them suffer most. Win those people over: burn down a camp of outlaws, and do an errand for somebody who lives away from your home. The travel map shows you where people live.',
+    objectives: [
+      { id: 'camp', label: 'Burn down a camp of outlaws', kind: 'event', target: 'campBurned', count: 1 },
+      { id: 'help', label: 'Do 2 errands for people who live in the realm', kind: 'event', target: 'errand', count: 2 },
+    ],
+    rewardText: 'Combat XP and gold',
+    xp: { combat: 100 },
+    grantItems: { gold: 60 },
+  },
+  {
+    id: 'border_guard',
+    name: 'Guards on the Border',
+    description: 'You cannot be everywhere at once. Found a settlement if you have none yet: Fenwick at the Old Ruins, Torvald at the Frozen Pass and Garrick at the Siege Camp can help you. Then send 2 of your defenders there from the roster ({roster}).',
+    objectives: [{ id: 'guards', label: 'Have 2 defenders on guard in your settlements', kind: 'held', target: 'guards', count: 2 }],
+    rewardText: 'Building XP and gold',
+    xp: { building: 120 },
+    grantItems: { gold: 80 },
+  },
+  {
+    id: 'five_banners',
+    name: 'Five Banners',
+    description: 'Win the realm over. Whoever founds a settlement, does errands for people and drives off the outlaws near them brings a place over to their side. Your lore book shows how each one stands.',
+    objectives: [{ id: 'places', label: 'Have 5 of the 8 places of the realm on your side', kind: 'held', target: 'places', count: 5 }],
+    rewardText: 'Combat XP and gold',
+    xp: { combat: 150 },
+    grantItems: { gold: 120 },
+  },
 ];

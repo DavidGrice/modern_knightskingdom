@@ -230,6 +230,8 @@ export const PERSISTED_FIELDS = {
   prisoners:           { fresh: () => [] },
   // the word that ravens have brought (game/data/ravens.ts)
   ravens:              { fresh: () => [] },
+  // the war between King Leo and Cedric (game/war.ts)
+  war:                 { fresh: () => ({ leans: {}, moved: [], helped: {} }), load: 'merge' },
 } satisfies { [K in PersistedKey]: FieldSpec<K> };
 
 /** Every persisted key, in wire order (derived — never hand-listed). */

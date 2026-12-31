@@ -72,9 +72,13 @@ export const createGarrisonSlice: SliceCreator<GarrisonSlice> = (set, get) => {
       set({ settlements: it.settlements, villagers: it.villagers, dirty: true });
       for (const world of it.held) {
         st.recordEvent('settlementWon', nameOfPlace(world));
+        st.swayPlace(world, 'held');
         for (const { id } of garrisonOf(it.villagers, world)) st.gainDefenderXp(id, LEARNS);
       }
-      for (const world of it.fallen) st.recordEvent('settlementFallen', nameOfPlace(world));
+      for (const world of it.fallen) {
+        st.recordEvent('settlementFallen', nameOfPlace(world));
+        st.swayPlace(world, 'fell', it.settlements[world]?.lost?.house ?? 'own');
+      }
       for (const raven of it.ravens) st.sendRaven(raven);
     },
   };

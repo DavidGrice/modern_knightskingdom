@@ -1,6 +1,6 @@
 'use client';
 // Those who fight beside the player in the world where they are (game/allies.ts): the guards who keep watch in a settlement, and
-// whoever else is called to a battle there.
+// whoever else is called to a battle there. And the traveler whom the player brings somewhere (game/escort.ts).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import RiggedFigure from '../character/RiggedFigure';
@@ -12,6 +12,7 @@ import { attackClip, heldSwing, instantSwing, loadoutArms, runClip, walkClip } f
 import { villagerConfig } from '@/game/data/villagerLooks';
 import { villagerHomeSpot } from '@/game/data/villagers';
 import { worldEnv } from '@/game/env';
+import { tickEscort, travelerWith } from '@/game/escort';
 import { figureTurn } from '@/game/facing';
 import { guardFighter } from '@/game/garrisonDays';
 import { garrisonOf } from '@/game/garrisons';
@@ -63,5 +64,7 @@ export default function Allies() {
   const villagers = useGameStore((s) => s.villagers), destination = useGameStore((s) => s.destination), buildings = useGameStore((s) => s.buildings);
   const claimedWorlds = useGameStore((s) => s.claimedWorlds), pieces = useGameStore((s) => s.pieces), gifts = useGameStore((s) => s.gifts), chronicle = useGameStore((s) => s.chronicle);
   const guards = useMemo(() => garrisonHere({ destination, villagers, claimedWorlds, gifts, pieces, buildings, chronicle }), [destination, villagers, claimedWorlds, gifts, pieces, buildings, chronicle]);
-  return guards.map((who) => <AllyFigure key={who.id} who={who} />);
+  const sideQuest = useGameStore((s) => s.sideQuest), interior = useGameStore((s) => s.interior), walksWith = useMemo(() => travelerWith({ sideQuest, destination, interior }), [sideQuest, destination, interior]);
+  useWorldFrame(() => tickEscort(useGameStore.getState()));
+  return [...guards, ...(walksWith ? [walksWith] : [])].map((who) => <AllyFigure key={who.id} who={who} />);
 }

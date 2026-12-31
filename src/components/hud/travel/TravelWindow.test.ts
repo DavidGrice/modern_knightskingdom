@@ -38,7 +38,7 @@ function open(more: Partial<GameState> = {}, first = () => {}) { begin({ visited
 }
 /** where the player is: by the signpost at home */
 let at = { x: 0, z: 0, pendingTeleport: null };
-const pins = () => screen.getAllByRole('button').map((it) => it.getAttribute('aria-label') ?? '').filter((name) => /, (you|yours|not open|open to)/.test(name));
+const pins = () => screen.getAllByRole('button').map((it) => it.getAttribute('aria-label') ?? '').filter((name) => /, (you|yours|not open|open to|King Leo's|Cedric's)/.test(name));
 const lookAt = (name: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}, `) }));
 const shown = () => screen.getByRole('region', { name: 'The place you look at' });
 const button = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement;

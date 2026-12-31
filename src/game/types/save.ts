@@ -2,7 +2,7 @@
 // the former monolithic game/types.ts (CLN-08).
 import type { CharacterConfig, DifficultyId, ItemId, SkillId } from './core';
 import type {
-  Blueprint, CaravanRun, ClaimedPlot, CultivatedPlot, Happening, Raven, Hideout, MarketEntry, PlacedBuilding, PlacesMemory, Prisoner, RoadMemory,
+  Blueprint, CaravanRun, ClaimedPlot, CultivatedPlot, Happening, Raven, War, Hideout, MarketEntry, PlacedBuilding, PlacesMemory, Prisoner, RoadMemory,
   Settlement, Size,
   WaterFeature,
 } from './world';
@@ -291,6 +291,8 @@ export interface SaveGame {
   chronicle?: Happening[];
   /** the word that ravens have brought, oldest first (game/data/ravens.ts). Absent = none has come. */
   ravens?: Raven[];
+  /** the war between King Leo and Cedric (game/war.ts). Absent = as it was at the beginning. */
+  war?: War;
   /** whom the player has bound, led or in a jail (game/prisoners/). Absent = nobody. */
   prisoners?: Prisoner[];
 }

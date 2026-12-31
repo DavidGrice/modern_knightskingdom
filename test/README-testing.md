@@ -495,6 +495,22 @@ From `claude/leo-cedric-war`. The rules are in `docs/rules/village.md` (from "Wh
 - [ ] Besiege it and turn two days over: it is lost, a raven says so, and its guards are at home. Ride there and take it back.
 - [ ] A save from before has all of this too, and nobody attacks its settlements in the first three days.
 
+## 23. The war begins: who holds what, errands of the realm, and markets
+
+From `claude/leo-cedric-war`. The rules are in `docs/rules/war.md`. Nobody has seen any of it drawn. All numbers are first guesses.
+
+**How to see it:** in the console `__kkwar.begin()` finishes the story up to the founding of the keep, and the war is on. `__kkwar.sway('template-07', 'leo')` moves the Frozen Pass toward King Leo (`'cedric'`, or `'own'` for away from both). `__kkwar.errand('goods')` gives you such an errand of John's: `letter`, `escort`, `goods`, `camp`, `foes` or `relief`.
+
+- [ ] The travel map says on each of the eight places whom its people hold with, and what moved them last. The pins have a sign for it: a crown, a bull, or a flag for a settlement of yours.
+- [ ] The lore (key L), page The realm, begins with all eight and whose they are.
+- [ ] Burn down a camp of outlaws, or do an errand for somebody away from home: the place moves toward your side, and a raven comes when it is won. If you have sworn to nobody, it moves away from both houses.
+- [ ] Four new quests follow after the keep: The Drums of War, Those in Between, Guards on the Border and Five Banners. An old save in which all quests were done has the first of them.
+- [ ] Everybody who lives at one of the eight places has an errand of the realm once the war is on, beside their own, and another one two days later.
+- [ ] A letter: carry it there and hand it in with whoever lives there. After its last day it is forgotten, and you are told so.
+- [ ] A traveler: somebody walks behind you, through every world, and is beside you again when you have ridden ahead. Where they want to go three robbers wait. Beat them, then talk to somebody there to be paid. If the traveler is knocked down, the errand is lost.
+- [ ] The King's Approach (John), the River Landing, the Siege Camp, the Frozen Pass and the Old Ruins each have a market: ask "What do you buy and sell here?" The window names the place, and says of a good how much more or less than at home they give for it.
+- [ ] A caravan's desk names what the goods bring where it goes: wheat brings more at the Frozen Pass than at the Old Ruins.
+
 ## Mended while testing
 
 Nothing yet.

@@ -205,6 +205,7 @@ function campBurnt(site: HideoutSite, strength: number): void {
   resetCampBurn();
   st.burnHideout(site.destination, BURNT_DAYS);
   st.recordEvent('campBurned', site.band);
+  st.swayPlace(site.destination, 'camp');
   const bounty = BOUNTY_PER_STRENGTH * strength;
   st.addItems({ gold: bounty }, 'grant');
   st.addXp('combat', XP_PER_STRENGTH * strength);

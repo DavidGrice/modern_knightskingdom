@@ -9,6 +9,7 @@ import { guardWields } from './crafting/allies';
 import { allyState, type Ally, type Fellow } from './allies';
 import { guardAt } from './defenders';
 import { feetOf } from './hitbox';
+import { playerState } from './playerState';
 import { headFor, inSight } from './navgrid';
 import { useGameStore } from './store/gameStore';
 import { footing, stopAtSolids } from './walking';
@@ -20,6 +21,8 @@ const SEES = 24, GOES = 34;
 const REACHES = 1.9, SHOOTS = 17;
 /** his paces to a fight and back to his post (metres a second), and how near his post is near enough */
 const RUN = 3, WALK = 1.5, AT_HIS_POST = 1.2;
+/** how near they keep to the player whom they follow, and from how far off they are simply beside them again: one can ride */
+const KEEPS = 2.5, LEFT_BEHIND = 40;
 /** no two of them stand closer than this */
 const APART = 1.4;
 
@@ -40,7 +43,7 @@ function foeOf(a: Ally, foes: readonly EnemyData[]): EnemyData | null {
 
 /** One frame of one who is on his feet. */
 export function stepAlly(a: Ally, who: Fellow, b: Bearing, swing: Swing, dt: number): Does {
-  const shot = b.drawn, from = { x: a.x, z: a.z }, isArcher = who.loadout === 'bow', foes = foesIn(a.world);
+  const shot = b.drawn, from = { x: a.x, z: a.z }, isArcher = who.loadout === 'bow', foes = who.follows ? [] : foesIn(a.world);
   b.drawn = null;
   a.attackCd = Math.max(0, a.attackCd - dt);
   const turn = (dx: number, dz: number, pace: number) => { b.yaw += wrapAngle(Math.atan2(-dx, -dz) - b.yaw) * Math.min(1, dt * pace); };
@@ -78,6 +81,13 @@ export function stepAlly(a: Ally, who: Fellow, b: Bearing, swing: Swing, dt: num
   } else if (target) {
     does = 'runs';
     goes(target.mob.x, target.mob.z, RUN);
+  } else if (who.follows) {
+    const far = Math.hypot(playerState.x - a.x, playerState.z - a.z);
+    if (far > LEFT_BEHIND) Object.assign(a, { x: playerState.x + 1.5, y: playerState.y, z: playerState.z + 1.5 });
+    else if (far > KEEPS) {
+      does = far > 6 ? 'runs' : 'walks';
+      goes(playerState.x, playerState.z, far > 14 ? RUN * 2 : far > 6 ? RUN : WALK);
+    }
   } else {
     const far = Math.hypot(a.postX - a.x, a.postZ - a.z);
     if (far > AT_HIS_POST) {
