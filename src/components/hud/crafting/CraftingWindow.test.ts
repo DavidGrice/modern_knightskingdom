@@ -123,4 +123,15 @@ describe('the window of a station', () => {
     press('All that can be made');
     expect(screen.getByRole('dialog', { name: 'Crafting' })).toBeTruthy();
   });
+
+  it('of the workbench leads to the workshop, also while a set lies on the bench, where that can be cleared away', () => {
+    open({ panel: 'stationMenu', activeStation: 'workbench', nearStations: ['workbench'] });
+    press('Open the workshop');
+    expect(screen.getByRole('dialog', { name: 'The workshop' })).toBeTruthy();
+    act(() => { game().startSet('1289'); game().openStationMenu('workbench'); });
+    expect(screen.getByText('The Small Catapult lies on the bench, 0 of 7 pieces in place.')).toBeTruthy();
+    press('Open the workshop');
+    press('Clear the bench');
+    expect(game().workshop).toBeNull();
+  });
 });
