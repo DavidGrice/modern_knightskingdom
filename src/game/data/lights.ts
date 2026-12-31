@@ -17,6 +17,10 @@ export const LIGHTS = {
   /** a tent or a heap of stores that burns, a house in a dragon's fire: that is in the middle of it, and its walls are to hide
    *  nothing of it */
   blaze: { colour: FIERCE, bright: 80, reach: 28, wavers: 1, shadows: false, halo: 5 },
+  /** a dragon's breath: at its mouth, which has its own throat and wings stand out against the night, and in the thick of the fire
+   *  on its way down, which lights the ground */
+  dragonMouth: { colour: '#ff8a30', bright: 50, reach: 16, wavers: 1, shadows: false, halo: 2.2 },
+  dragonBreath: { colour: '#ff8a30', bright: 130, reach: 32, wavers: 1, shadows: false, halo: 4.5 },
   /** somebody whom a weapon has set alight */
   burning: { colour: FIRE, bright: 9, reach: 8, wavers: 1, shadows: false, halo: 1.2 },
   /** a pool of lava, which swells more than it wavers */

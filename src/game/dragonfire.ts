@@ -18,7 +18,9 @@ import { BUILDABLE_BY_ID } from './data/buildables';
 import { shapeOf } from './data/shapes';
 import { buildingsIn } from './byWorld';
 import { isBuilt, type PlacedBuilding } from './types';
+import type { Spot } from './dragonBreath';
 import type { DragonSiegeConfig } from './dragonSiegeConfig';
+import { homeGroundY } from './ground';
 import { audio } from '@/lib/audio';
 import { pick } from '@/lib/rng';
 
@@ -46,6 +48,8 @@ export interface Dragonfire {
   burning: Blaze[];
   /** "stone holds" has been said; it is said once a siege */
   stoneNoted: boolean;
+  /** the building that the breath on its way now goes for (takeAim), which that breath sets alight */
+  aim?: string;
 }
 
 export function newDragonfire(): Dragonfire {
@@ -66,10 +70,24 @@ export function flammable(type: string): boolean {
   return wood > (def.cost.stone ?? 0);
 }
 
+/** What the next breath goes over: all that is alight; or, with nothing alight, whatever it will set alight; or, with nothing left
+ *  that burns, some building of stone, or the middle of the homestead. The jet is seen on its way there before it does anything
+ *  (dragonBreath.ts). */
+export function takeAim(fire: Dragonfire): Spot[] {
+  const here = homestead(useGameStore.getState()), burning = fire.burning.filter(({ id }) => standing(here, id));
+  fire.aim = undefined;
+  if (burning.length) return burning.map(({ x, y, z }) => ({ x, y, z }));
+  const stands = here.filter((b) => isBuilt(b)), burn = stands.filter((b) => flammable(b.type));
+  if (!stands.length) return [{ x: 0, y: homeGroundY(0, 0), z: 0 }];
+  const target = pick(burn.length ? burn : stands), { x, y, z } = alight(target);
+  if (burn.length) fire.aim = target.id;
+  return [{ x, y, z }];
+}
+
 /** One breath, in three steps. First, whatever was alight but is no longer
  *  standing is dropped from the set. Then, if nothing is alight (the siege's
  *  first breath, or the last blaze has died out), the breath sets one fresh
- *  random building alight — and that is all it does; the building stays in
+ *  random building alight (the one it was aimed at) — and that is all it does; the building stays in
  *  the set, flaring, even if this very breath has ruined it. Otherwise every
  *  building alight takes another hit and is dropped at once if it falls
  *  (`leaveRuin` below means a ruin is the only outcome a dragon ever causes),
@@ -87,7 +105,7 @@ export function breathe(fire: Dragonfire, dragon: Pick<DragonSiegeConfig, 'breat
   if (fire.burning.length === 0) {
     const targets = homestead(st).filter((b) => isBuilt(b) && flammable(b.type));
     if (targets.length) {
-      const b = pick(targets);
+      const b = targets.find(({ id }) => id === fire.aim) ?? pick(targets);
       st.damageBuilding(b.id, harm, dragon.lines.scorched, true);
       audio.playAt('flame', b.x, b.z, 0.9);
       fire.burning.push(alight(b));

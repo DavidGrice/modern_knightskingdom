@@ -18,17 +18,20 @@ import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { playersShots, useBoltStore } from '@/game/combat';
 import { worldEnv } from '@/game/env';
-import { figureTurn } from '@/game/facing';
+import { figureTurn, yawTo } from '@/game/facing';
 import { audio } from '@/lib/audio';
 import { bossTierScale, BOSS_VICTORY_REWARD, rollBossLegendaryDrop } from '@/game/bossEncounter';
 import { ITEMS } from '@/game/data/items';
 import { LIGHTS } from '@/game/data/lights';
 import { majorEventOn } from '@/game/majorEvents';
 import type { DragonSiegeConfig } from '@/game/dragonSiegeConfig';
-import { breathe, burns, FLARE_SECONDS, MAX_BURNING, newDragonfire, type Blaze } from '@/game/dragonfire';
+import { FLIES, type Breath } from '@/game/dragonBreath';
+import { breathe, burns, FLARE_SECONDS, MAX_BURNING, newDragonfire, takeAim, type Blaze } from '@/game/dragonfire';
+import DragonBreath from './DragonBreath';
 import { loadDragonRig, type DragonRig } from './DragonOmen';
 import { fireOf, useFire } from './LabFlame';
 import Shine from './Shine';
+import { clamp, wrapAngle } from '@/lib/math';
 import { pick } from '@/lib/rng';
 import { aName } from '@/lib/words';
 import { exposeDebug } from '@/lib/debugHooks';
@@ -41,6 +44,8 @@ const BLAZE = fireOf([
   { at: [0, 0, 0.1], tall: 2.6 }, { at: [-0.7, 0, 0.55], tall: 1.7 }, { at: [0.75, 0, 0.5], tall: 1.9 },
   { at: [-0.6, 0, -0.6], tall: 2 }, { at: [0.65, 0, -0.65], tall: 1.6 },
 ]);
+/** how far to either side the dragon turns its head to where it breathes, and how fast (radians, and those a second) */
+const TURNS_ITS_HEAD = 1.1, TURNS = 3;
 /** how far a blaze flares up from its breath (0 to 1): up and down again, after which it burns on until the next */
 const flaring = ({ fireT }: Blaze) => Math.sin(Math.PI * fireT / FLARE_SECONDS);
 
@@ -56,7 +61,7 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
   const blazes = useRef<(THREE.Mesh | null)[]>([null, null, null]);
   const fire = useRef(newDragonfire());
   const t = useRef(0);
-  const breathCd = useRef(cfg.firstBreath);
+  const breathCd = useRef(cfg.firstBreath), breath = useRef<Breath | null>(null), aimed = useRef(false);
   const hits = useRef(0);
   const done = useRef(false);
 
@@ -90,13 +95,23 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
     rig.wingL.rotation.z = beat * 0.55;
     rig.wingR.rotation.z = -beat * 0.55;
     rig.tail.rotation.x = Math.sin(t.current * cfg.wingRate - 0.9) * 0.16;
-    rig.head.rotation.y = Math.sin(t.current * cfg.headRate) * 0.35;
+    // it looks about, and as it breathes to where its fire goes (the rig hangs upside down in its group, so its head turns the
+    // other way about)
+    const at = breath.current?.over[0], looks = at ? clamp(-wrapAngle(figureTurn(yawTo(g.position, at)) - g.rotation.y), -TURNS_ITS_HEAD, TURNS_ITS_HEAD) : Math.sin(t.current * cfg.headRate) * 0.35;
+    rig.head.rotation.y += clamp(looks - rig.head.rotation.y, -TURNS * dt, TURNS * dt);
 
     // dragonfire (game/dragonfire.ts): what is alight takes another hit, and may
     // leap to a neighbour; with nothing alight the breath finds a fresh target
     breathCd.current -= dt;
+    // (its fire is on its way before that)
+    if (breathCd.current <= FLIES && !breath.current && !aimed.current) {
+      aimed.current = true;
+      breath.current = { t: 0, over: takeAim(fire.current) };
+      audio.playAt('flame', g.position.x, g.position.z, 1);
+    }
     if (breathCd.current <= 0) {
       breathCd.current = cfg.breathEvery;
+      aimed.current = false;
       breathe(fire.current, cfg);
     }
     // what is alight burns for as long as it stands, and flares with every breath
@@ -143,6 +158,7 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
       <group ref={group} position={[cfg.circleR, cfg.altitude, 0]}>
         <primitive object={rig.root} />
       </group>
+      <DragonBreath breath={breath} mouth={rig.mouth} />
       {[0, 1, 2].map((i) => (
         <mesh key={i} ref={(el) => { blazes.current[i] = el; }} geometry={BLAZE} material={flames} visible={false}>
           <Shine light={LIGHTS.blaze} position={[0, 1, 0]} share={() => (blazes.current[i]?.visible ? 0.35 + 0.65 * flaring(fire.current.burning[i]) : 0)} />
@@ -190,10 +206,36 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
   };
   endRef.current = end;
 
+  const beginRef = useRef<() => void>(() => {});
+  beginRef.current = () => {
+    const st = useGameStore.getState();
+    // Wave 38 (A1): rolled once, here, fixed for the fight — the shared
+    // bossTierScale curve (game/bossEncounter.ts).
+    hitsToRoutRef.current = Math.round(cfg.hitsToRoutBase * bossTierScale(cfg.boss));
+    cfg.air.busy = true;
+    st.notify(cfg.lines.descends, true, 'flame');
+    audio.play('horn', 0.95);
+    audio.play('warcry', 0.7);
+    // Wave 57 (F5): a one-shot, dragon-specific flavor line. The
+    // extraction has no dragon-specific fear/look-up pose (none among its
+    // 92 clips; anim_c_surprisestartle is the nearest, OPEN-013), so
+    // reusing flee_to_safety verbatim (see ai/actions/flee.ts) gives zero
+    // dragon flavor on its own — a named villager's own line, fired once
+    // in this same one-time roll branch (mirrors the horn/warcry calls
+    // just above), is the achievable distinguishing touch without new
+    // movement.
+    if (st.villagers.length) {
+      const v = pick(st.villagers);
+      st.notify(cfg.lines.scream(v.name), true, 'warn');
+    }
+    setActive(true);
+  };
+
   // test hook, same convention as the rest of window.__kk*
   useEffect(() => {
     exposeDebug(cfg.debugKey, {
       get active() { return active; },
+      begin: () => { if (!active) beginRef.current(); },
       end: (routed: boolean) => endRef.current(routed),
     });
   }, [active, cfg.debugKey]);
@@ -213,26 +255,7 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
       if (!cfg.allowed(st)) return;
       lastNightChecked.current = worldEnv.dayCount;
       if (Math.random() < cfg.rollChance) {
-        // Wave 38 (A1): rolled once here, fixed for the fight — the shared
-        // bossTierScale curve (game/bossEncounter.ts).
-        hitsToRoutRef.current = Math.round(cfg.hitsToRoutBase * bossTierScale(cfg.boss));
-        cfg.air.busy = true;
-        st.notify(cfg.lines.descends, true, 'flame');
-        audio.play('horn', 0.95);
-        audio.play('warcry', 0.7);
-        // Wave 57 (F5): a one-shot, dragon-specific flavor line. The
-        // extraction has no dragon-specific fear/look-up pose (none among its
-        // 92 clips; anim_c_surprisestartle is the nearest, OPEN-013), so
-        // reusing flee_to_safety verbatim (see ai/actions/flee.ts) gives zero
-        // dragon flavor on its own — a named villager's own line, fired once
-        // in this same one-time roll branch (mirrors the horn/warcry calls
-        // just above), is the achievable distinguishing touch without new
-        // movement.
-        if (st.villagers.length) {
-          const v = pick(st.villagers);
-          st.notify(cfg.lines.scream(v.name), true, 'warn');
-        }
-        setActive(true);
+        beginRef.current();
       }
     }
   });
