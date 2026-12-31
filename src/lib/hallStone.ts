@@ -14,8 +14,8 @@ export interface About { x: number; z: number; high: number; windows: readonly M
 /** how long a stone falls (seconds), from how high (metres); how much later it comes for every metre from the middle of the floor,
  *  and by how much one is later than its neighbour at the most */
 const FALL = { takes: 0.55, from: 4.5, outward: 0.16, apart: 0.5 };
-/** when the first of them lies, and when the last does of those that are no farther than so many metres from the middle (seconds) */
-export const landing = (far: number): [first: number, last: number] => [FALL.takes, FALL.outward * far + FALL.apart + FALL.takes];
+/** between when and when they land, those that are from `near` to `far` from the middle, in metres (seconds) */
+export const landing = (near: number, far: number): [first: number, last: number] => [FALL.outward * near + FALL.takes, FALL.outward * far + FALL.apart + FALL.takes];
 
 /** numbers from 0 to 1 that are always the same for the same stone */
 const CHANCE = /* glsl */`

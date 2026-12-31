@@ -39,15 +39,14 @@ const ABOUT: About = {
   })),
 };
 const madeOf = <M extends THREE.Material>(material: M) => ({ material, renderOrder: 0 }) satisfies Look;
-/** what the stones are of that lie there, those that come down just now, and those still to come; and how far the last of them is
- *  from the first (metres) */
-interface Looks { lying: ReturnType<typeof ofStone>; coming: ReturnType<typeof ofStone>; bare: ReturnType<typeof ofStone>; far: number }
+/** what the stones are of that lie there, those that come down just now, and those still to come */
+interface Looks { lying: ReturnType<typeof ofStone>; coming: ReturnType<typeof ofStone>; bare: ReturnType<typeof ofStone> }
 const ofStone = (about: About | null, middle: readonly [x: number, z: number], bare = false) => madeOf(new HallStone(about, middle, bare));
 const IN_THE_FLOOR = [FLOOR_AT.x * STUD, FLOOR_AT.z * STUD] as const;
-const FLOOR: Looks = { lying: ofStone(ABOUT, IN_THE_FLOOR), coming: ofStone(ABOUT, IN_THE_FLOOR), bare: ofStone(ABOUT, IN_THE_FLOOR, true), far: 24.5 * STUD };
+const FLOOR: Looks = { lying: ofStone(ABOUT, IN_THE_FLOOR), coming: ofStone(ABOUT, IN_THE_FLOOR), bare: ofStone(ABOUT, IN_THE_FLOOR, true) };
 /** ...and those on a wall. Each thing that hangs there has a clock of its own */
 const LYING = ofStone(null, [0, 0]), BARE = ofStone(null, [0, 0], true);
-const onAWall = (): Looks => ({ lying: LYING, coming: ofStone(null, [0, 0]), bare: BARE, far: 14 * STUD });
+const onAWall = (): Looks => ({ lying: LYING, coming: ofStone(null, [0, 0]), bare: BARE });
 const SHIELD = onAWall(), PICTURES = Object.fromEntries(PICTURE_IDS.map((id) => [id, onAWall()])) as Record<PictureId, Looks>;
 const PANES = madeOf(new CrystalMaterial({ emissiveIntensity: 0.85, roughness: 0.7 })), GEMS = madeOf(new CrystalMaterial({ emissiveIntensity: 0.6 }));
 /** a jewel on a shield whose talent sleeps */
@@ -65,34 +64,39 @@ const A_MOMENT = 0.5;
 /** one hears a stone fall no more often than this, however many there are and wherever they do (milliseconds); and when one did last */
 const APART = 130;
 let heard = 0;
-function hear(): void {
+/** whether one did just now */
+function hear(): boolean {
   const now = performance.now();
-  if (now - heard < APART) return;
+  if (now - heard < APART) return false;
   heard = now;
   audio.play('brick_link', 0.2);
+  return true;
 }
 /** a stone by where it lies and by its colour: another plate on the same spot is another stone */
 const nameOf = ({ at, colour }: Brick) => `${at.join()} ${colour}`;
 
 /** The stones of a mosaic. Those that nobody has seen lie there yet come down in front of them: all of them on the first visit, or
  *  of another floor or shield, and later on those of a new level, or those that were poured since. */
-function Stones({ place, of, looks: { lying: LIES, coming: COMES, bare: BED, far } }: { place: string; of: Mosaic; looks: Looks }) {
+function Stones({ place, of, looks: { lying: LIES, coming: COMES, bare: BED } }: { place: string; of: Mosaic; looks: Looks }) {
   useModel(urlOf(TILE)); // (none falls before there is anything to see of it)
   const { since } = COMES.material, turn = useRef<{ of: Mosaic; was: Mosaic | undefined }>({ of, was: seen.get(place) });
   // (what changed before any of it fell, one step after the other behind an open window, falls all together)
   if (turn.current.of !== of) turn.current = { of, was: since.value < 0 ? turn.current.was : turn.current.of };
   const { was } = turn.current;
   useEffect(() => { seen.set(place, of); }, [place, of]);
-  const [first, last] = landing(far), { lying, coming } = useMemo(() => {
+  const { lying, coming, lands } = useMemo(() => {
     const old = new Set(was?.id === of.id ? was.laid.map(nameOf) : []), isNew = (it: Brick) => !calm() && !old.has(nameOf(it));
-    return { lying: of.laid.filter((it) => !isNew(it)), coming: of.laid.filter(isNew) };
-  }, [of, was]);
-  useLayoutEffect(() => { since.value = -A_MOMENT; }, [since, coming]);
+    const news = of.laid.filter(isNew), { middle } = COMES.material, far = news.map(({ at: [x, , z] }) => Math.hypot(x * STUD - middle[0], z * STUD - middle[1])).sort((a, b) => a - b);
+    return { lying: of.laid.filter((it) => !isNew(it)), coming: news, lands: news.length ? landing(far[0], far[far.length - 1]) : null };
+  }, [of, was, COMES]);
+  /** how many of them one can still hear: a few stones make no more noise than so many */
+  const still = useRef(0);
+  useLayoutEffect(() => { since.value = -A_MOMENT; still.current = coming.length; }, [since, coming]);
   // (none begins to fall behind an open window, such as the one in which another floor is chosen)
   useWorldFrame((_, dt) => {
     if (since.value < 0 && useGameStore.getState().panel !== 'none') return;
     since.value += dt;
-    if (coming.length && since.value > first && since.value < last) hear();
+    if (lands && still.current && since.value > lands[0] && since.value < lands[1] && hear()) still.current--;
   });
   return (
     <>
@@ -179,7 +183,10 @@ function Picture({ id }: { id: PictureId }) {
 
 /** the shield that one wears, over the throne, and banners in its colours down the hall */
 function Shield({ levels }: { levels: Levels }) {
-  const mosaic = useGameStore((s) => s.mosaic), { shield } = mosaic, laid = useMemo(() => lyingOn(mosaic, levels), [mosaic, levels]);
+  const mosaic = useGameStore((s) => s.mosaic), { shield } = mosaic, now = useMemo(() => lyingOn(mosaic, levels), [mosaic, levels]), kept = useRef(now);
+  // (what is poured into a picture changes nothing here)
+  if (!same(kept.current, now)) kept.current = now;
+  const laid = kept.current;
   const { of, jewels, awake } = useMemo(() => {
     const { jewels: dull, awake: bright, ...stones } = shieldStones(shield, laid, readShield(shield, laid, levels));
     return { of: { id: shield, ...stones } as Mosaic, jewels: dull, awake: bright };

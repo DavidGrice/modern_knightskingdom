@@ -231,5 +231,13 @@ describe('what hangs on the walls', () => {
     const clicks = vi.mocked(audio.play).mock.calls.filter(([name]) => name === 'brick_link').length;
     expect(clicks).toBeGreaterThan(5);
     expect(clicks).toBeLessThan(30);
+    // ...and a few stones no more often than there are of them
+    vi.mocked(audio.play).mockClear();
+    const [one, two] = placesFor(PICTURES.lion, 'smithing');
+    await mounted!.change(() => hang({ poured: { lion: pouredFrom(new Set([...placesFor(PICTURES.lion, 'farming'), one, two])), keep: parts('keep', 'fishing') } }));
+    expect(stones('lion').coming).toBe(2);
+    for (let i = 0; i < 100; i++) { now += 50; await mounted!.frames(1, 1 / 20); }
+    expect(vi.mocked(audio.play).mock.calls.length).toBeGreaterThan(0);
+    expect(vi.mocked(audio.play).mock.calls.length).toBeLessThan(3);
   });
 });

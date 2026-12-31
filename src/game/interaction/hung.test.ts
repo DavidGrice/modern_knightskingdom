@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // The shield and the pictures of the great hall, for whoever stands before them: what E does there, and the page it opens.
 import '@/testing/page';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -71,4 +71,15 @@ it('opens the abilities window on its page, and the key of that window opens it 
   game().setPanel('skills');
   [on, title] = pageOf();
   expect(on).toContain('Shield');
+});
+
+it('goes on at the picture that one has turned to since, not at the one one stands before', () => {
+  act(before('bull'));
+  render(createElement(AbilitiesWindow));
+  const title = () => screen.getAllByRole('heading').map((it) => it.textContent).join(' | '), tab = (name: RegExp) => fireEvent.click(screen.getByRole('tab', { name }));
+  fireEvent.click(screen.getByRole('button', { name: /^The Keep on the Hill/ }));
+  expect(title()).toContain('The Keep on the Hill (0 of 400)');
+  tab(/Shield/);
+  tab(/Pictures/);
+  expect(title()).not.toContain("Cedric's Bull (0 of 400)");
 });

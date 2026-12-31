@@ -55,10 +55,11 @@ describe('HallStone', () => {
     const { vertexShader, fragmentShader } = compiled(new HallStone(null, [0, 0]));
     inOrder(vertexShader, ['varying float vFresh;', 'void main() {', 'vFresh = step( 1.0, way )']);
     inOrder(fragmentShader, ['varying float vFresh;', 'void main() {', '#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vFresh', '#include <lights_fragment_begin>']);
-    const [first, last] = landing(5);
+    const [first, last] = landing(0, 5);
     expect(first).toBeGreaterThan(0.2);
     expect(last).toBeGreaterThan(first);
     expect(last).toBeLessThan(3);
+    expect(landing(4, 5)[0]).toBeGreaterThan(first);
   });
 
   it('is a program of its own for every hall, and for a bare bed, but the same for the stones that lie and those that come', () => {

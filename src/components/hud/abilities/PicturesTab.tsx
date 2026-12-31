@@ -75,7 +75,7 @@ export default function PicturesTab({ steps }: { steps: Steps }) {
     const at = placeOf(e);
     setAim((was) => (at === null ? null : was?.from === at ? was : { skill: places[at], from: at }));
   };
-  const look = (other: PictureId) => { show(other); setAim(null); say(lookWords(other, mosaic)); };
+  const look = (other: PictureId) => { useGameStore.setState({ lookedAt: null }); show(other); setAim(null); say(lookWords(other, mosaic)); };
   const make = (other: PictureId) => { // (which is no step to take back: the goods are spent)
     makeThing(other);
     if (!has(useGameStore.getState().mosaic, other)) return;
