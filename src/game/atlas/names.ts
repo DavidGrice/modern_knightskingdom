@@ -1,11 +1,13 @@
 // What a place is called, for whoever is there: the words beside its round map, and those that stand on the large one.
 import type { MapName } from '@/lib/mapMarks';
 import { ownToWorld } from '@/lib/math';
+import { memoEach } from '@/lib/memo';
 import { capital } from '@/lib/words';
 import { ARENA_ENV_BY_ID, arenaState } from '../arena';
 import { buildingsIn } from '../byWorld';
 import { sizeFor } from '../data/buildables';
 import { CASTLE_AT, CASTLES, RIVAL_WALLS, RIVAL_WALLS_AT, RIVER_BRIDGE, RIVER_BRIDGE_AT, type CastleWorld, type Footing } from '../data/castles';
+import { castleFootOf, castleOfGround, PLATFORM, PLATFORM_GROUND } from '../challengeGrounds/plan';
 import { CULTIVATED_PLOTS } from '../data/cultivatedPlots';
 import { sizeOf, type SetDown } from '../data/dressing';
 import { GROUNDS } from '../data/grounds';
@@ -14,7 +16,7 @@ import { doorLabelOf, INTERIORS } from '../data/interiors';
 import { TERRAIN_REGIONS } from '../data/terrainRegions';
 import { MERCHANT_SPOT } from '../data/trade';
 import { POND, VILLAGE_HUT_HALF, VILLAGE_HUTS } from '../data/world';
-import { TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATION_BY_ID } from '../data/worlds';
+import { isChallengeGround, TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATION_BY_ID } from '../data/worlds';
 import { YARD } from '../deeps/land';
 import { CHAMBERS, HUT, SORTING, TOWER, type Chamber } from '../deeps/plan';
 import { SIDE } from '../gardens/maze';
@@ -88,6 +90,15 @@ const BUILT: Readonly<Record<string, readonly MapName[]>> = {
   'template-06': [castle('The Sister Keep', 'template-06')],
 };
 
+/** ...and what stands at Richard's challenge grounds */
+const atGround = memoEach((ground: string): readonly MapName[] => {
+  const { x, z } = WORLD_DESTINATION_BY_ID[ground].origin, { of } = castleOfGround(ground, false, false);
+  return [
+    named('The castle', 'castle', ...about(castleFootOf(ground), of.filter(({ what }) => what === 'castleHill'))),
+    ...(ground === PLATFORM_GROUND ? [named('The raised platform', 'place', { x: x + PLATFORM.x, z: z + PLATFORM.z }, [PLATFORM.halfX, PLATFORM.halfZ])] : []),
+  ];
+});
+
 const round = ({ x, z }: Spot, across: number, down = across): Area => ({ x: x - across, z: z - down, w: 2 * across, d: 2 * down });
 const chamber = ({ x, z, rx, rz }: Chamber): Area => round({ x, z }, rx, rz);
 /** ...and what the game has laid in places of its own, in studs from their middle */
@@ -123,7 +134,7 @@ export function namesIn(st: Pick<GameState, 'destination' | 'buildings' | 'villa
   if (world === null) return [...AT_HOME, ...NEIGHBORS.filter(({ id }) => !st.villagers.some((v) => v.id === id)), ...houses];
   const { origin } = WORLD_DESTINATION_BY_ID[world];
   return [
-    ...(BUILT[world] ?? []), ...(world === LISTS_WORLD && isListsClear(st.buildings) ? [named('The lists', 'place', LISTS, [2, LISTS_HALF])] : []),
+    ...(isChallengeGround(world) ? atGround(world) : BUILT[world] ?? []), ...(world === LISTS_WORLD && isListsClear(st.buildings) ? [named('The lists', 'place', LISTS, [2, LISTS_HALF])] : []),
     ...(LAID[world]?.(beneath) ?? []).map(([name, of, where]) => { const { halfX, halfZ, ...at } = inWorld(where, origin); return named(name, of, at, [halfX, halfZ]); }),
     // (only a camp that the player has found: what they have not is on no map)
     ...(camp && hideoutOf(st.hideouts, world)?.scouted ? [named(capital(`${camp.band}' camp`), 'place', hideoutSpot(camp), [12, 12])] : []),

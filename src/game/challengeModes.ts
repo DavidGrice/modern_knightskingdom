@@ -9,7 +9,7 @@
 //   challenge-1  Build Race   (existing, unchanged — buildChallenge.ts)
 //   challenge-2  Gather Race
 //   challenge-3  Defend the Plot
-//   challenge-4  Joust Gauntlet
+//   challenge-4  the ring race (joust…, for it was called the Joust Gauntlet)
 //   challenge-5  Gather Race   (reused)
 //   challenge-6  Defend the Plot (reused)
 //
@@ -31,6 +31,7 @@
 // meshes stay in the component.
 import type { EnemyKind } from './data/enemies';
 import type { SoundName } from '@/lib/audio';
+import { coursesOf, MARKERS, markersOf } from './challengeGrounds/plan';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { exposeDebug } from '@/lib/debugHooks';
 import { tickWaveDefense, type WaveDeps } from './waveDefense';
@@ -62,12 +63,16 @@ export function isJoustChallenge(destId: string | null): boolean {
   return destId === JOUST_CHALLENGE_ID;
 }
 
+/** Whether there is room for somebody at a spot of the world: nothing the player has built there, nor anything else. (Handed in:
+ *  what is solid is known to nobody who may be asked from here.) */
+export type IsFree = (x: number, z: number) => boolean;
+const ANYWHERE: IsFree = () => true;
+
 // ---------------------------------------------------------------------------
-// Gather Race — collect GATHER_TARGET_COUNT markers scattered around the
-// ground's own origin/radius before the clock runs out. Failing (timeout, or
+// Gather Race — collect GATHER_TARGET_COUNT markers that lie on a ring (challengeGrounds/plan.ts) before the clock runs out. Failing (timeout, or
 // walking away) is silent, no penalty — same forgiving tone as
 // buildChallenge.ts's own tickBuildChallenge.
-export const GATHER_TARGET_COUNT = 6;
+export const GATHER_TARGET_COUNT = MARKERS;
 export const GATHER_TIME_MS = 75_000;
 export const GATHER_PICKUP_RADIUS = 2.5;
 
@@ -82,27 +87,25 @@ export const gatherChallengeState: GatherChallengeState = {
   active: false, destId: null, deadline: 0, points: [],
 };
 
-/** Pure geometry — an evenly-spaced ring at half the ground's own radius, the
- *  same on each of them, as there is no real floor data for one alone.
- *  Absolute world coordinates (dest.origin + offset), matching every other absolute-space
- *  system that touches a challenge ground (enemy positions, game/enemyAi/,
- *  the arena's own ring spawns) — NOT local-to-origin the way
- *  DestinationScope.tsx's claimed-building children are, since this is read
- *  by flat, top-level components (ChallengeRunner.tsx), not ones nested
- *  inside that origin-offset <group>. */
-function gatherTargetOffsets(destId: string): { x: number; z: number }[] {
-  const dest = WORLD_DESTINATION_BY_ID[destId];
-  return Array.from({ length: GATHER_TARGET_COUNT }, (_, i) => {
-    const a = (i / GATHER_TARGET_COUNT) * Math.PI * 2;
-    return { x: dest.origin.x + Math.sin(a) * dest.radius * 0.5, z: dest.origin.z + Math.cos(a) * dest.radius * 0.5 };
+/** how far a marker is moved, and how many ways it is tried, where the player has built on its spot (metres) */
+const ASIDE = [0, 4, 8, 12], WAYS = 8;
+/** the markers, in the world (as the enemies' places are, and the player's own) */
+function gatherTargets(destId: string, isFree: IsFree): { x: number; z: number }[] {
+  const { origin } = WORLD_DESTINATION_BY_ID[destId];
+  return markersOf(destId).map(({ x, z }) => {
+    const tried = ASIDE.flatMap((far) => Array.from({ length: far ? WAYS : 1 }, (_, i) => {
+      const round = (i / WAYS) * Math.PI * 2;
+      return { x: origin.x + x + Math.sin(round) * far, z: origin.z + z + Math.cos(round) * far };
+    }));
+    return tried.find((at) => isFree(at.x, at.z)) ?? tried[0];
   });
 }
 
-export function startGatherChallenge(destId: string) {
+export function startGatherChallenge(destId: string, isFree: IsFree = ANYWHERE) {
   gatherChallengeState.active = true;
   gatherChallengeState.destId = destId;
   gatherChallengeState.deadline = gameClock.now() + GATHER_TIME_MS;
-  gatherChallengeState.points = gatherTargetOffsets(destId).map((p) => ({ ...p, collected: false }));
+  gatherChallengeState.points = gatherTargets(destId, isFree).map((p) => ({ ...p, collected: false }));
 }
 
 /** CLN-20 · one frame of the Gather Race's rules (ChallengeRunner draws the markers straight after, from the state
@@ -254,46 +257,56 @@ export function tickDefend(
 }
 
 // ---------------------------------------------------------------------------
-// Joust Gauntlet — nothing of the joust with Richard (tilt/), who rides at the player with a lance. Ride/run through
-// JOUST_RING_COUNT rings in sequence, each with its own short active window;
-// hitting a ring while it's "hot" scores precision by how early the hit
-// landed. Only challenge-4 gets this — the most novel of the three, not
-// worth duplicating onto a second ground per this wave's own scope call.
+// The ring race (the Joust Gauntlet) — nothing of the joust with Richard (tilt/), who rides at the player with a lance. Ride or
+// run through JOUST_RING_COUNT rings in turn, that stand in a wide bend beside the road (challengeGrounds/plan.ts). The first is gold
+// until the player comes through it. From then on each is gold for JOUST_RING_ACTIVE_MS, and counts the more the sooner they are
+// there: in full at a gallop, a good deal at a run, and something at a walk. Only challenge-4 has it.
 export const JOUST_RING_COUNT = 5;
-export const JOUST_TIME_MS = 45_000;
+/** for all of it, the way to the first ring with it */
+export const JOUST_TIME_MS = 90_000;
 export const JOUST_RING_RADIUS = 2.2;
-export const JOUST_RING_ACTIVE_MS = 1200;
+export const JOUST_RING_ACTIVE_MS = 8000;
+/** whoever is through a ring as soon as this has done it as well as one can */
+export const JOUST_FULL_MS = 2500;
 
 interface JoustChallengeState {
   active: boolean;
   destId: string | null;
   deadline: number;
+  /** where the rings stand (in the world), as they were set up when the race began, and which way one comes through each: a turn
+   *  about the upright, 0 for along z */
+  rings: { x: number; z: number; turn: number }[];
   ringIndex: number;
   ringActivatedAt: number; // gameClock.now() timestamp the CURRENT ring went hot
   hits: number;
   precisionSum: number;
 }
 export const joustChallengeState: JoustChallengeState = {
-  active: false, destId: null, deadline: 0, ringIndex: 0, ringActivatedAt: 0, hits: 0, precisionSum: 0,
+  active: false, destId: null, deadline: 0, rings: [], ringIndex: 0, ringActivatedAt: 0, hits: 0, precisionSum: 0,
 };
 
-/** Same evenly-spaced-ring geometry as gatherTargetOffsets, a touch wider
- *  (0.55x radius vs 0.5x) so the two mechanics don't visually coincide on
- *  the rare "two grounds share a layout" coincidence — not that it would
- *  matter mechanically, since only one ground's mechanic is ever active
- *  under the player at a time. */
-export function joustRingOffsets(destId: string): { x: number; z: number }[] {
-  const dest = WORLD_DESTINATION_BY_ID[destId];
-  return Array.from({ length: JOUST_RING_COUNT }, (_, i) => {
-    const a = (i / JOUST_RING_COUNT) * Math.PI * 2;
-    return { x: dest.origin.x + Math.sin(a) * dest.radius * 0.55, z: dest.origin.z + Math.cos(a) * dest.radius * 0.55 };
+/** every so many metres of the way from ring to ring it is seen whether that is free */
+const LOOK = 3;
+/** The course for a race: the first of the ground's that is free all along, or else the one with the least in the way. */
+function courseFor(destId: string, isFree: IsFree): JoustChallengeState['rings'] {
+  const { origin } = WORLD_DESTINATION_BY_ID[destId];
+  const blocked = (course: readonly { x: number; z: number }[]) => course.slice(1).reduce((sum, to, i) => {
+    const from = course[i], many = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / LOOK);
+    const spots = Array.from({ length: many + 1 }, (_, n) => isFree(origin.x + from.x + (to.x - from.x) * n / many, origin.z + from.z + (to.z - from.z) * n / many));
+    return sum + spots.filter((free) => !free).length;
+  }, 0);
+  const [course] = coursesOf(destId).map((rings) => ({ rings, inTheWay: blocked(rings) })).sort((a, b) => a.inTheWay - b.inTheWay);
+  return (course?.rings ?? []).map(({ x, z }, i, { length }) => {
+    const from = course.rings[Math.max(0, i - 1)], to = course.rings[Math.min(length - 1, i + 1)];
+    return { x: origin.x + x, z: origin.z + z, turn: Math.atan2(to.x - from.x, to.z - from.z) };
   });
 }
 
-export function startJoustChallenge(destId: string) {
+export function startJoustChallenge(destId: string, isFree: IsFree = ANYWHERE) {
   joustChallengeState.active = true;
   joustChallengeState.destId = destId;
   joustChallengeState.deadline = gameClock.now() + JOUST_TIME_MS;
+  joustChallengeState.rings = courseFor(destId, isFree);
   joustChallengeState.ringIndex = 0;
   joustChallengeState.ringActivatedAt = gameClock.now();
   joustChallengeState.hits = 0;
@@ -313,7 +326,7 @@ function finishJoust(st: Pick<Store, 'addItems' | 'addXp' | 'notify'>) {
   st.notify(`You ran through ${j.hits} of ${JOUST_RING_COUNT} rings.${bonus > 0 ? ` +${bonus} gold.` : ' You can try again whenever you like.'}`, true, 'spear');
 }
 
-/** CLN-20 · one frame of the Joust Gauntlet's rules (ChallengeRunner colours the rings straight after, from the
+/** CLN-20 · one frame of the ring race's rules (ChallengeRunner colours the rings straight after, from the
  *  state this leaves). `now` is the frame's one clock read: it is the deadline test, the ring's elapsed time AND the
  *  next ring's `ringActivatedAt`. The thud is played between the precision being banked and the ring advancing. */
 export function tickJoust(
@@ -329,12 +342,12 @@ export function tickJoust(
       j.active = false;
       finishJoust(st);
     } else {
-      const rings = joustRingOffsets(j.destId);
-      const ring = rings[j.ringIndex];
-      const elapsed = now - j.ringActivatedAt;
+      const ring = j.rings[j.ringIndex];
+      // (the first waits for them, however long it takes them to get there)
+      const elapsed = j.ringIndex === 0 ? 0 : now - j.ringActivatedAt;
       const hit = ring && Math.hypot(deps.player.x - ring.x, deps.player.z - ring.z) < JOUST_RING_RADIUS;
       if (hit) {
-        const precision = Math.max(0, 1 - elapsed / JOUST_RING_ACTIVE_MS);
+        const precision = Math.max(0, Math.min(1, (JOUST_RING_ACTIVE_MS - elapsed) / (JOUST_RING_ACTIVE_MS - JOUST_FULL_MS)));
         j.hits += 1;
         j.precisionSum += precision;
         deps.play('thud', 0.7);

@@ -13,6 +13,7 @@ import { HIDEOUT_AT, hideoutSpot } from '../data/hideouts';
 import { INTERIORS, pocketFor } from '../data/interiors';
 import { measured } from '../data/modelSizes';
 import { ARENA_ORIGIN, ARENA_RADIUS, WORLD_DESTINATION_BY_ID } from '../data/worlds';
+import { planOf } from '../challengeGrounds/plan';
 import { dungeonState } from '../dungeon';
 import { MAZE } from '../gardens/plan';
 import { goByFloorOf, mountGround, unmountGround } from '../ground';
@@ -136,9 +137,21 @@ describe('a world', () => {
     const here = land(), piece = pieceOf(here, { minX: origin.x - 50, maxX: origin.x + 50, minZ: origin.z - 50, maxZ: origin.z + 50 });
     expect([here.beyond, piece.heightAt(origin.x, origin.z), here.ways.length > 0]).toEqual(['grass', 2, true]);
     expect([many(here, 'keep'), here.built.some(({ kind, x, z }) => kind === 'tower' && Math.hypot(x - origin.x - 9, z - origin.z) < 2)]).toEqual([1, true]);
-    useGameStore.setState({ destination: 'challenge-1', buildings: [] });
-    ground('challenge-1');
-    expect(land().beyond).toBe('none'); // (a challenge ground ends where its bricks do)
+  });
+
+  it('is grass with a road up to a castle at a challenge ground, whose trees make way for the plot they claim there', () => {
+    const { x, z } = WORLD_DESTINATION_BY_ID['challenge-3'].origin;
+    useGameStore.setState({ destination: 'challenge-3', buildings: [] });
+    ground('challenge-3');
+    const here = land(), piece = pieceOf(here, { minX: x - 50, maxX: x + 50, minZ: z - 50, maxZ: z + 50 }), [tree] = here.trees.filter((one) => Math.hypot(one.x - x, one.z - z) < 170);
+    expect([here.beyond, many(here, 'keep'), piece.kindAt(x + 32, z - 19), piece.kindAt(x + 32, z + 10)]).toEqual(['grass', 1, 'floor', 'grass']);
+    // (one road, from the castle to the north as far as the hills)
+    expect(Math.max(...here.ways.flatMap(({ line }) => line.map(([, to]) => to))) - z).toBeCloseTo(planOf('challenge-3').foot - 0.6, 1);
+    expect(Math.min(...here.ways.flatMap(({ line }) => line.map(([, to]) => to))) - z).toBeLessThan(-250);
+    expect(land()).toBe(here);
+    useGameStore.setState({ claimedWorlds: { 'challenge-3': { x: tree.x, z: tree.z, groundY: 0 } } });
+    expect(land().trees).not.toContainEqual(tree);
+    expect(land().trees.length).toBeGreaterThan(here.trees.length - 20);
   });
 
   it('is as its bricks lie, if it is a place of our own', () => {

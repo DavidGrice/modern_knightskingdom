@@ -140,8 +140,8 @@ function inTheWorld(destination: string, feet: Feet, { x, z }: Spot): Spot {
  *  (So how steep a slope they get up follows from how wide they are: where it rises by a step within that, some 2.4 metres
  *  to one. It takes them a while, too: locomotion.ts's paceOn.)
  *
- *  Not at the challenge grounds, whose landscapes are drawn four times as large: a kerb there is as high as a house, and
- *  Richard's third challenge is played on top of a slab 25 m up that one gets onto by walking at it (data/campaign.ts). */
+ *  Not at the challenge grounds: as far as one can walk there the land is level (challengeGrounds/), and whatever stands on it
+ *  is solid by itself (solids.ts). The slope under the platform's ramp is no wall to whoever walks beside it. */
 function outOfLand(feet: Feet, to: Spot): Spot {
   // the ground there, and not only their feet, which come up to it a little later: from far below it on the way in
   const stands = Math.max(feet.y, destinationGroundY(feet.x, feet.z));

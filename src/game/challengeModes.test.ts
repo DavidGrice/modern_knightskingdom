@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  defendChallengeState, gatherChallengeState, joustChallengeState, joustRingOffsets,
+  defendChallengeState, gatherChallengeState, joustChallengeState,
   startDefendChallenge, startGatherChallenge, startJoustChallenge,
   tickDefend, tickGather, tickJoust, type ChallengeDeps, type DefendRun,
-  isDefendChallenge, isGatherChallenge, isJoustChallenge,
+  isDefendChallenge, isGatherChallenge, isJoustChallenge, JOUST_RING_COUNT, JOUST_TIME_MS, GATHER_TIME_MS,
 } from './challengeModes';
 import { BUILD_CHALLENGE_ID } from './buildChallenge';
+import { arrivalOf, coursesOf, markersOf } from './challengeGrounds/plan';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
+import { roomFor, within } from './solidGeometry';
+import { solidsIn, standingSolids } from './solids';
 import type { WaveEnemy } from './waveDefense';
 import { gameClock } from './clock';
 
@@ -42,11 +45,22 @@ function dice(...values: number[]) {
   return left;
 }
 
+/** where the player comes to a ground */
+function arrival(ground: string) {
+  const { x, z } = WORLD_DESTINATION_BY_ID[ground].origin;
+  return { x, z: z + arrivalOf(ground) };
+}
+/** somebody goes so many metres towards a spot */
+function towards(who: { x: number; z: number }, to: { x: number; z: number }, step: number) {
+  const far = Math.hypot(to.x - who.x, to.z - who.z), part = Math.min(1, step / (far || 1));
+  who.x += (to.x - who.x) * part; who.z += (to.z - who.z) * part;
+}
+
 beforeEach(() => {
   vi.spyOn(gameClock, 'now').mockReturnValue(1000);
   Object.assign(gatherChallengeState, { active: false, destId: null, deadline: 0, points: [] });
   Object.assign(defendChallengeState, { active: false, destId: null, deadline: 0, plotHp: 100 });
-  Object.assign(joustChallengeState, { active: false, destId: null, deadline: 0, ringIndex: 0, ringActivatedAt: 0, hits: 0, precisionSum: 0 });
+  Object.assign(joustChallengeState, { active: false, destId: null, deadline: 0, rings: [], ringIndex: 0, ringActivatedAt: 0, hits: 0, precisionSum: 0 });
   dice();
 });
 afterEach(() => { vi.restoreAllMocks(); });
@@ -109,6 +123,36 @@ describe('the Gather Race', () => {
     expect(g.active).toBe(false);
     expect(g.points[4].collected).toBe(false);
     expect(w.calls).toEqual([['notify', 'Time is up! You reached 2 of 6 markers. You can try again whenever you like.']]);
+  });
+});
+
+describe('the markers of the Gather Race', () => {
+  it('lie where one can run to every one of them in time, on both grounds', () => {
+    for (const ground of [GATHER, 'challenge-5']) {
+      startGatherChallenge(ground);
+      const w = world({ destination: ground });
+      Object.assign(w.player, arrival(ground));
+      let now = 1000;
+      // the nearest first, at a run of 7 m/s, and a tenth of a second to a step
+      while (gatherChallengeState.active) {
+        const to = gatherChallengeState.points.filter((p) => !p.collected).sort((a, b) => Math.hypot(a.x - w.player.x, a.z - w.player.z) - Math.hypot(b.x - w.player.x, b.z - w.player.z))[0];
+        if (to) towards(w.player, to, 0.7);
+        tickGather(w.st, now += 100, w.deps);
+      }
+      expect(w.calls.at(-1)![1], ground).toMatch(/You reached every marker!/);
+      expect(now - 1000).toBeLessThan(0.8 * GATHER_TIME_MS);
+    }
+  });
+
+  it('make way for what the player has built on their spots', () => {
+    const { x, z } = WORLD_DESTINATION_BY_ID[GATHER].origin, [first] = markersOf(GATHER);
+    const free = (at: { x: number; z: number }) => Math.hypot(at.x - x - first.x, at.z - z - first.z) > 5;
+    startGatherChallenge(GATHER, (ax, az) => free({ x: ax, z: az }));
+    expect(gatherChallengeState.points.every(free)).toBe(true);
+    expect(gatherChallengeState.points.slice(1).map((p) => ({ x: p.x - x, z: p.z - z }))).toEqual(markersOf(GATHER).slice(1).map((m) => ({ x: expect.closeTo(m.x, 6), z: expect.closeTo(m.z, 6) })));
+    // with everything taken they lie where they always do
+    startGatherChallenge(GATHER, () => false);
+    expect(gatherChallengeState.points[0]).toMatchObject({ x: x + first.x, z: z + first.z });
   });
 });
 
@@ -230,9 +274,9 @@ describe('Defend the Plot', () => {
   });
 });
 
-describe('the Joust Gauntlet', () => {
+describe('the ring race', () => {
   const riding = () => world({ destination: JOUST });
-  const onRing = (w: ReturnType<typeof world>, i: number, off = 0) => { const ring = joustRingOffsets(JOUST)[i]; w.player.x = ring.x + off; w.player.z = ring.z; };
+  const onRing = (w: ReturnType<typeof world>, i: number, off = 0) => { const ring = joustChallengeState.rings[i]; w.player.x = ring.x + off; w.player.z = ring.z; };
 
   it('ends without a word when the player has left the ground', () => {
     startJoustChallenge(JOUST);
@@ -242,34 +286,105 @@ describe('the Joust Gauntlet', () => {
     expect(w.calls).toEqual([]);
   });
 
-  it('scores a ring struck by how soon it was struck, with a thud, and lights the next from that moment', () => {
-    startJoustChallenge(JOUST); // the first ring is hot from 1000
+  /** it is ridden from the arrival at so many m/s: what is said at its end, and when that is */
+  const ride = (speed: number) => {
+    startJoustChallenge(JOUST);
+    const w = riding(), j = joustChallengeState;
+    Object.assign(w.player, arrival(JOUST));
+    let now = 1000;
+    while (j.active) {
+      towards(w.player, j.rings[j.ringIndex], speed / 20);
+      tickJoust(w.st, now += 50, w.deps);
+    }
+    return { hits: j.hits, share: j.precisionSum / JOUST_RING_COUNT, took: now - 1000, said: w.calls.at(-1)![1] };
+  };
+
+  it('can be won: at a gallop in full, and at a run, a trot or a walk with something less', () => {
+    const [gallop, run, trot, walk] = [11, 7, 6, 4].map(ride);
+    for (const race of [gallop, run, trot, walk]) {
+      expect(race.hits).toBe(JOUST_RING_COUNT);
+      expect(race.took).toBeLessThan(JOUST_TIME_MS / 2);
+    }
+    expect(gallop.share).toBe(1);
+    expect(gallop.said).toBe('You ran through 5 of 5 rings. +60 gold.');
+    expect(run.share).toBeGreaterThan(0.85);
+    expect(trot.share).toBeLessThan(run.share);
+    expect(walk.share).toBeGreaterThan(0.4);
+    expect(walk.share).toBeLessThan(0.7);
+  });
+
+  it('has room for a rider all along both its courses', () => {
+    const { x, z } = WORLD_DESTINATION_BY_ID[JOUST].origin, rider = { r: 1.2, low: 0.3, high: 2.6 };
+    for (const course of coursesOf(JOUST)) for (const [i, from] of course.slice(0, -1).entries()) {
+      for (let part = 0; part <= 1; part += 1 / 32) {
+        const ax = x + from.x + (course[i + 1].x - from.x) * part, az = z + from.z + (course[i + 1].z - from.z) * part;
+        expect(roomFor(within(solidsIn(JOUST), ax, az, 3), standingSolids(JOUST), ax, az, rider), `${ax - x},${az - z}`).toBe(true);
+      }
+    }
+  });
+
+  it('is ridden on the other side of the road where the player has built on the first, also between two rings', () => {
+    const { x } = WORLD_DESTINATION_BY_ID[JOUST].origin;
+    const side = () => new Set(joustChallengeState.rings.map((ring) => Math.sign(ring.x - x)));
+    startJoustChallenge(JOUST);
+    expect(side()).toEqual(new Set([-1]));
+    const [a, b] = joustChallengeState.rings, between = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+    startJoustChallenge(JOUST, (ax, az) => Math.hypot(ax - between.x, az - between.z) > 4);
+    expect(side()).toEqual(new Set([1]));
+    // both are taken: the one with the least in the way
+    startJoustChallenge(JOUST, (ax, az) => ax > x ? az > between.z : Math.hypot(ax - between.x, az - between.z) > 4);
+    expect(side()).toEqual(new Set([-1]));
+  });
+
+  it('has its rings stand across the way one comes', () => {
+    startJoustChallenge(JOUST);
+    const { rings } = joustChallengeState;
+    rings.slice(1).forEach((to, i) => {
+      const from = rings[i], way = Math.atan2(to.x - from.x, to.z - from.z);
+      expect(Math.cos(way - to.turn), `${i + 1}`).toBeGreaterThan(0.95);
+    });
+  });
+
+  it('keeps the first ring gold until the player comes, and lights the next from that moment', () => {
+    startJoustChallenge(JOUST); // at 1000
     const w = riding();
     onRing(w, 0, 2.3);
-    tickJoust(w.st, 1100, w.deps); // outside the ring's 2.2 m: not struck
-    expect(joustChallengeState.hits).toBe(0);
+    tickJoust(w.st, 31_000, w.deps); // outside the ring's 2.2 m: not struck
+    expect(joustChallengeState).toMatchObject({ hits: 0, ringIndex: 0 });
     onRing(w, 0, 2.1);
-    tickJoust(w.st, 1300, w.deps);
-    expect(joustChallengeState).toMatchObject({ hits: 1, precisionSum: 0.75, ringIndex: 1, ringActivatedAt: 1300, active: true });
+    tickJoust(w.st, 32_000, w.deps);
+    expect(joustChallengeState).toMatchObject({ hits: 1, precisionSum: 1, ringIndex: 1, ringActivatedAt: 32_000, active: true });
     expect(w.calls).toEqual([['play', 'thud', 0.7]]);
   });
 
-  it('passes a ring not struck within 1.2 s, at nought', () => {
+  it('counts a later ring by how soon the player is through: in full for 2.5 s, then less and less', () => {
+    for (const [after, share] of [[100, 1], [2500, 1], [5250, 0.5], [7999, 0]]) {
+      startJoustChallenge(JOUST);
+      Object.assign(joustChallengeState, { ringIndex: 1, ringActivatedAt: 1000 });
+      const w = riding();
+      onRing(w, 1);
+      tickJoust(w.st, 1000 + after, w.deps);
+      expect(joustChallengeState).toMatchObject({ hits: 1, precisionSum: expect.closeTo(share, 2), ringIndex: 2 });
+    }
+  });
+
+  it('passes a later ring not struck within 8 s, at nought', () => {
     startJoustChallenge(JOUST);
+    Object.assign(joustChallengeState, { ringIndex: 1, ringActivatedAt: 1000 });
     const w = riding();
-    tickJoust(w.st, 2199, w.deps);
-    expect(joustChallengeState.ringIndex).toBe(0);
-    tickJoust(w.st, 2200, w.deps);
-    expect(joustChallengeState).toMatchObject({ hits: 0, precisionSum: 0, ringIndex: 1, ringActivatedAt: 2200 });
+    tickJoust(w.st, 8999, w.deps);
+    expect(joustChallengeState.ringIndex).toBe(1);
+    tickJoust(w.st, 9000, w.deps);
+    expect(joustChallengeState).toMatchObject({ hits: 0, precisionSum: 0, ringIndex: 2, ringActivatedAt: 9000 });
     expect(w.calls).toEqual([]);
   });
 
   it('is over with the fifth ring: gold and experience by the average over all five, rings never reached counting as nought', () => {
     startJoustChallenge(JOUST);
-    Object.assign(joustChallengeState, { ringIndex: 4, hits: 2, precisionSum: 1.25, ringActivatedAt: 1000 });
+    Object.assign(joustChallengeState, { ringIndex: 4, hits: 2, precisionSum: 1.5, ringActivatedAt: 1000 });
     const w = riding();
     onRing(w, 4);
-    tickJoust(w.st, 1300, w.deps); // 0.75 more: 2.0 over five rings is 0.4
+    tickJoust(w.st, 6250, w.deps); // half more: 2.0 over five rings is 0.4
     expect(joustChallengeState.active).toBe(false);
     expect(w.calls).toEqual([
       ['play', 'thud', 0.7], ['addItems', { gold: 24 }, 'grant'], ['addXp', 'combat', 28],
@@ -280,7 +395,7 @@ describe('the Joust Gauntlet', () => {
   it('is over at its deadline too, and pays nothing — but says so — when nothing was struck', () => {
     startJoustChallenge(JOUST);
     const w = riding();
-    onRing(w, 0); // on the hot ring, and too late: the clock is tested first
+    onRing(w, 0); // on the gold ring, and too late: the clock is tested first
     tickJoust(w.st, joustChallengeState.deadline, w.deps);
     expect(joustChallengeState).toMatchObject({ active: false, hits: 0 });
     expect(w.calls).toEqual([['notify', 'You ran through 0 of 5 rings. You can try again whenever you like.', true]]);

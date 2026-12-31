@@ -36,7 +36,6 @@ were being played, and have somebody hanging in the air: those are put where the
     leftOut   what the game leaves out, by what it is: the toy figures that stand about, most of them. Their runs
     setAnew   the castles and the bridge, which the game sets down there itself, of the models that they are of
               (src/game/data/castles.ts). Their runs
-    overhead  what hangs over the road before a castle's gate, and is no ground to stand on. Its runs
     setOut    what is set out on the land, by what it is: carts, engines, goods. Of each, in the file's units and axes:
         box     two corners of the box it fills once its parts are put right. Nothing else has a corner in there
         ground  how high the land is under the middle of it. Most were set out a little over it, some on the studs of a road's
@@ -137,7 +136,6 @@ LEFT_OUT = {
         347: 'a guard', 394: "one of Cedric's men", 438: 'Cedric',
     },
     'template-07': {2: 'Richard', 45: 'Gilbert'},
-    'challenge-4': {869: 'the shot of a cannon, which the original keeps 500 m off until it is fired'},
 }
 # and what it sets down itself, of its own files of the same models: the castles, with what stands against their walls (the
 # second at the fifth is a corner of walls and towers, with powder laid to either end), and the bridge
@@ -149,13 +147,7 @@ SET_ANEW = {
     },
     'template-06': {'the castle': [583, 669, 830]},
 }
-# and which parts hang over the road before the gate of a castle: its drawbridge, which is up (the one part of the map that the
-# original turns by a pitch of -45 degrees and nothing else), and a banner on its pole
-OVERHEAD = {
-    'challenge-1': [236, 319], 'challenge-2': [33, 136], 'challenge-3': [173, 53], 'challenge-4': [174, 256],
-    'challenge-5': [32, 133], 'challenge-6': [32, 123],
-}
-# and who hangs in the air there: Richard and Cedric at the second, Richard at the last
+# and who hangs in the air at two of the challenge grounds: Richard and Cedric at the second, Richard at the last
 IN_THE_AIR = {'challenge-2': [226, 246], 'challenge-6': [369]}
 
 # and what is set out on their land: models by themselves, on open ground. (Theirs is the measure of a minifigure, but the
@@ -279,7 +271,7 @@ def main():
         print(table(moves_of))
     else:
         print('{\n' + ',\n'.join(f'"{what}":{table(of)}' for what, of in (
-            ('leftOut', left_out_of), ('setAnew', set_anew_of), ('overhead', overhead_of), ('setOut', set_out_of),
+            ('leftOut', left_out_of), ('setAnew', set_anew_of), ('setOut', set_out_of),
             ('roads', roads_of))) + '\n}')
 
 
@@ -317,10 +309,6 @@ def gone_from(name, root):
     """The numbers of the parts of a map that are not drawn as they lie there: left out, or set down anew."""
     return {number for part in [*LEFT_OUT.get(name, []), *(part for parts in SET_ANEW.get(name, {}).values() for part in parts)]
             for number in numbers_in(find(part, root))}
-
-
-def overhead_of(name, path, pictures):
-    return name in OVERHEAD and parts_of([OVERHEAD[name]], path, pictures)[0]
 
 
 def set_out_of(name, path, pictures):

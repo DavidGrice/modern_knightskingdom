@@ -42,7 +42,7 @@ import CampaignMarch from './CampaignMarch';
 import {
   gatherChallengeState, GATHER_TARGET_COUNT,
   DEFEND_SPAWN_INTERVAL_S,
-  joustChallengeState, joustRingOffsets, JOUST_RING_COUNT, JOUST_RING_RADIUS,
+  joustChallengeState, JOUST_RING_COUNT, JOUST_RING_RADIUS,
   tickGather, tickDefend, tickJoust, type ChallengeDeps, type DefendRun,
 } from '@/game/challengeModes';
 import { gameClock } from '@/game/clock';
@@ -98,18 +98,19 @@ export default function ChallengeRunner() {
     tickDefend(defendRun.current, st, dt, now, DEPS);
 
     // -------------------------------------------------------------------
-    // Joust Gauntlet
+    // The ring race
     const j = joustChallengeState;
     tickJoust(st, now, DEPS);
-    const jRings = j.destId ? joustRingOffsets(j.destId) : [];
     for (let i = 0; i < JOUST_RING_COUNT; i++) {
       const mesh = joustRefs.current[i];
       if (!mesh) continue;
-      const ring = jRings[i];
+      const ring = j.rings[i];
       const visible = j.active && !!ring;
       mesh.visible = visible;
       if (visible && ring) {
-        mesh.position.set(ring.x, destinationGroundY(ring.x, ring.z) + 1.2, ring.z);
+        // upright, as high as it is wide, for whoever rides through it
+        mesh.position.set(ring.x, destinationGroundY(ring.x, ring.z) + JOUST_RING_RADIUS, ring.z);
+        mesh.rotation.y = ring.turn;
         const mat = mesh.material as MeshBasicMaterial;
         mat.color.set(i === j.ringIndex ? '#ffcf4d' : i < j.ringIndex ? '#5fae52' : '#8a5a2c');
       }
@@ -117,7 +118,7 @@ export default function ChallengeRunner() {
 
     // -------------------------------------------------------------------
     // Richard's challenge — and G-12b's ring on the site its step marks for a piece (the original's flashing
-    // target), pulsing, on the bake's ground there: up on the raised platform for Challenge III's cannon
+    // target), pulsing, on the ground there: up on the raised platform for Challenge III's cannon
     tickCampaign(st, CAMPAIGN_DEPS);
     const mark = campaignMark(st.destination, st.campaign, st.buildings);
     const ring = markRef.current;
@@ -144,7 +145,7 @@ export default function ChallengeRunner() {
         <meshBasicMaterial color="#ffcf4d" transparent toneMapped={false} />
       </mesh>
       {Array.from({ length: JOUST_RING_COUNT }).map((_, i) => (
-        <mesh key={`joust${i}`} ref={(el) => { joustRefs.current[i] = el; }} visible={false} rotation-x={Math.PI / 2}>
+        <mesh key={`joust${i}`} ref={(el) => { joustRefs.current[i] = el; }} visible={false}>
           <torusGeometry args={[JOUST_RING_RADIUS, 0.2, 8, 24]} />
           <meshBasicMaterial color="#8a5a2c" toneMapped={false} />
         </mesh>

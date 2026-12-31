@@ -121,8 +121,8 @@ describe('the sky', () => {
     // deep in a valley, lower than the meadow outside: as on the ground
     await from(3);
     onTheGround();
-    // at a challenge ground the land painted there is all there is past its edge
-    mountGround('challenge-1', plate(-4200, 0, -4200, 175));
+    // in the arena the land painted there is all there is past its edge
+    mountGround('arena', plate(-4200, 0, 4200, 175));
     await from(128);
     expect([-0.4, -0.05, 0, 0.05].map((up) => hidden(up))).toEqual([0, 0, 0, 0]);
     // and in rain the more of the two hides them

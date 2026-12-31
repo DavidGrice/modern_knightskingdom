@@ -227,7 +227,7 @@ export function campaignWhere(destination: string | null, campaign: Progress, bu
   const cell = 'jailed' in t && campaignCell(ground, buildings);
   if (cell) return asideOf(cell);
   const { origin } = WORLD_DESTINATION_BY_ID[ground];
-  const spot = 'reach' in t ? t.reach : 'talk' in t ? cast[t.talk] : 'act' in t ? gates : 'build' in t || 'place' in t ? t.site : bench;
+  const spot = 'reach' in t ? t.reach : 'talk' in t ? cast[t.talk] : 'act' in t ? gates?.[t.act] : 'build' in t || 'place' in t ? t.site : bench;
   return spot ? { x: origin.x + spot.x, z: origin.z + spot.z } : null;
 }
 
@@ -427,21 +427,33 @@ export function campaignPieceSet(st: Pick<CampaignSnapshot, 'destination' | 'cam
 const GATE_LABEL: Record<GateName, string> = { drawbridge: 'Open the drawbridge', portcullis: 'Raise the portcullis' };
 
 /** the prompt at the ground's gates while its challenge runs, to a player within reach of where its script works
- *  them: the gate it waits on, to be held open; or, while it waits on anything else — or a Trial under way holds the
- *  story, gates and all — the gates named and not to be worked. For else E there is the ground's instant "Return
- *  Home", which a hold on the drawbridge cut short (as a Trial starts) runs straight into while E is still down
+ *  the one it waits on: that gate, to be held open; or, within reach of either while it waits on anything else — or a Trial
+ *  under way holds the story, gates and all — the gates named and not to be worked. For else E there is the ground's instant
+ *  "Return Home", which a hold on the drawbridge cut short (as a Trial starts) runs straight into while E is still down
  *  (holdToAct.ts keeps only a completed hold from firing an instant act). */
 export function campaignGateTarget(destination: string | null, campaign: Progress, x: number, z: number): Target | null {
   const at = cursorAt(destination, campaign);
   const gates = at === null ? undefined : CAMPAIGN[destination!].gates;
   if (!gates) return null;
   const { origin } = WORLD_DESTINATION_BY_ID[destination!];
-  if (Math.hypot(x - (origin.x + gates.x), z - (origin.z + gates.z)) >= gates.r) return null;
-  const beat = CAMPAIGN_BEATS[destination!][at!];
-  if ('wait' in beat && 'act' in beat.wait && !trialRunning(destination!)) {
-    return { id: beat.wait.act, kind: 'campaign_gate', duration: 1.2, actionable: true, label: GATE_LABEL[beat.wait.act], at: { x: origin.x + gates.x, z: origin.z + gates.z } };
+  const isBy = (gate: GateName) => onSite(gates[gate], destination!, x, z);
+  const beat = CAMPAIGN_BEATS[destination!][at!], act = 'wait' in beat && 'act' in beat.wait && !trialRunning(destination!) ? beat.wait.act : null;
+  if (act && isBy(act)) {
+    return { id: act, kind: 'campaign_gate', duration: 1.2, actionable: true, label: GATE_LABEL[act], at: { x: origin.x + gates[act].x, z: origin.z + gates[act].z } };
   }
-  return { id: 'castle_gate', kind: 'campaign_gate', duration: 1.2, actionable: false, label: 'The castle gate' };
+  return isBy('drawbridge') || isBy('portcullis') ? { id: 'castle_gate', kind: 'campaign_gate', duration: 1.2, actionable: false, label: 'The castle gate' } : null;
+}
+
+/** Whether the bridge of a ground's castle is down, and its gate up, as its challenge has it. Where the player works them,
+ *  each is once they have; where a step `opens` the castle, both are from then on. They are where neither is so, and once the
+ *  challenge is done. */
+export function campaignGates(ground: string, campaign: Progress): Record<GateName, boolean> {
+  const beats = CAMPAIGN_BEATS[ground] ?? [], at = campaign[ground] ?? 0;
+  const from = (what: (beat: (typeof beats)[number]) => boolean) => { const n = beats.findIndex(what); return n < 0 || at > n; };
+  const opened = (gate: GateName) => (
+    from((beat) => 'wait' in beat && 'act' in beat.wait && beat.wait.act === gate) && from((beat) => 'wait' in beat && !!CAMPAIGN[ground].steps[beat.step].opens)
+  );
+  return { drawbridge: opened('drawbridge'), portcullis: opened('portcullis') };
 }
 
 /** performAction's: the gate worked — its sound, and the challenge on, if it was waiting on that gate (and no Trial

@@ -100,7 +100,7 @@ describe('what there is to do', () => {
     const FOURTH = 'challenge-4', at = CAMPAIGN_BEATS[FOURTH].findIndex(({ step }) => CAMPAIGN[FOURTH].steps[step].objective.startsWith('Man '));
     act(() => useGameStore.setState({ destination: FOURTH, campaign: { [FOURTH]: at } }));
     render(h(Task, { short: false, folds: false }));
-    expect(document.querySelector('.hud-task')!.textContent).toBe("Challenge IVMan Richard's cannon, on the road below the castle wall's tower, where he stands (Y)");
+    expect(document.querySelector('.hud-task')!.textContent).toBe("Challenge IVMan Richard's cannon, on the road before the wall, where he stands (Y)");
   });
 });
 

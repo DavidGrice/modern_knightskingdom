@@ -238,12 +238,14 @@ describe('the plain that goes on to the horizon', () => {
     expect(plainLevel()).toBeCloseTo(14.5, 6);
     mountGround('template-08', world(-2));
     expect(plainLevel()).toBeCloseTo(-2, 6); // (another place, another plain)
+    mountGround('challenge-1', world(-3));
+    expect(plainLevel()).toBeCloseTo(-3, 6);
     unmountGround();
     expect(plainLevel()).toBe(0);
   });
 
-  it('is not there where the land ends: at a challenge ground, in the arena, in the Crypt, nor before the ground is laid', () => {
-    for (const place of ['challenge-1', 'arena', 'dungeon']) {
+  it('is not there where the land ends: in the arena, in the Crypt, nor before the ground is laid', () => {
+    for (const place of ['arena', 'dungeon']) {
       mountGround(place, world(0));
       expect([place, plainLevel()]).toEqual([place, null]);
     }

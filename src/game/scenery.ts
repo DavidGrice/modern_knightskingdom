@@ -3,7 +3,10 @@
 // more in anybody's way. This is the one place that says so, for what draws it (components/world/Scenery.tsx) and for all
 // who are stopped by it (solids.ts). What each place has is in data/dressing.ts and data/hideouts.ts.
 import { memoEach, memoLast } from '@/lib/memo';
-import { castleStandsOpen } from './castleGates';
+import { buildingsIn } from './byWorld';
+import { castleStands } from './castleGates';
+import { castleOfGround, planOf } from './challengeGrounds/plan';
+import { sizeFor } from './data/buildables';
 import { CASTLE_AT, CASTLES, RIVAL_WALLS, RIVAL_WALLS_AT, RIVER_BRIDGE, RIVER_BRIDGE_AT, type CastleWorld, type Footing } from './data/castles';
 import { SMOKED } from './data/campBuilds';
 import { CEDRICS_BARS, CEDRICS_CAMP, COURT, DOME, FESTIVE, flagOn, guildHall, JOHNS_STORES, LISTS_ON_A_FEAST_DAY, pennantOn, SIEGE_CAMP, sizeOf, type SetDown } from './data/dressing';
@@ -13,7 +16,7 @@ import { CAMP_ARMOURY, CAMP_PARTS, HIDEOUT_AT, hideoutSpot, type HideoutSite, ty
 import { NPC_BY_ID } from './data/npcs';
 import { TERRAIN_REGIONS } from './data/terrainRegions';
 import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, FISHING_DOCK, NPC_KING, SIGNPOST, SPRING_AT, STORM_WORLD } from './data/world';
-import { placeAt, WORLD_DESTINATION_BY_ID } from './data/worlds';
+import { isChallengeGround, placeAt, WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { feastSet } from './feast/now';
 import { DRESSING } from './gardens/plan';
 import { campParts, type PartState } from './hideoutCamp';
@@ -22,7 +25,7 @@ import { isListsClear, LISTS, LISTS_WORLD } from './tilt/grounds';
 import { areListsDressed } from './tilt/now';
 import { useGameStore } from './store/gameStore';
 import { strongholdRot } from './strongholds';
-import type { ClaimedPlot } from './types';
+import type { ClaimedPlot, PlacedBuilding } from './types';
 
 /** things that were set down about a spot, and are turned together: on the ground there, or at the height `y` */
 export interface Setting {
@@ -65,10 +68,26 @@ const ALWAYS: readonly (Setting & { world: string })[] = [
   { world: 'queens-gardens', ...about(WORLD_DESTINATION_BY_ID['queens-gardens'].origin, DRESSING), y: 0 },
 ];
 
-/** the castle of a world, if it has one, with its gate open or shut */
-const castleOf = (world: string) => (open: boolean): Setting[] => (
-  world in CASTLES ? [footed(CASTLE_AT[world as CastleWorld], CASTLES[world as CastleWorld](open))] : []
+/** the castle of a world, if it has one, with its bridge down or up and its gate open or shut (in the eight worlds they move together) */
+const castleOf = (world: string) => (bridge: boolean, gate: boolean): Setting[] => (
+  world in CASTLES ? [footed(CASTLE_AT[world as CastleWorld], CASTLES[world as CastleWorld](bridge && gate))]
+    : isChallengeGround(world) ? [castleOfGround(world, bridge, gate)] : []
 );
+
+/** What else stands about at one of Richard's challenge grounds. Where the player has built on any of a camp or a wall, there is
+ *  none of that: it was there before them on no map, and what they have built stays. */
+const atTheGround = (world: string) => {
+  const { x: ox, z: oz } = WORLD_DESTINATION_BY_ID[world].origin, all = isChallengeGround(world) ? planOf(world).about.map((at): Setting => ({ ...at, x: ox + at.x, z: oz + at.z })) : [];
+  const isBuiltOn = ({ x, z, of }: Setting, pieces: readonly PlacedBuilding[]) => pieces.some((b) => {
+    const [wide, deep] = sizeFor(b.type, b.rot);
+    return of.some((thing) => {
+      const [w, , d] = sizeOf(thing.what), r = Math.max(w, d) / 2;
+      return Math.abs(x + thing.x - b.x) < wide / 2 + r && Math.abs(z + thing.z - b.z) < deep / 2 + r;
+    });
+  });
+  const those = memoLast((left: string) => all.filter((_, i) => left[i] === '1')); // (the same list as long as it is the same)
+  return memoLast((pieces: readonly PlacedBuilding[]) => those(all.map((at) => (isBuiltOn(at, pieces) ? '0' : '1')).join('')));
+};
 
 /** Cedric's camp, and the bars he sits behind there once he is beaten */
 const cedrics = (found: boolean, beaten: boolean): Setting[] => (
@@ -105,13 +124,14 @@ const claimed = (plot: ClaimedPlot | undefined): Setting[] => (plot ? [about({ x
 /** what asks how much there is of a world's scenery now */
 const inWorld = memoEach((world: string) => {
   const always = ALWAYS.filter((setting) => setting.world === world), hideout = HIDEOUT_AT[world];
-  const castle = memoLast(castleOf(world)), flag = memoLast(claimed), camp = memoLast(cedrics), colours = memoLast(banner), bands = memoLast(bandsCamp), siege = memoLast(besiegers), rail = memoLast(tiltRail);
+  const castle = memoLast(castleOf(world)), ground = atTheGround(world), flag = memoLast(claimed), camp = memoLast(cedrics), colours = memoLast(banner), bands = memoLast(bandsCamp), siege = memoLast(besiegers), rail = memoLast(tiltRail);
   const all = memoLast((...settings: (readonly Setting[])[]): readonly Setting[] => settings.flat());
   return () => {
-    const st = useGameStore.getState();
+    const st = useGameStore.getState(), { drawbridge, portcullis } = castleStands(world);
     return all(
       always,
-      castle(castleStandsOpen(world)),
+      castle(drawbridge, portcullis),
+      ground(buildingsIn(st.buildings, world)),
       flag(st.claimedWorlds[world]),
       colours(world === BANNER_AT.world && doesBannerFly(st)),
       camp(world === CEDRIC_WORLD && st.completedQuests.includes(CEDRIC_REVEAL_QUEST), st.defeatedCedric),

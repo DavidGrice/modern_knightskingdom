@@ -2,6 +2,9 @@
 // walk in. Nobody works them but the people within. King Leo's castle and Storm's are open while the court sits, and shut for the
 // night. Cedric's is shut, but to his own men, and once he is beaten there is nobody left to shut it.
 //
+// The castles of Richard's challenge grounds (challengeGrounds/plan.ts) stand as his challenge has them (campaign.ts, campaignGates):
+// at the first the player works the bridge and then the gate themselves, at others both are shut until the danger is over.
+//
 // (It is the way in by the bridge that is shut. The original's keep has no wall behind its two wings, so whoever climbs the hill
 // from the back gets in there at any time.)
 //
@@ -10,10 +13,18 @@
 import { audio } from '@/lib/audio';
 import { worldToOwn } from '@/lib/math';
 import { UNIT } from '@/lib/scale';
-import { CASTLE_AT, type CastleWorld } from './data/castles';
+import { campaignGates } from './campaign';
+import { castleFootOf } from './challengeGrounds/plan';
+import type { GateName } from './data/campaign';
+import { CASTLE_AT, type CastleWorld, type Footing } from './data/castles';
 import { isCourtHours } from './data/npcs';
+import { isChallengeGround } from './data/worlds';
 import { worldEnv } from './env';
 import { useGameStore } from './store/gameStore';
+
+/** whether each of the two is open: the bridge down, the gate up */
+export type Stands = Readonly<Record<GateName, boolean>>;
+const both = (open: boolean): Stands => ({ drawbridge: open, portcullis: open });
 
 const whileTheCourtSits = () => isCourtHours(worldEnv.time);
 const toCedricsMen = () => {
@@ -23,33 +34,56 @@ const toCedricsMen = () => {
 const SHOULD_BE_OPEN: Readonly<Record<CastleWorld, () => boolean>> = {
   'template-01': whileTheCourtSits, 'template-05': toCedricsMen, 'template-06': whileTheCourtSits,
 };
-const hasCastle = (world: string | null): world is CastleWorld => world !== null && world in SHOULD_BE_OPEN;
+const isOfTheWorlds = (world: string): world is CastleWorld => world in SHOULD_BE_OPEN;
+/** where the castle of a world is told from; null for a world that has none */
+const footOf = (world: string | null): Footing | null => (
+  world === null ? null : isOfTheWorlds(world) ? CASTLE_AT[world] : isChallengeGround(world) ? castleFootOf(world) : null
+);
+const shouldStand = (world: string): Stands => (isOfTheWorlds(world) ? both(SHOULD_BE_OPEN[world]()) : campaignGates(world, useGameStore.getState().campaign));
 
 /** the castle of the world where the player is, as it stands now */
-let here: { world: CastleWorld; open: boolean } | null = null;
+let here: { world: string; stands: Stands } | null = null;
 
-/** whether the castle of a world stands open; false for a world that has none */
-export const castleStandsOpen = (world: string): boolean => (
-  hasCastle(world) && (here?.world === world ? here.open : SHOULD_BE_OPEN[world]())
-);
+const SHUT = both(false);
+/** how the castle of a world stands; shut for a world that has none */
+export const castleStands = (world: string): Stands => (!footOf(world) ? SHUT : here?.world === world ? here.stands : shouldStand(world));
+/** whether one can walk into it */
+export const castleStandsOpen = (world: string): boolean => { const { drawbridge, portcullis } = castleStands(world); return drawbridge && portcullis; };
 
-/** What must be clear before the gate moves, in units, about the foot of the bridge (data/castles.ts): half as wide as this, and
- *  from here to there along the way in. A bridge comes down on whoever is under it, and one is shut in as it goes up. */
+/** What must be clear before the bridge moves, in units, about the foot of it (data/castles.ts): half as wide as this, and
+ *  from here to there along the way in. It comes down on whoever is under it, and as the castle is shut one is shut in. (A gate that
+ *  goes up is in nobody's way.) */
 const UNDER = { half: 40, from: -110, to: 20 }, WITHIN = { half: 200, from: -290, to: 20 };
-function inTheWay(world: CastleWorld, open: boolean, x: number, z: number): boolean {
-  const { half, from, to } = open ? WITHIN : UNDER, { u, v } = worldToOwn(CASTLE_AT[world], x, z);
+function inTheWay(foot: Footing, { half, from, to }: typeof UNDER, x: number, z: number): boolean {
+  const { u, v } = worldToOwn(foot, x, z);
   return Math.abs(u) < half * UNIT && v > from * UNIT && v < to * UNIT;
+}
+
+/** what the player has just set going with their own hands, and heard as they did */
+let worked: GateName | null = null;
+/** The player works the bridge or the gate of a challenge ground: it is heard at once, and moves as soon as nobody is in its way. */
+export function workGate(gate: GateName): void {
+  worked = gate;
+  audio.play(gate, 0.8);
 }
 
 /** Looks after the castle of `world`, where the player is, who stands at (x, z): twice a second (worldTick.ts's sweep). */
 export function tendCastle(world: string | null, x: number, z: number): void {
-  if (!hasCastle(world)) {
+  const foot = footOf(world);
+  if (here?.world !== world) worked = null;
+  if (!world || !foot) {
     here = null;
     return;
   }
-  const open = SHOULD_BE_OPEN[world]();
-  if (here?.world !== world) here = { world, open: open || inTheWay(world, true, x, z) }; // (nobody is found locked in)
-  if (here.open === open || inTheWay(world, here.open, x, z)) return;
-  here.open = open;
-  audio.playAt('drawbridge', CASTLE_AT[world].x, CASTLE_AT[world].z);
+  const should = shouldStand(world), isWithin = inTheWay(foot, WITHIN, x, z);
+  if (here?.world !== world) here = { world, stands: isWithin ? both(true) : should }; // (nobody is found locked in)
+  const { stands } = here;
+  const isHeld = { drawbridge: should.drawbridge ? inTheWay(foot, UNDER, x, z) : isWithin, portcullis: !should.portcullis && isWithin };
+  const moves = (gate: GateName) => stands[gate] !== should[gate] && !isHeld[gate];
+  const bridge = moves('drawbridge'), gate = moves('portcullis');
+  if (!bridge && !gate) return;
+  here.stands = { drawbridge: bridge ? should.drawbridge : stands.drawbridge, portcullis: gate ? should.portcullis : stands.portcullis };
+  const heard = bridge ? 'drawbridge' : 'portcullis';
+  if (worked !== heard) audio.playAt(heard, foot.x, foot.z);
+  worked = null;
 }

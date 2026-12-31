@@ -86,7 +86,7 @@ function satisfy(t: ReturnType<typeof setup>) {
   if ('reach' in w) Object.assign(t.player, { x: ORIGIN.x + w.reach.x, z: ORIGIN.z + w.reach.z });
   else if ('talk' in w) useGameStore.setState({ panel: 'dialogue', dialogueNpc: w.talk });
   else if ('act' in w) {
-    const g = SCRIPT.gates!;
+    const g = SCRIPT.gates![w.act];
     Object.assign(t.player, { x: ORIGIN.x + g.x, z: ORIGIN.z + g.z });
     const target = campaignGateTarget(game().destination, game().campaign, t.player.x, t.player.z);
     expect(target).toMatchObject({ id: w.act, kind: 'campaign_gate', actionable: true });
@@ -202,10 +202,13 @@ describe('the runner', () => {
 
   it('a gate is worked only from where its script says, only the gate it waits on, and only then', () => {
     const t = setup();
-    const g = SCRIPT.gates!;
+    const g = SCRIPT.gates!.drawbridge;
     const drawbridge = BEATS.findIndex((b) => 'wait' in b && 'act' in b.wait && b.wait.act === 'drawbridge');
     useGameStore.setState({ campaign: { [GROUND]: drawbridge } });
-    expect(campaignGateTarget(GROUND, game().campaign, ORIGIN.x + g.x, ORIGIN.z + g.z + g.r + 0.5)).toBeNull();
+    expect(campaignGateTarget(GROUND, game().campaign, ORIGIN.x + g.x, ORIGIN.z + g.z - g.r - 0.5)).toBeNull();
+    // (from before the gate the bridge is not to be worked: there the gate is named)
+    const up = SCRIPT.gates!.portcullis;
+    expect(campaignGateTarget(GROUND, game().campaign, ORIGIN.x + up.x, ORIGIN.z + up.z)).toMatchObject({ id: 'castle_gate', actionable: false });
     expect(campaignGateTarget(GROUND, game().campaign, ORIGIN.x + g.x, ORIGIN.z + g.z)?.label).toBe('Open the drawbridge');
     const played: string[] = [];
     campaignGateWorked(game(), 'portcullis', (s) => played.push(s));
@@ -224,7 +227,7 @@ describe('the runner', () => {
   });
 
   it('a Trial under way holds the gates too: they are named, not to be worked (nor E\'s instant Return home), and working one does nothing', () => {
-    const g = SCRIPT.gates!;
+    const g = SCRIPT.gates!.drawbridge;
     const drawbridge = BEATS.findIndex((b) => 'wait' in b && 'act' in b.wait && b.wait.act === 'drawbridge');
     useGameStore.setState({ campaign: { [GROUND]: drawbridge } });
     const x = ORIGIN.x + g.x, z = ORIGIN.z + g.z;
@@ -564,7 +567,7 @@ describe('the Trials', () => {
     expect(TRIALS.build.toast).toBe('The bell rings! Place and build 6 pieces in 90 seconds.');
     expect(TRIALS.gather.toast).toBe('Go! Reach 6 markers in 75 seconds.');
     expect(TRIALS.defend.toast).toBe('The banner is up! Keep your foes away from it for 90 seconds.');
-    expect(TRIALS.joust.toast).toBe('Go! Run through the ring that is gold. Each of the 5 rings is gold for only 1.2 seconds.');
+    expect(TRIALS.joust.toast).toBe('Go! The first ring stands gold beside the road, in the north. After it each of the 5 is gold for 8 seconds: the sooner you are through, the better.');
   });
 
   it('a Gather Race at one ground is not another\'s', () => {

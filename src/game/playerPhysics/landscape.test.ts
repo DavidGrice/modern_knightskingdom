@@ -114,7 +114,7 @@ describe('what stands in the landscape of a visited world', () => {
     expect(collide(st(), false, { x: X, y: 0, z: Z }, X + 0.1, Z)).toEqual({ nx: X + 0.1, nz: Z });
   });
 
-  it('is let be at a challenge ground, where one gets up onto things by walking at them', () => {
+  it('is let be at a challenge ground, whose land is level: what stands there is solid by itself', () => {
     const { id, origin } = WORLD_DESTINATION_BY_ID['challenge-1'];
     mountGround(id, new THREE.Group().add(plate(origin.x, 0, origin.z, 40), block(origin.x + 3, origin.z, 2, 12, 5)));
     useGameStore.setState({ destination: id });

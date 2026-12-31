@@ -12,7 +12,7 @@
 // ("Cannot access 'useGameStore' before initialization").
 import * as THREE from 'three';
 import { BATTLE_DOME, STORM_WORLD } from './data/world';
-import { isOpenWorld, isOwnPlace, TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
+import { isChallengeGround, isOpenWorld, isOwnPlace, TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
 import { indexGround, overlaid, type GroundIndex, type Survey } from './groundIndex';
 import { valleyFrom, type Valley } from './valley';
 
@@ -176,11 +176,11 @@ export function visitedValley(destination: string | null): Valley | null {
 
 /** How high the plain lies that goes on all round as far as one can see, for whoever looks out over it from a hill
  *  (components/world/Sky.tsx): the homestead's meadow, or the one round an open world's mountains (missingGround.ts). Null
- *  where there is none: past a challenge ground there is but the land that is painted on the sky. */
+ *  where there is none: round the Crypt and the arena there is but what is painted on the sky, if that. */
 export function plainLevel(): number | null {
   if (!visited) return 0;
   if (visited.plain === undefined) {
-    const reach = isOpenWorld(visited.region) ? visitedGroundBounds() : null;
+    const reach = isOpenWorld(visited.region) || isChallengeGround(visited.region) ? visitedGroundBounds() : null;
     visited.plain = reach && visitedGroundAt(reach.minX + 1, reach.minZ + 1);
   }
   return visited.plain;

@@ -7,6 +7,7 @@ import { useGameStore } from './store/gameStore';
 import { useEnemyStore } from './combat';
 import { combatState } from './combat/state';
 import { walkClip } from './combat/fightClips';
+import { PLATE_LONG, PLATE_TOP, planOf } from './challengeGrounds/plan';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { BUILDABLES, BUILDABLE_BY_ID, buildableHere, labAssetId, maxHpFor, placedAt } from './data/buildables';
 import { turnToLook } from './data/fronts';
@@ -49,8 +50,8 @@ const game = () => useGameStore.getState();
 const IV = 'challenge-4';
 const V = 'challenge-5';
 const O = WORLD_DESTINATION_BY_ID[IV].origin;
-/** how high its road lies (data/campaign.places.test.ts measures it) */
-const ROAD = 0.51;
+/** how high its road lies */
+const ROAD = PLATE_TOP;
 let notes: string[] = [];
 let now = 900_000;
 
@@ -171,7 +172,7 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
     expect(game().buildingHp.w2).toBeUndefined();
   });
 
-  it('Challenge Ground IV runs the Joust Gauntlet as its Trial (unchanged)', () => {
+  it('Challenge Ground IV runs the ring race as its Trial', () => {
     expect([trialOf(IV), isJoustChallenge(IV)]).toEqual(['joust', true]);
     try {
       expect(startTrial(IV)).toBe(TRIALS.joust.toast);
@@ -309,17 +310,10 @@ describe('the script', () => {
     for (const l of LINES) expect([l, isBark(l), isBarkLine(l)]).toEqual([l, false, false]);
   });
 
-  it('the engines, the tower\'s path and the column lie on the road (x -54 to 22, z -129 to -27), apart', () => {
-    const onRoad = (x: number, z: number, hx = 0, hz = 0) => x - hx >= -54 && x + hx <= 22 && z - hz >= -129 && z + hz <= -27;
-    for (const e of SCRIPT.engines!) {
-      const [w, , d] = BUILDABLE_BY_ID[e.type].size;
-      expect(onRoad(e.x, e.z, w / 2, d / 2), e.type).toBe(true);
-    }
-    const [tw, , td] = BUILDABLE_BY_ID[TOWER.type].size;
-    for (const p of [TOWER.from, TOWER.to]) expect(onRoad(p.x, p.z, td / 2, tw / 2)).toBe(true); // it rolls along its width
-    const col = SCRIPT.column!;
-    expect(onRoad(col.from.x, col.from.z - (col.count - 1) * col.spacing) && onRoad(col.to.x, col.to.z)).toBe(true);
-    // the tower's lane misses both engines and the column
+  it('the column marches up the road, and the tower rolls beside it, clear of both engines and of the column', () => {
+    const col = SCRIPT.column!, { road } = planOf(IV), [, , td] = BUILDABLE_BY_ID[TOWER.type].size;
+    for (const z of [col.from.z - (col.count - 1) * col.spacing, col.to.z]) expect(road.some((p) => Math.abs(p.x - col.from.x) < PLATE_LONG / 2 && Math.abs(p.z - z) < PLATE_LONG / 2), `${z}`).toBe(true);
+    expect(col.to.x).toBe(col.from.x);
     for (const x of [...SCRIPT.engines!.map((e) => e.x), col.from.x]) expect(Math.abs(x - TOWER.from.x)).toBeGreaterThan(td / 2 + 3);
   });
 });
@@ -493,7 +487,9 @@ describe('Cedric\'s attack tower', () => {
     expect(notes).toContain('Cedric\'s attack tower falls, and its bomb goes off!');
   });
 
-  it('a shot that reaches it in flight bursts against it; elsewhere one bursts on the ground under it — at a destination the bake\'s floor, not home\'s 0', () => {
+  it('a shot that reaches it in flight bursts against it; elsewhere one bursts on the ground under it — at a destination the floor there, not home\'s 0', () => {
+    /** how high the floor lies here: well off 0 */
+    const up = 0.5;
     /** whether a shot bursts that is at (x, y, z) after a second in the air */
     const bursts = (x: number, y: number, z: number, world: string | null = IV) => {
       useSiegeStore.setState({ shots: [shotAt(x, z, { at: now - 1000, pos: { x, y, z }, vel: { x: 0, y: 0, z: 0 }, world })] });
@@ -503,15 +499,15 @@ describe('Cedric\'s attack tower', () => {
     raise();
     const { x, z } = towerState;
     useGameStore.setState({ destination: IV });
-    expect(bursts(x + 30, ROAD + 0.1, z), 'its floor not laid yet: only at 0').toBe(false);
+    expect(bursts(x + 30, up + 0.1, z), 'its floor not laid yet: only at 0').toBe(false);
     expect(bursts(x + 30, 0.1, z)).toBe(true);
-    mountGround(IV, plate(O.x, ROAD, O.z, 200));
-    expect(bursts(x + 30, ROAD + 6, z), 'in the air').toBe(false);
-    expect(bursts(x + 30, ROAD + 0.1, z), 'on the road').toBe(true);
-    expect(bursts(x + 30, ROAD + 0.1, z, null), 'home\'s, in the air there').toBe(false);
-    expect(bursts(x, ROAD + 6, z, null)).toBe(false);
+    mountGround(IV, plate(O.x, up, O.z, 200));
+    expect(bursts(x + 30, up + 6, z), 'in the air').toBe(false);
+    expect(bursts(x + 30, up + 0.1, z), 'on the road').toBe(true);
+    expect(bursts(x + 30, up + 0.1, z, null), 'home\'s, in the air there').toBe(false);
+    expect(bursts(x, up + 6, z, null)).toBe(false);
     expect(towerState.wrecked).toBe(false);
-    expect(bursts(x, ROAD + 6, z), 'into the tower\'s side, 6 m up').toBe(true);
+    expect(bursts(x, up + 6, z), 'into the tower\'s side, 6 m up').toBe(true);
     expect(towerState.wrecked).toBe(true);
   });
 

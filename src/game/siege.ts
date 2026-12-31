@@ -129,7 +129,7 @@ function towerType(world: string | null): string | null {
 /** how long a shot is in the air at the most (seconds): it bursts then, whatever is under it */
 export const LOST_AFTER = 6;
 
-/** G-13 · whether a shot in the air bursts where it is now: on the ground — at a destination the bake's floor under it
+/** G-13 · whether a shot in the air bursts where it is now: on the ground — at a destination the floor there under it
  *  (`floor`, read while that bake is mounted), which stands well above home's 0 (wave 76.3 measured a shot at
  *  Challenge Ground IV falling on through the floor, 20 m under it before it burst) — or into Cedric's attack tower;
  *  and a foe's where he aimed it */

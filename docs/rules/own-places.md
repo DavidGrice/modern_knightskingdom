@@ -28,6 +28,14 @@ How such a place is laid and drawn, and how one comes to travel there: "Laid bri
 - `spotBy(cluster)` says where it lies: on a bare stud with bare ones all round, where the player gets to and has nothing between them and it. There are clusters without such a spot, and by those nothing comes loose. `components/world/TemplateWorld.test.ts` stands before every one of them.
 - The jewels are items like any others (`src/game/data/items.ts`, with the ids from `jewelItem` in `src/game/crafting/jewels.ts`), and the merchant buys them.
 
+## Richard's challenge grounds
+
+- They are laid by the game, but they are no places of the game's own in its lists (`isOwnPlace`): they keep their ids, their circle and their plots. `src/game/challengeGrounds/plan.ts` says how each is laid out: the road, the foot of the castle, what stands about, and where the trials are run. `land.ts` has the hills and the groves, `platform.ts` the bricks of the platform on the third, and `components/places/ChallengeGround.tsx` draws it all.
+- **As far as one can walk the land is level** (`LEVEL` in `land.ts`), for the player builds there, and its hills begin outside of the circle.
+- **The drawbridge and the gate are two things**, each open or shut (`castleStands` in `src/game/castleGates.ts`). At the first ground the player works them, one after the other, from the two spots in `gates`. At the second to the fourth they open when the step that is marked `opens` is done, and at the last two they stand open. A bridge waits until nobody is under it, as it does in the worlds.
+- **What the player builds comes first.** A camp or a piece of wall is told as one group, and where something is built on any of it, all of it is gone (`atTheGround` in `scenery.ts`). Trees give way to a whole plot. The markers of the gathering race step aside, and the ring race is ridden on the other side of the road.
+- After moving anything there, run `data/campaign.places.test.ts` and `components/places/ChallengeGround.test.ts`. They walk to every spot that a step sends the player to, and need none of the original's files. Old saves know the spots of the first maps: `challengeGroundsLaidAnew` in `src/lib/saveSchema.ts`.
+
 ## Who is there
 
 - `src/game/encounters/keepers/`: the people who work in such a place or walk there every day. They are folk of the road ([roads.md](roads.md)), stepped and drawn with the others, but they are always there, and nobody else comes by: no travelers, no robbers (`traveled` in `ways.ts`).

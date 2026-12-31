@@ -138,7 +138,7 @@ describe('what a place offers', () => {
     buildChallengeState.active = false;
     expect(offerOf(game())).not.toBeNull(); // as often as they like
     expect([TRIALS.gather, TRIALS.defend, TRIALS.joust].map(({ words, more }) => `${words} | ${more}`)).toEqual([
-      'Run the gathering race | Reach 6 markers in 75 seconds', 'Raise the banner | Keep your foes away from it for 90 seconds', 'Run the ring race | Run through 5 rings while they are gold',
+      'Run the gathering race | Reach 6 markers in 75 seconds', 'Raise the banner | Keep your foes away from it for 90 seconds', 'Run the ring race | Ride or run through 5 rings while they are gold',
     ]);
   });
 });

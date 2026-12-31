@@ -9,7 +9,7 @@ import SIZES_V4 from './pieceSizes.v4.json';
 
 /** The version toSave() stamps (persistence.ts's buildSave). A save from a newer game is refused rather than loaded by
  *  an older one and written back without whatever it did not know. */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -29,6 +29,7 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, SaveMigration>> = {
   // 6: talents are no longer bought, but wake on a shield that the player lays (`mosaic`, game/mosaic/). A save without one gets
   // it as it is loaded, so there is nothing to rewrite here; but an older game would write it back without it
   7: crestedPlatesOfGold,
+  8: challengeGroundsLaidAnew,
 };
 
 /** The maps of Richard's six challenge grounds were drawn mirrored, left for right, about the line that runs north and
@@ -142,6 +143,64 @@ function madeThingsOneByOne(save: Record<string, unknown>): Record<string, unkno
 function crestedPlatesOfGold(save: Record<string, unknown>): Record<string, unknown> {
   if (!Array.isArray(save.pieces)) return save;
   return { ...save, pieces: save.pieces.map((it: unknown) => (isRecord(it) && it.kind === 'chestplate' && it.plan === 'crested' && it.metal === 'silver' ? { ...it, metal: 'gold' } : it)) };
+}
+
+/** Richard's six challenge grounds were the original's maps, drawn four times as large as the people on them. They are laid anew
+ *  now, as large as life, and all of it is lower: the roads, the castles, and the platform of the third, which was 25 m up and is 3.5 m.
+ *  So whatever the player has there comes down to the field. Their plot stays where it is, and what is on it stands on it as before,
+ *  unless some of that would be in the new castle or the platform: then the plot moves as one, by whole steps of 14 m (which both
+ *  grids one builds on go into), to the nearest place that has room for it. Of what is off the plot, a cannon that was up on the
+ *  platform is up there again, and Richard's cannon and his catapult are where his challenge has them now. */
+function challengeGroundsLaidAnew(save: Record<string, unknown>): Record<string, unknown> {
+  type Piece = { type: string; world?: string | null; x: number; z: number; y?: number };
+  type Plot = { x: number; z: number; groundY: number };
+  type Room = readonly [west: number, north: number, east: number, south: number];
+  /** the foot of each castle's bridge, how far one can walk there, and where its challenge sets something up */
+  const grounds: { foot: number; radius: number; kept: Room[] }[] = [
+    { foot: 58, radius: 175, kept: [[-39, -32, 28, -20]] }, { foot: 36, radius: 190, kept: [[-50, -58, -30, -38]] }, { foot: 40, radius: 185, kept: [] },
+    { foot: 40, radius: 235, kept: [[-18, -86, 18, -46]] }, { foot: -40, radius: 260, kept: [[-2, -122, 20, -100]] }, { foot: -30, radius: 235, kept: [[-30, -112, 18, -72]] },
+  ];
+  const PLATFORM = { x0: 23.3, x1: 41.5, z0: -25.3, z1: -12.7, top: 3.5 }, ROAD = 0.07, HALF = 14, STEP = 14;
+  const RICHARDS: Record<string, { x: number; z: number; y: number }> = { c4_cannon: { x: -3.2, z: -42, y: ROAD }, c4_catapult: { x: 14, z: -62, y: 0 } };
+  const meet = ([a, b, c, d]: Room, [e, f, g, h]: Room) => a < g && e < c && b < h && f < d;
+  const near = (at: { x: number; z: number }, by: number): Room => [at.x - by, at.z - by, at.x + by, at.z + by];
+  let { buildings, claimedWorlds } = save;
+  grounds.forEach(({ foot, radius, kept }, k) => {
+    const ground = `challenge-${k + 1}`, mx = 650 * k - 4200, mz = -4200;
+    const own = <T extends { x: number; z: number }>(of: T): T => ({ ...of, x: of.x - mx, z: of.z - mz });
+    const back = <T extends { x: number; z: number }>(of: T): T => ({ ...of, x: Math.round((of.x + mx) * 1e4) / 1e4, z: Math.round((of.z + mz) * 1e4) / 1e4 });
+    const claimed = isRecord(claimedWorlds) && isRecord(claimedWorlds[ground]) ? claimedWorlds[ground] as unknown as Plot : null, plot = claimed && own(claimed);
+    const here = (Array.isArray(buildings) ? buildings as Piece[] : []).filter((b) => b?.world === ground);
+    const onPlot = (b: Piece) => !!plot && !(b.type in RICHARDS) && Math.abs(b.x - mx - plot.x) <= HALF && Math.abs(b.z - mz - plot.z) <= HALF;
+    const castle: Room = [-9.5, foot - 2, 9.5, foot + 14], solid: Room[] = k === 2 ? [castle, [5, -26.5, 42.5, -11.5]] : [castle];
+    // where the plot goes: nowhere, unless its middle or a piece on it is in something
+    let [east, south] = [0, 0];
+    if (plot && solid.some((room) => meet(room, near(plot, 1)) || here.some((b) => onPlot(b) && meet(room, near(own(b), 4))))) {
+      const steps = Array.from({ length: 17 }, (_, i) => (i - 8) * STEP), rooms = [...solid, ...kept];
+      const ways = steps.flatMap((x) => steps.map((z) => ({ x, z }))).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+      const way = ways.find(({ x, z }) => {
+        const to = { x: plot.x + x, z: plot.z + z };
+        return Math.hypot(to.x, to.z) < radius - 1.5 * HALF && !rooms.some((room) => meet(room, near(to, HALF)));
+      });
+      if (way) [east, south] = [way.x, way.z];
+    }
+    if (claimed) claimedWorlds = { ...(claimedWorlds as object), [ground]: { ...claimed, x: claimed.x + east, z: claimed.z + south, groundY: 0 } };
+    if (!here.length) return;
+    buildings = (buildings as Piece[]).map((b) => {
+      if (b?.world !== ground) return b;
+      if (onPlot(b)) {
+        return { ...b, x: b.x + east, z: b.z + south, ...(b.y !== undefined && { y: Math.round(Math.max(0, b.y - claimed!.groundY) * 1e4) / 1e4 }) };
+      }
+      if (b.type in RICHARDS) return back({ ...b, ...RICHARDS[b.type] });
+      const { x, z } = own(b), { x0, x1, z0, z1, top } = PLATFORM;
+      if (k === 2 && x > x0 && x < x1 && z > z0 && z < z1) return { ...b, y: top };
+      // (what stood where the ramp goes up now, or the castle stands, is beside that)
+      if (k === 2 && x > 5 && x < 42.5 && z > -26.5 && z < -11.5) return back({ ...b, x: 0, z, y: ROAD });
+      if (meet(castle, near({ x, z }, 2))) return back({ ...b, x: x < 0 ? -14 : 14, z, y: 0 });
+      return { ...b, ...(b.y !== undefined && { y: 0 }) };
+    });
+  });
+  return { ...save, buildings, claimedWorlds };
 }
 
 /** `save` brought up to version `to`, a step at a time and in order (a save with no version is taken as the first, and

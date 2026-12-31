@@ -294,6 +294,39 @@ From `claude/castle-touch`. The rules they follow are in `docs/rules/hud.md`. Wi
 - [ ] The front door, the options, the making of a knight, a game with every window, and the build view, once in each of the four new ones: `vellum`, `rose`, `brick`, `almanac`.
 - [ ] The pages that never wore a style (an error page, the page while the game loads) still look right.
 
+## 15. Richard's six challenge grounds, at the size of their people
+
+From `claude/challenge-grounds`. The rules it follows are in `docs/rules/own-places.md`, "Richard's challenge grounds", and `docs/rules/scale.md`. The original's maps of the six are no longer drawn: the game lays them itself, with the same castle that King Leo has.
+
+**How to see it:** travel to a challenge ground on the travel map ("Challenge Ground I" is open from the start). A new game is best for the challenges themselves. Take an old game too, one with something built on a challenge ground: its save is brought up to date as it loads (version 9), so test on a copy.
+
+**What to check, at each of the six**
+
+- [ ] You arrive on the road. The castle, the walls, the tents and the trees are as large as they ought to be beside you and your horse, and none of them hovers, sinks in or flickers. The road's plates join, also at the crossing of the first.
+- [ ] Hills and woods close the ground all round. Nowhere is there a hole, a hard edge or the bare meadow to be seen between them, from the road, from horseback, and from up on the castle's wall.
+- [ ] The large map and the round one show the hills, the road, the castle and its name.
+- [ ] Claim land and build: the trees on the plot go. Build on a corner of a camp, and the whole camp is gone, with nothing solid left behind.
+- [ ] Watch the frame rate as you arrive and as you turn round, on "Balanced" and on "Performance".
+
+**The drawbridges and gates**
+
+- [ ] At the first, near the end of the challenge, the bridge comes down when you work it from the end of the road, with its sound. Then you walk over it, and the gate goes up before you. Both can be walked and ridden through, and not before they are open.
+- [ ] At the second, third and fourth both are shut when you come, and open by themselves when the wall is built, the cannon stands, or the tower has fallen.
+- [ ] At the fifth and sixth they stand open.
+
+**The six challenges**
+
+- [ ] Play them through. Everybody who speaks stands where the task's words say, faces you, and is not inside anything. Cedric stands there himself while he jeers, at the first and the second, and is gone afterward.
+- [ ] In the third, build the cannon near Richard and push it up the ramp from the road, on to the marked spot. It goes up evenly, and you can turn and set it down on top.
+- [ ] In the fourth, the cannon and the catapult both reach the tower as it rolls by, and the soldiers march up the road and through the gap in the wall.
+- [ ] An old game: what was built on a challenge ground is still there, and what was up on the third ground's platform is up on the new one. A plot has moved only where a castle or the platform stands now.
+
+**The trials**
+
+- [ ] The ring race on the fourth (claim the land, then "Run the ring race"): the first ring stands gold beside the road to the northwest until you are through it. Each one after that is gold for eight seconds. On horseback you get all five for 60 gold, and on foot most of that. The rings stand upright and across your way.
+- [ ] Build something between two of the rings, and the race is on the other side of the road.
+- [ ] The gathering race on the second and the fifth: all six markers can be reached in the time, at a run.
+
 ## Mended while testing
 
 Nothing yet.

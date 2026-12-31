@@ -1,16 +1,17 @@
 'use client';
 // The landscape of the place the player is visiting, drawn while they are there and not before: a bake (game/templateBake.ts),
-// a place the game has laid itself (components/places/), or what the Crypt and the arena draw of their own. (What stands about
-// in it is Scenery.tsx's, the light over it DayNight.tsx's.)
+// a place or a challenge ground that the game has laid itself (components/places/), or what the Crypt and the arena draw of
+// their own. (What stands about in it is Scenery.tsx's, the light over it DayNight.tsx's.)
 import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentType, type Ref } from 'react';
 import * as THREE from 'three';
 import { forgetModel, useModel } from '@/game/models';
 import { useGameStore } from '@/game/store/gameStore';
-import { isOpenWorld, isOwnPlace, WORLD_DESTINATION_BY_ID, type WorldDestination } from '@/game/data/worlds';
+import { isChallengeGround, isOwnPlace, WORLD_DESTINATION_BY_ID, type WorldDestination } from '@/game/data/worlds';
 import { arenaState } from '@/game/arena';
 import { layWoods } from '@/game/atlas/atlas';
 import { visitedBake } from '@/game/templateBake';
 import { destinationGroundY, getMountedRegion, homeGroundY, sampleTemplateGroundY, visitedValley } from '@/game/ground';
+import ChallengeGround from '../places/ChallengeGround';
 import JewelDeeps from '../places/JewelDeeps';
 import QueensGardens from '../places/QueensGardens';
 import DungeonScene from './DungeonScene';
@@ -36,25 +37,9 @@ function Bake({ dest }: { dest: WorldDestination }) {
   return (
     <>
       {/* the ground there, and nothing else: whoever walks into anything in here stands on top of it */}
-      <group ref={ground}>
-        <primitive object={land} />
-        {!isOpenWorld(dest.id) && <Field reach={dest.radius} />}
-      </group>
+      <group ref={ground}><primitive object={land} /></group>
       <primitive object={rest} />
     </>
-  );
-}
-
-const DISC_SIDES = 24;
-/** A level field of grass reaching `reach` metres every way from the middle. A challenge ground's bake is an island in it,
- *  and it is the ground there past the island's edge. */
-function Field({ reach }: { reach: number }) {
-  return (
-    <mesh rotation-x={-Math.PI / 2} receiveShadow>
-      {/* drawn with straight sides, whose middles lie nearer than its corners */}
-      <circleGeometry args={[(reach + 4) / Math.cos(Math.PI / DISC_SIDES), DISC_SIDES]} />
-      <meshLambertMaterial color="#4c7a3a" />
-    </mesh>
   );
 }
 
@@ -72,6 +57,7 @@ function TemplateWorldRoot({ dest }: { dest: WorldDestination }) {
   // built anew on every visit, and with no plot in it to claim
   if (dest.id === 'dungeon') return <group position={at}><DungeonScene /></group>;
   if (dest.id === 'arena') return <group position={at}><ArenaScene envId={arenaState.env} /></group>;
+  if (isChallengeGround(dest.id)) return <group position={at}><ChallengeGround key={dest.id} dest={dest} /></group>;
   if (isOwnPlace(dest.id)) return <group position={at}><OwnPlace key={dest.id} id={dest.id} /></group>;
   return <group position={at}><Bake key={dest.id} dest={dest} /></group>;
 }

@@ -1,5 +1,8 @@
+import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import ChallengeGround from '@/components/places/ChallengeGround';
+import { mountScene } from '@/testing/scene';
 import MANIFEST from '@/game/data/assetManifest.json';
 import { audio } from '@/lib/audio';
 import { isBark } from '@/lib/audioCatalog';
@@ -21,8 +24,9 @@ import { performAction } from './interaction/performAction';
 import { floorUnder } from './playerPhysics/floor';
 import { carryCarts } from './playerPhysics/locomotion';
 import { EYE_HEIGHT } from './data/world';
+import { PLATE_TOP, PLATFORM as RAISED } from './challengeGrounds/plan';
 import { cartLivePos, cartState, resetCarts } from './carts';
-import { mountGround, unmountGround } from './ground';
+import { unmountGround } from './ground';
 import { barked, resetBarks, wasBarked } from './barks';
 import { subtitleOf } from './subtitles';
 import { defendChallengeState, gatherChallengeState, isDefendChallenge, isGatherChallenge } from './challengeModes';
@@ -41,8 +45,9 @@ const game = () => useGameStore.getState();
 const II = 'challenge-2';
 const III = 'challenge-3';
 const ORIGIN: Record<string, { x: number; z: number }> = { [II]: WORLD_DESTINATION_BY_ID[II].origin, [III]: WORLD_DESTINATION_BY_ID[III].origin };
-/** how high their roads lie, and III's raised platform (data/campaign.places.test.ts measures them) */
-const ROAD = 0.51, PLATFORM = 25.09;
+/** how high their roads lie, and III's raised platform */
+const ROAD = PLATE_TOP, PLATFORM = RAISED.top;
+vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 const VOICE = new Map(MANIFEST.voices.map((v) => [v.id, v]));
 const linesOf = (g: string) => CAMPAIGN[g].steps.flatMap((s) => s.lines);
 const at = (g: string) => game().campaign[g] ?? 0;
@@ -134,11 +139,11 @@ function playThrough(ground: string, t = setup(ground)) {
   return t.said;
 }
 
-/** the player, somewhere on the ground (their eyes), walks `metres` straight north; what they push goes with them */
-function pushNorth(p: { x: number; y: number; z: number }, metres: number, each: () => void = () => {}) {
-  for (let s = 0; s < metres; s++) {
-    p.z -= 1;
-    carryCarts(game(), p, 0, false, EYE_HEIGHT);
+/** the player, somewhere on the ground (their eyes), walks `metres` straight east; what they push goes with them */
+function pushEast(p: { x: number; y: number; z: number }, metres: number, each: () => void = () => {}) {
+  for (let s = 0; s < metres * 4; s++) {
+    p.x += 0.25;
+    carryCarts(game(), p, -Math.PI / 2, false, EYE_HEIGHT);
     p.y = floorUnder(game(), p.x, p.z, p.y - EYE_HEIGHT, false).y + EYE_HEIGHT;
     each();
   }
@@ -405,19 +410,15 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
     const w = CAMPAIGN_BEATS[III][waitBeat(III, 'place')];
     return ('wait' in w && 'place' in w.wait ? w.wait : null)!;
   };
-  /** Challenge Ground III's bake as whoever walks on it finds it: the road, and the raised platform's slab, x 2 to 68 and
-   *  z -26 to -14 from the origin */
-  function mountBake() {
-    const root = new THREE.Group();
-    const slab = (x0: number, x1: number, z0: number, z1: number, top: number) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 1, z1 - z0), new THREE.MeshBasicMaterial());
-      m.position.set(o.x + (x0 + x1) / 2, top - 0.5, o.z + (z0 + z1) / 2);
-      root.add(m);
-    };
-    slab(-150, 150, -150, 150, ROAD);
-    slab(2, 68, -26, -14, PLATFORM);
-    mountGround(III, root);
+  /** Challenge Ground III as whoever walks on it finds it, for as long as `goes` takes */
+  async function onItsGround(goes: () => void) {
+    const mounted = await mountScene(createElement('group', { position: [o.x, 0, o.z] }, createElement(ChallengeGround, { dest: WORLD_DESTINATION_BY_ID[III] })));
+    mounted.scene.updateMatrixWorld(true);
+    goes();
+    await mounted.unmount();
   }
+  /** the way up the ramp, from the road: along the middle of it, to the east */
+  const upTheRamp = { x: o.x + 1, y: ROAD + EYE_HEIGHT, z: o.z + RAISED.z };
 
   it('c3_cannon\'s entry: the Cannon\'s size, in Defense with the pieces that push, pushed as itself and no ram', () => {
     const c = BUILDABLE_BY_ID.c3_cannon;
@@ -461,22 +462,24 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
     }
   });
 
-  it('E takes it up and sets it down, said as the Cannon; set down on the bake it stands on its ground — up on the platform', () => {
-    mountBake();
-    useGameStore.setState({ destination: III, buildings: [put('c1', 'c3_cannon', o.x + 37, o.z - 6, III, ROAD)] });
-    const p = { x: o.x + 37, y: ROAD + EYE_HEIGHT, z: o.z - 3.5 };
-    performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
-    expect([cartState.pushingId, notes.at(-1)]).toEqual(['c1', 'You push the Cannon.']);
-    expect(offered(p.x, p.z, ROAD, p.x, ROAD + 1, p.z - 5)).toEqual(['push_cart', 'Let go of the Cannon']);
-    // walked on up onto the slab from its castle side: the cannon, 2.7 m ahead, stays below until they are up there
-    const heights: number[] = [], up: boolean[] = [];
-    pushNorth(p, 14, () => { heights.push(cartLivePos.c1.y); up.push(p.y > PLATFORM); });
-    expect([heights[0], heights.at(-1)]).toEqual([expect.closeTo(ROAD), expect.closeTo(PLATFORM)]);
-    expect(heights.map((y) => y > PLATFORM - 0.1)).toEqual([false, ...up.slice(0, -1)]);
-    performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
-    const c = game().buildings[0];
-    expect([cartState.pushingId, notes.at(-1), c.x, +c.z.toFixed(2), +c.y!.toFixed(2)]).toEqual([null, 'You set the Cannon down.', o.x + 37, o.z - 20.2, PLATFORM]);
-    expect(Math.abs(c.yaw!)).toBeCloseTo(Math.PI, 9); // its muzzle (its model's +z) to the north, the way they went
+  it('E takes it up and sets it down, said as the Cannon; it rolls up the ramp before whoever pushes it, and stands on the platform', async () => {
+    const p = { ...upTheRamp };
+    useGameStore.setState({ destination: III, buildings: [put('c1', 'c3_cannon', p.x + 2.5, p.z, III, ROAD)] });
+    await onItsGround(() => {
+      performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
+      expect([cartState.pushingId, notes.at(-1)]).toEqual(['c1', 'You push the Cannon.']);
+      expect(offered(p.x, p.z, 0, p.x + 5, 1, p.z)).toEqual(['push_cart', 'Let go of the Cannon']);
+      const heights: number[] = [];
+      pushEast(p, 27, () => heights.push(cartLivePos.c1.y));
+      expect([heights[0], heights.at(-1), p.y - EYE_HEIGHT]).toEqual([expect.closeTo(ROAD), expect.closeTo(PLATFORM), expect.closeTo(PLATFORM)]);
+      // a plate at a time: no leap from the foot of it to the top
+      heights.slice(1).forEach((y, i) => expect(Math.abs(y - heights[i])).toBeLessThan(0.15));
+      performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
+      const c = game().buildings[0];
+      expect([cartState.pushingId, notes.at(-1), c.z, +c.y!.toFixed(2)]).toEqual([null, 'You set the Cannon down.', p.z, PLATFORM]);
+      expect(c.x).toBeGreaterThan(p.x + 2);
+      expect(c.yaw).toBeCloseTo(Math.PI / 2, 9); // its muzzle (its model's +z) to the east, the way they went
+    });
   });
 
   it('at home a cart is set down on the ground, turned the way it went, and the rams\' words are their own', () => {
@@ -528,20 +531,21 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
     expect(at(III)).toBe(beat + 1);
   });
 
-  it('pushed the game\'s way from the road onto the marked spot, and set down: the challenge goes on', () => {
-    mountBake();
-    const t = setup(III);
+  it('pushed from the road up the ramp onto the marked spot, and set down: the challenge goes on', async () => {
+    const t = setup(III), p = { ...upTheRamp };
     const beat = waitBeat(III, 'place');
-    useGameStore.setState({ campaign: { [III]: beat }, buildings: [put('c1', 'c3_cannon', o.x + 32, o.z - 3, III, ROAD)] });
+    useGameStore.setState({ campaign: { [III]: beat }, buildings: [put('c1', 'c3_cannon', p.x + 2.5, p.z, III, ROAD)] });
     expect(campaignMark(III, game().campaign)).toMatchObject({ trigger: 'place', type: 'c3_cannon' });
-    performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
-    pushNorth({ x: o.x + 32, y: ROAD + EYE_HEIGHT, z: o.z - 1.2 }, 16, t.frame);
-    expect(at(III)).toBe(beat); // still pushed
-    performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
-    t.frame();
-    expect(at(III)).toBe(beat + 1);
-    t.frame();
-    expect(t.said).toEqual(['c3s03t5a']);
+    await onItsGround(() => {
+      performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
+      pushEast(p, 28, t.frame);
+      expect(at(III)).toBe(beat); // still pushed
+      performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
+      t.frame();
+      expect(at(III)).toBe(beat + 1);
+      t.frame();
+      expect(t.said).toEqual(['c3s03t5a']);
+    });
   });
 });
 

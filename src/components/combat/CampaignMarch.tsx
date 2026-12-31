@@ -4,7 +4,7 @@
 // locked in, and her on guard before its door until the challenge is done (game/campaignMarch.ts has where they are, and
 // when; game/campaign.ts whether they are there; JailModel.tsx swings the door). Figures of the challenge's, like
 // Challenge IV's soldiers and V's Cedric: no NPC, nothing to speak to or to fight. Mounted in ChallengeRunner.tsx, in
-// world metres, each on the bake's ground under it.
+// world metres, each on the ground under it.
 import { Suspense, useRef, useState } from 'react';
 import { createPortal, useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
