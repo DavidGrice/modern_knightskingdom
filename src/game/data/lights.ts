@@ -37,6 +37,8 @@ export const LIGHTS = {
   spell: { colour: '#a855f7', bright: 10, reach: 9, shadows: false, halo: 0.8 },
   /** what is found at the end of a crypt */
   relic: { colour: '#e8c141', bright: 3, reach: 6, shadows: false, halo: 0.8 },
+  /** a light that goes about on the Barrow Moor, with nobody carrying it */
+  wisp: { colour: '#8fd6ff', bright: 6, reach: 8, shadows: false },
   /** before a picture in the great hall, and before the shield there */
   picture: { colour: '#ffe9c4', bright: 13, reach: 8, shadows: false },
   /** over the workshop's table */

@@ -11,9 +11,9 @@ import { FISHING_DOCK, PLAYER_RADIUS, POND } from '@/game/data/world';
 import { isOwnPlace, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { INTERIORS, KEEP_OFF_WALLS, pocketFor } from '@/game/data/interiors';
 import { pushOutOfWater } from '@/game/waterworks';
-import { destinationGroundY, getMountedRegion, isInRock, isLaid, keepOffVisitedGround, roomOnVisitedGround } from '@/game/ground';
+import { destinationGroundY, getMountedRegion, homeGroundY, isInRock, isLaid, keepOffVisitedGround, roomOnVisitedGround } from '@/game/ground';
 import { isTooDeep, WADE, WATER } from '@/game/realm/country';
-import { inRealm, placeOn } from '@/game/realm/plan';
+import { inRealm, isWild, placeOn } from '@/game/realm/plan';
 import { STEP } from '@/game/valley';
 import { nearestRoom, putOutOf, roomFor, topUnder, type Round, type Solid } from '@/game/solidGeometry';
 import { solidsHere, standingSolids } from '@/game/solids';
@@ -139,8 +139,8 @@ const inAPlace = (destination: string, feet: Feet, to: Spot): Spot => (
 function dryOf({ solids, from, step }: About, feet: Feet, to: Spot): Spot {
   const isShut = ({ x, z }: Spot): boolean => {
     const place = placeOn(x, z);
-    if (place) return !isLaid(place) && placeOn(feet.x, feet.z) !== place;
-    return isTooDeep(x, z) && topUnder(solids, x, z, FOOTING, from + step) < WATER - WADE;
+    if (place && (!isWild(place) || !isLaid(place))) return !isLaid(place) && placeOn(feet.x, feet.z) !== place;
+    return (place ? homeGroundY(x, z) < WATER - WADE : isTooDeep(x, z)) && topUnder(solids, x, z, FOOTING, from + step) < WATER - WADE;
   };
   if (!isShut(to)) return to;
   return [{ x: to.x, z: feet.z }, { x: feet.x, z: to.z }].find((at) => !isShut(at)) ?? { x: feet.x, z: feet.z };

@@ -94,7 +94,7 @@ function Place({ id, st }: { id: string; st: GameState }) {
           ))}
         </div>
       ) : id === 'dungeon' ? (
-        <Button kind="main" mark={here ? 'here' : open ? 'key' : 'lock'} disabled={here || !open || away} onClick={enterDungeon}>{here ? 'You are here' : 'Go down'}</Button>
+        <Button kind="main" mark={here ? 'here' : open ? 'key' : 'lock'} disabled={here || !open || away} onClick={() => enterDungeon()}>{here ? 'You are here' : 'Go down'}</Button>
       ) : offer?.isUnseen ? (
         <Button kind="main" mark="pin" onClick={() => { showTheWay(isBound ? null : id); st.setPanel('none'); }}>{isBound ? 'Stop showing the way' : 'Show me the way'}</Button>
       ) : (

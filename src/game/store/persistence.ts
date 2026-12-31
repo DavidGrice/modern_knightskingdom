@@ -223,7 +223,7 @@ export const PERSISTED_FIELDS = {
   // whom they have met on the open road, and what is remembered of it there (game/encounters/)
   road:                { fresh: () => ({ met: {}, notes: {}, calm: 0 }), load: 'merge' },
   // what they have done in the places that the game has laid itself (game/gardens/, game/deeps/)
-  places:              { fresh: () => ({ maze: -1, thanked: -1, dug: {}, chess: null, beaten: [] }), load: 'merge' },
+  places:              { fresh: () => ({ maze: -1, thanked: -1, dug: {}, chess: null, beaten: [], riddles: [], taken: {}, won: [] }), load: 'merge' },
   // what has happened in the realm of late, and on which day (game/chronicle.ts)
   chronicle:           { fresh: () => [] },
   // whom the player has bound, led or in a jail (game/prisoners/)

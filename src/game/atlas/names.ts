@@ -1,4 +1,5 @@
 // What a place is called, for whoever is there: the words beside its round map, and those that stand on the large one.
+import { wildPlace } from '../wilds';
 import type { MapName } from '@/lib/mapMarks';
 import { ownToWorld } from '@/lib/math';
 import { memoEach } from '@/lib/memo';
@@ -136,6 +137,7 @@ export function namesIn(st: Pick<GameState, 'destination' | 'buildings' | 'villa
   return [
     ...(isChallengeGround(world) ? atGround(world) : BUILT[world] ?? []), ...(world === LISTS_WORLD && isListsClear(st.buildings) ? [named('The lists', 'place', LISTS, [2, LISTS_HALF])] : []),
     ...(LAID[world]?.(beneath) ?? []).map(([name, of, where]) => { const { halfX, halfZ, ...at } = inWorld(where, origin); return named(name, of, at, [halfX, halfZ]); }),
+    ...(wildPlace(world)?.names ?? []).map(({ name, of, x, z, halfX, halfZ }) => named(name, of, { x: origin.x + x, z: origin.z + z }, [halfX, halfZ])),
     // (only a camp that the player has found: what they have not is on no map)
     ...(camp && hideoutOf(st.hideouts, world)?.scouted ? [named(capital(`${camp.band}' camp`), 'place', hideoutSpot(camp), [12, 12])] : []),
     ...(arrival ? [named('The road out', 'place', arrival, [1, 1])] : []), ...houses,

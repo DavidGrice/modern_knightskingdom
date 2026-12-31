@@ -66,6 +66,7 @@ import { looseJewels } from './jewels';
 import { captives, cellmate, letGo } from './prisoners';
 import { ledOne, takesOneMore } from '@/game/prisoners/rules';
 import { postLadders } from '../guardPost';
+import { deedsHere } from '../wilds/deeds';
 
 // scratch for the facing score — requested 2026-07-31: consider() runs once per interact candidate (every
 // resource node, NPC and horse in range) and used to allocate a fresh Vector3 each call. Never stored past the
@@ -323,6 +324,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     // G-16b · a besieged stronghold's siege camp: raised, the train deployed, a crew hired or the camp struck
     for (const s of siegeTargets(st)) consider(s.x, s.z, s.y, s.t, s.range);
     for (const { x, y, z, t } of [...looseJewels(st), ...bannerToTake(st)]) consider(x, z, y, t);
+    for (const { x, y, z, t, range } of deedsHere(st)) consider(x, z, y, t, range);
   }
   // G-14a · Richard's workbench, while his challenge waits on the next piece of the jail: before Richard himself — and
   // before it a piece of the player's own he faces and can work: the bench answers from 9.5 m about, and a site or an

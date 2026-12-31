@@ -5,6 +5,7 @@
 // front: so each hides what it would hide. A picture is a hundred thousand strokes, which nobody is kept waiting for: it is
 // painted a little at a time, and one sees the place being built. Only where every brick of the place lies is worked out in one
 // go (deeps/plan.ts, gardens/plan.ts), once in a game: the frame in which the card first comes to that takes a few tenths of a second.
+import { Color } from 'three';
 import { UNIT } from '@/lib/scale';
 import { blocksOf, PLATE, STUD, type Block } from '@/game/brickwork/blocks';
 import type { Brick } from '@/game/data/builds';
@@ -15,6 +16,12 @@ import { LAND_HALF, landAt as lawnAt, wayInX as wayToGardens, WOODS } from '@/ga
 import { mazeOf } from '@/game/gardens/maze';
 import { GROUNDS, hedges } from '@/game/gardens/plan';
 import { theDeeps, theGardens } from '@/game/ownPlaces';
+import { WATER } from '@/game/realm/country';
+import { LOTS, type RealmPlace } from '@/game/realm/plan';
+import { wildPlace } from '@/game/wilds';
+import { bricksOf, giantsOf, treesOf } from '@/game/wilds/laid';
+import { wildSoil, wildY } from '@/game/wilds/land';
+import { memoEach } from '@/lib/memo';
 
 const asOneSees = (a: Block, b: Block): number => a.y0 - b.y0 || a.z0 - b.z0;
 
@@ -86,6 +93,8 @@ interface Drawn {
   /** the ways trodden over its land, as the spots each goes by (metres from the middle) */
   ways: readonly (readonly Spot[])[];
   woods: { tall: readonly Tree[]; low: readonly Tree[] };
+  /** the color of its land at a spot, where that is not all grass */
+  tint?: (x: number, z: number) => string;
   view: Pick<View, 'turn' | 'down' | 'x' | 'y' | 'z'> & { wide: number };
 }
 type Spot = readonly [x: number, z: number];
@@ -135,9 +144,31 @@ const PLACES: Record<string, Drawn> = {
   },
 };
 
+/** A wild place (game/wilds/) is drawn of what its plan says: its bricks, and the giants' as blocks of their own size. */
+const drawnWild = memoEach((id: RealmPlace): Drawn => {
+  const { view, ways, wayIn } = wildPlace(id)!, { halfX } = LOTS[id], soil = { r: 0, g: 0, b: 0, share: 0 }, grass = new Color(GRASS), hue = new Color();
+  const tint = (x: number, z: number): string => {
+    const y = wildY(id, x, z);
+    if (y < WATER) return SEA;
+    const { r, g, b, share } = wildSoil(id, x, z, y, soil);
+    return `#${hue.copy(grass).lerp(BARE.setRGB(r, g, b), share).getHexString()}`;
+  };
+  return {
+    *blocks() {
+      const all = bricksOf(id);
+      yield;
+      return yield* laidOut(all, giantsOf(id).map(({ what, x, y, z, yaw, scale, colour }): Block => {
+        const [w, h, d] = measured(what).map((v) => v * UNIT * scale), [c, s] = [Math.abs(Math.cos(yaw)), Math.abs(Math.sin(yaw))], [hx, hz] = [(w * c + d * s) / 2 * 0.9, (w * s + d * c) / 2 * 0.9];
+        return { x0: x - hx, x1: x + hx, y0: y, y1: y + h, z0: z - hz, z1: z + hz, colour };
+      }));
+    },
+    half: halfX, heightAt: (x, z) => Math.max(WATER, wildY(id, x, z)), ways: [wayIn, ...ways], woods: treesOf(id), view, tint,
+  };
+});
+
 /** how wide and high the picture is */
 export const PICTURE = [640, 440] as const;
-const GRASS = '#3f9a37', EARTH = '#b99c63', LEAVES = ['#276d2c', '#348a3a'], TRUNK = '#5c3919', TALL: ModelFile = 'scenery/l347100', PINE: ModelFile = 'scenery/l243500';
+const SEA = '#4f9db8', BARE = new Color(), GRASS = '#3f9a37', EARTH = '#b99c63', LEAVES = ['#276d2c', '#348a3a'], TRUNK = '#5c3919', TALL: ModelFile = 'scenery/l347100', PINE: ModelFile = 'scenery/l243500';
 
 /** how broad a way is (metres) */
 const BROAD = 4.6;
@@ -152,7 +183,7 @@ function drawWays(pen: Pen, view: View, { ways, heightAt }: Drawn): void {
 }
 
 function* drawLand(pen: Pen, view: View, place: Drawn): Steps {
-  const { half, heightAt, woods, view: { wide } } = place;
+  const { half, heightAt, woods, tint, view: { wide } } = place;
   const to = lookingFrom(view), fine = 3, reach = Math.min(half, wide * 1.4), ground = ([x, z]: Spot): Corner => [x, heightAt(x, z), z];
   pen.lineWidth = 0.6;
   for (let z = -reach; z < reach; z += fine) {
@@ -160,7 +191,7 @@ function* drawLand(pen: Pen, view: View, place: Drawn): Steps {
       const [a, b, c, d] = ([[x, z], [x, z + fine], [x + fine, z + fine], [x + fine, z]] as const).map(ground);
       // the light comes from over the left shoulder: what falls away to the south-west is bright
       const slope = ((a[1] + d[1] - b[1] - c[1]) + (c[1] + d[1] - a[1] - b[1])) / (2 * fine);
-      side(pen, to, [a, b, c, d], lit(GRASS, 1 + Math.max(-0.4, Math.min(0.2, slope * 0.55)) + 0.03 * Math.sin(x * 1.7 + z * 2.3)));
+      side(pen, to, [a, b, c, d], lit(tint?.(x + fine / 2, z + fine / 2) ?? GRASS, 1 + Math.max(-0.4, Math.min(0.2, slope * 0.55)) + 0.03 * Math.sin(x * 1.7 + z * 2.3)));
     }
     yield;
   }
@@ -202,7 +233,7 @@ const pictures = new Map<string, Painted>();
 export function pictureOf(place: string, ms = Infinity): { picture: HTMLCanvasElement; isDone: boolean } | null {
   let known = pictures.get(place);
   if (!known) {
-    const drawn = PLACES[place], picture = drawn && document.createElement('canvas'), pen = picture?.getContext('2d');
+    const drawn = PLACES[place] ?? (wildPlace(place) && drawnWild(place as RealmPlace)), picture = drawn && document.createElement('canvas'), pen = picture?.getContext('2d');
     if (!pen) return null;
     [picture.width, picture.height] = PICTURE;
     pictures.set(place, known = { picture, rest: drawPlace(pen, drawn) });

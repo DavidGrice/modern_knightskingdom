@@ -14,6 +14,7 @@
 import type { MarkName } from '@/lib/marks';
 import type { Strength } from '../chess/opponent';
 import type { Side } from '../chess/position';
+import type { RiddleId } from '../wilds/field/riddles';
 import type { Stone } from '../crafting/jewels';
 import type { Build } from '../data/builds';
 import type { EnemyKind } from '../data/enemies';
@@ -476,7 +477,14 @@ export interface PlacesMemory {
   /** the game they have begun against Old Wystan on the living chessboard, if there is one, and as whom they have beaten him */
   chess: ChessGame | null;
   beaten: Strength[];
+  /** the riddles of the First Builders' Field that they have solved */
+  riddles: RiddleId[];
+  /** the day on which they last took each of the things that lie hidden in the wild places (wilds/finds.ts) */
+  taken: Record<string, number>;
+  /** the contests held there that they have won (wilds/contest.ts) */
+  won: ContestId[];
 }
+export type ContestId = 'archers' | 'strand';
 
 /** A game of the player's on the living chessboard (chess/match.ts): on which side they are, how well he plays, and its moves so far,
  *  as they are written down. */
@@ -494,7 +502,7 @@ export type HappeningKind =
   | 'dragonRouted' | 'dragonLeft' | 'blackDragonRouted' | 'blackDragonLeft'
   | 'cedricRouted' | 'cedricLeft' | 'cedricTaken' | 'cedricFree'
   | 'campBurned' | 'captainFell' | 'captainTaken' | 'captainFree' | 'lockedUp'
-  | 'ransomed' | 'toLeo' | 'toCedric' | 'wonOver' | 'brokeOut' | 'joined' | 'newcomer' | 'founded' | 'kingFound' | 'chessWon' | 'feast' | 'joust'
+  | 'ransomed' | 'toLeo' | 'toCedric' | 'wonOver' | 'brokeOut' | 'joined' | 'newcomer' | 'founded' | 'kingFound' | 'chessWon' | 'riddlesSolved' | 'feast' | 'joust'
   | 'settlementFallen' | 'settlementRetaken';
 
 /** Something that happened (game/chronicle.ts): SaveGame.chronicle */

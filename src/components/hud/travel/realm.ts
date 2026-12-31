@@ -24,17 +24,20 @@ export const onChart = (x: number, z: number): Point => [x / EAST, z / SOUTH];
 const lot = (place: RealmPlace): Point => onChart(LOTS[place].x, LOTS[place].z);
 
 export interface Spot { at: Point; mark: MarkName; /** its number, for one of many of a kind */ no?: number }
-/** The places, by their ids (data/worlds.ts), each in the middle of its square, but for the Rival Castle, which is a little farther north
- *  so that its name does not touch the next. */
+/** The places, by their ids (data/worlds.ts), each in the middle of its square, but for the Rival Castle, which is a little farther north, and the
+ *  Hollow Wood, which is a little farther south, so that no name touches the next. */
 export const SPOTS: Readonly<Record<string, Spot>> = {
   home: { at: HOME, mark: 'wheat' },
   'template-01': { at: lot('template-01'), mark: 'crown' }, 'template-02': { at: lot('template-02'), mark: 'horse' }, 'template-03': { at: lot('template-03'), mark: 'fish' },
   'template-04': { at: lot('template-04'), mark: 'swords' }, 'template-05': { at: onChart(-800, 510), mark: 'gate' }, 'template-06': { at: lot('template-06'), mark: 'keep' },
   'template-07': { at: lot('template-07'), mark: 'pick' }, 'template-08': { at: lot('template-08'), mark: 'eye' },
   'queens-gardens': { at: lot('queens-gardens'), mark: 'flower' }, 'jewel-deeps': { at: lot('jewel-deeps'), mark: 'jewel' },
-  dungeon: { at: [-88, 26], mark: 'key' }, arena: { at: [-37, -59], mark: 'skull' },
+  'builders-field': { at: lot('builders-field'), mark: 'stone' },
+  'barrow-moor': { at: lot('barrow-moor'), mark: 'moon' },
+  'hollow-wood': { at: onChart(1704, -734), mark: 'longbow' },
+  dungeon: { at: [-84.5, 48.5], mark: 'key' }, arena: { at: [-35.5, -58], mark: 'skull' },
   'challenge-1': { at: [21, 12], mark: 'flag', no: 1 }, 'challenge-2': { at: [22, -14], mark: 'flag', no: 2 }, 'challenge-3': { at: [42, 13], mark: 'flag', no: 3 },
-  'challenge-4': { at: [43, -11], mark: 'flag', no: 4 }, 'challenge-5': { at: [69, 21.8], mark: 'flag', no: 5 }, 'challenge-6': { at: [63.5, -12], mark: 'flag', no: 6 },
+  'challenge-4': { at: [43, -11], mark: 'flag', no: 4 }, 'challenge-5': { at: [68.5, 22], mark: 'flag', no: 5 }, 'challenge-6': { at: [64.5, -8], mark: 'flag', no: 6 },
 };
 const at = (id: string): Point => SPOTS[id].at;
 

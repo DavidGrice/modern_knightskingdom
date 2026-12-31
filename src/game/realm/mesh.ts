@@ -2,23 +2,21 @@
 // in all of its squares and farther off in larger ones; its water; and its roads.
 //
 // Numbers in, numbers out: arrays for the graphics card, and nothing of three.
-import { CELL, countryY, PIECE, pieceOf, REACH, soilAt, WATER, type Soil } from './country';
+import { CELL, countryY, PICTURE, PIECE, pieceOf, REACH, soilAt, WATER, type Soil } from './country';
 import type { Line } from './lines';
 import { alongLine, longOf } from './lines';
-import { boxOf, LOTS } from './plan';
+import { boxOf, isWild, LOTS } from './plan';
 
 export interface Drawn { position: number[]; normal: number[]; uv: number[]; index: number[] }
 export interface DrawnGround extends Drawn { soil: number[] }
 
-/** the ground that the picture of grass covers once (metres) */
-export const PICTURE = 70;
 /** as deep under water as this nobody sees the ground, and none is drawn */
 const UNSEEN = WATER - 2.6;
 /** how far down the edge of a piece hangs that is drawn in larger squares than all: whatever gap there is between it and the next
  *  is closed by that (metres) */
 const SKIRT = 4;
-/** the squares of the places that have a land of their own */
-const OWN = Object.values(LOTS).map(boxOf);
+/** the squares of the places, whose ground is their own; and of those that see to the country's water there as well */
+const OWN = Object.values(LOTS).map(boxOf), WILDS = Object.entries(LOTS).filter(([place]) => isWild(place)).map(([, it]) => boxOf(it));
 
 /** The ground of a piece in squares of `step` cells of the lattice, but where a place has its own; or null where there is nothing
  *  to be seen of it. */
@@ -78,7 +76,9 @@ const RIPPLES = 9;
 /** The water of a piece, level, wherever the ground there is lower than that; or null. */
 export function waterOf(px: number, pz: number): Drawn | null {
   const heights = pieceOf(px, pz), row = PIECE + 1, x0 = REACH.x0 + px * PIECE * CELL, z0 = REACH.z0 + pz * PIECE * CELL;
-  const wet = (i: number, j: number): boolean => Math.min(heights[j * row + i], heights[j * row + i + 1], heights[(j + 1) * row + i], heights[(j + 1) * row + i + 1]) < WATER;
+  const near = WILDS.filter((box) => box.x0 < x0 + PIECE * CELL && box.x1 > x0 && box.z0 < z0 + PIECE * CELL && box.z1 > z0);
+  const isTheirs = (x: number, z: number): boolean => near.some((box) => box.x0 < x && box.x1 > x && box.z0 < z && box.z1 > z);
+  const wet = (i: number, j: number): boolean => !(near.length && isTheirs(x0 + (i + 0.5) * CELL, z0 + (j + 0.5) * CELL)) && Math.min(heights[j * row + i], heights[j * row + i + 1], heights[(j + 1) * row + i], heights[(j + 1) * row + i + 1]) < WATER;
   const out: Drawn = { position: [], normal: [], uv: [], index: [] };
   // as few rectangles as there are: the same run of squares in one row after the other is one
   let open: { from: number; to: number; since: number }[] = [];

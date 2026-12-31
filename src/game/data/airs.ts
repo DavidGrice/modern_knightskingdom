@@ -51,4 +51,10 @@ export const AIRS: Readonly<Record<RealmPlace, Air>> = {
   'queens-gardens': { ...FAIR, wash: [1, 0.8, 0.6], washed: 0.24, lamp: [1.04, 1.01, 0.96], wet: 0.5 },
   // the cold clear blue over the hill of the mine
   'jewel-deeps': { ...FAIR, wash: [0.25, 0.35, 0.72], washed: 0.5, lamp: [0.98, 1, 1.04] },
+  // very high and very clear, as if there were more sky here than elsewhere
+  'builders-field': { ...FAIR, wash: [0.3, 0.55, 0.95], washed: 0.34, lamp: [1.03, 1.02, 0.98], reach: 1.1, wet: 0.8 },
+  // one does not see far here, and would rather not
+  'barrow-moor': { ...FAIR, wash: [0.36, 0.42, 0.42], washed: 0.78, lamp: [0.88, 0.92, 0.94], reach: 0.5, wet: 1.6, mist: 0.3, dawnMist: 0.35 },
+  // green light, as under leaves
+  'hollow-wood': { ...FAIR, wash: [0.36, 0.55, 0.26], washed: 0.55, lamp: [0.93, 1, 0.88], air: [0.96, 1.02, 0.94], reach: 0.7, wet: 1.1, dawnMist: 0.3 },
 };

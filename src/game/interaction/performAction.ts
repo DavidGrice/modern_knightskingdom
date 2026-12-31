@@ -41,6 +41,7 @@ import { talkToPrisoner } from '@/game/prisoners/fate';
 import { isCaptainOut } from '@/game/combat/captain';
 import { endTilt, tiltOffer } from '../tilt/lists';
 import { gameClock } from '../clock';
+import { doDeed } from '../wilds/deeds';
 
 /** J49 · the most hammer swings any one piece can ask for. At the construct
  *  hold's duration (findTarget.ts) that is a bit over half a minute for the Grand Keep, and
@@ -77,6 +78,8 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     st.loseLed('let go', isCaptainOut);
   } else if (t.kind === 'prisoner') {
     talkToPrisoner(Number(t.id));
+  } else if (t.kind === 'deed') {
+    doDeed(t.id, st);
   } else if (t.kind === 'chess') {
     st.setPanel('chess');
   } else if (t.kind === 'merchant') {

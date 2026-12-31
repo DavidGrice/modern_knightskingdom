@@ -11,8 +11,10 @@
 import { hash2 } from './noise';
 import { ISLE, RIVER, ROADS, SHORE } from './lines.data';
 import { closed, Lines, within } from './lines';
-import { boxOf, depthIn, HOME_REACH, LOTS, type Box } from './plan';
+import { boxOf, depthIn, HOME_REACH, isWild, LOTS, type Box } from './plan';
 
+/** the ground that the picture of grass covers once (metres) */
+export const PICTURE = 70;
 /** a side of a square of the lattice */
 export const CELL = 4;
 /** how high the water lies, everywhere */
@@ -25,8 +27,8 @@ const BED = -6;
 /** how far each way the lattice goes: some way out to sea on every side */
 export const REACH: Box = { x0: -2560, x1: 2560, z0: -2560, z1: 2560 };
 
-/** what the country leaves to others: the homestead, and the square of each place */
-const TAKEN: readonly Box[] = [{ x0: -HOME_REACH, x1: HOME_REACH, z0: -HOME_REACH, z1: HOME_REACH }, ...Object.values(LOTS).map(boxOf)];
+/** what the country leaves to others: the homestead, and the square of each place that has a land of its own */
+const TAKEN: readonly Box[] = [{ x0: -HOME_REACH, x1: HOME_REACH, z0: -HOME_REACH, z1: HOME_REACH }, ...Object.entries(LOTS).filter(([place]) => !isWild(place)).map(([, it]) => boxOf(it))];
 /** how far a spot is from the nearest of those; 0 within one */
 export function fromTaken(x: number, z: number): number {
   let least = Infinity;
@@ -185,7 +187,7 @@ export function countryMeets(ax: number, ay: number, az: number, bx: number, by:
   }
 }
 
-/** whether a spot belongs to the open country, and not to the homestead or the square of a place */
+/** whether a spot belongs to the open country (under a wild place as well), and not to the homestead or the square of any other */
 export const isOpen = (x: number, z: number): boolean => fromTaken(x, z) > 0;
 
 // ---- what it is of ----

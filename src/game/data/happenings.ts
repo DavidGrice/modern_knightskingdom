@@ -260,6 +260,13 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
     ],
     road: () => "They say that somebody has beaten Old Wystan on the Queen's chessboard, and that it was you. He tells it to everybody who sits down, and he tells it very well.",
   },
+  riddlesSolved: {
+    chronicle: () => "You solved all three riddles of the Builders' Field.",
+    village: [
+      () => saying('You solved the riddles of the First Builders! I once spent a day on the first one, and then I built a stool out of it.', 'Is it a good stool?', 'It has one brick too many. I sit beside that.', 'stone'),
+    ],
+    road: () => "I hear that you have solved the giants' riddles. I hope that they do not come back and ask who moved their bricks.",
+  },
   feast: {
     chronicle: () => 'You called everybody at your homestead to a feast.',
     village: [

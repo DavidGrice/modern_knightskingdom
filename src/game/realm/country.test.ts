@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { CELL, countryMeets, countryY, FORDS, isOpen, isTooDeep, PIECE, pieceOf, PIECES, REACH, riverFar, roadFar, shoreAt, soilAt, WADE, WATER } from './country';
 import { GATES, ISLE, RIVER, ROADS, SHORE } from './lines.data';
 import { alongLine, longOf } from './lines';
-import { boxOf, depthIn, farFrom, HOME_REACH, LOTS } from './plan';
+import { boxOf, depthIn, farFrom, HOME_REACH, isWild, LOTS } from './plan';
 
 /** every so many metres of a line */
 const along = (line: (typeof ROADS)[number], every: number) => Array.from({ length: Math.floor(longOf(line) / every) }, (_, i) => alongLine(line, i * every));
 
 describe('the open country', () => {
-  it('is level where it meets the homestead and the square of each place, to within a step of a foot', () => {
-    const edges = [{ x0: -HOME_REACH, x1: HOME_REACH, z0: -HOME_REACH, z1: HOME_REACH }, ...Object.values(LOTS).map(boxOf)];
+  it('is level where it meets the homestead and the square of each place that has a land of its own, to within a step of a foot', () => {
+    const edges = [{ x0: -HOME_REACH, x1: HOME_REACH, z0: -HOME_REACH, z1: HOME_REACH }, ...Object.entries(LOTS).filter(([place]) => !isWild(place)).map(([, it]) => boxOf(it))];
     for (const { x0, x1, z0, z1 } of edges) for (let t = 0; t <= 1; t += 0.01) {
       for (const [x, z] of [[x0, z0 + t * (z1 - z0)], [x1, z0 + t * (z1 - z0)], [x0 + t * (x1 - x0), z0], [x0 + t * (x1 - x0), z1]]) expect(Math.abs(countryY(x, z)), `${x}, ${z}`).toBeLessThan(0.01);
     }
