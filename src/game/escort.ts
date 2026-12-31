@@ -69,7 +69,8 @@ export function tickEscort(st: St & Pick<GameState, 'bumpErrand' | 'missErrand' 
 
 const LOADED: Record<string, string> = { goods: 'realm:goods:template-07:9999:wheat', camp: 'realm:camp:template-03:0:', foes: 'realm:foes:template-01:0:', relief: 'realm:relief:template-08:0:' };
 exposeDebug('__kkwar', {
-  begin: () => useGameStore.setState({ completedQuests: QUESTS.slice(0, QUESTS.findIndex(({ id }) => id === WAR_BEGINS) + 1).map(({ id }) => id) }),
+  // (up to the quest of that id, or to the first of the war's)
+  begin: (quest?: string) => useGameStore.setState({ completedQuests: QUESTS.slice(0, quest ? QUESTS.findIndex(({ id }) => id === quest) : QUESTS.findIndex(({ id }) => id === WAR_BEGINS) + 1).map(({ id }) => id) }),
   sway: (world: string, to: Side) => useGameStore.getState().swayPlace(world, 'camp', to),
   errand: (kind: string) => { useGameStore.setState({ sideQuest: null }); useGameStore.getState().acceptSideQuest('john', LOADED[kind] ?? `realm:${kind}:template-07:9999:`); },
 });

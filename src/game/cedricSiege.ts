@@ -44,7 +44,7 @@ const CEDRIC_JAILBREAK_COOLDOWN_DAYS = 3;
  *  dead" to "currently jailed" — see storySlice.ts's freeCedric/
  *  markCedricDefeated) and the cooldown since his capture having elapsed. */
 export function cedricJailbreakAllowed(st: GameState): boolean {
-  return st.defeatedCedric && st.dayCount - st.cedricCapturedAtDay >= CEDRIC_JAILBREAK_COOLDOWN_DAYS;
+  return st.defeatedCedric && !st.war.ending && st.dayCount - st.cedricCapturedAtDay >= CEDRIC_JAILBREAK_COOLDOWN_DAYS;
 }
 
 /** cross-component signalling, same pattern as dragonAir/raiderRamState */

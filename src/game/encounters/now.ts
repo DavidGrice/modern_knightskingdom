@@ -1,4 +1,5 @@
 // How things stand, as far as the road goes by it: which meeting may come (picker.ts), and what people say.
+import { isOutlawed } from '../war';
 import { rankFromTotalLevel, RANKS, totalSkillLevel } from '../data/ranks';
 import { worldEnv } from '../env';
 import { hideoutPressure } from '../hideouts';
@@ -22,7 +23,7 @@ export function roadNow(st = useGameStore.getState()): Now {
     rank: RANKS.indexOf(rank),
     title: rank.name,
     name: st.character?.name ?? 'stranger',
-    outlawed: st.alliance === 'cedric',
+    outlawed: isOutlawed(st),
     pressure: hideoutPressure(st.hideouts),
     hideouts: st.hideouts,
     room: roomForOneMore(st),

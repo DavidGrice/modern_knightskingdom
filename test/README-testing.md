@@ -508,7 +508,7 @@ From `claude/one-realm`. The rules are the same as in section 20.
 - [ ] Speak to Joscelin from the saddle and ride the race: the next pole is golden with a light about it, the one after it white. A trot alone is too slow. The first win pays 90 gold and 3 leather, and after that 18 gold once a day. Leaving the coast, or running out of time, ends it.
 - [ ] Little Oda and Old Harl are there and talk.
 
-## 24. The war begins: who holds what, errands of the realm, and markets
+## 24. The war: who holds what, errands, markets, the siege of the Rival Castle, the last battle and three endings
 
 From `claude/leo-cedric-war`. The rules are in `docs/rules/war.md`. Nobody has seen any of it drawn. All numbers are first guesses.
 
@@ -523,6 +523,25 @@ From `claude/leo-cedric-war`. The rules are in `docs/rules/war.md`. Nobody has s
 - [ ] A traveler: somebody walks behind you, through every world, and is beside you again when you have ridden ahead. Where they want to go three robbers wait. Beat them, then talk to somebody there to be paid. If the traveler is knocked down, the errand is lost.
 - [ ] The King's Approach (John), the River Landing, the Siege Camp, the Frozen Pass and the Old Ruins each have a market: ask "What do you buy and sell here?" The window names the place, and says of a good how much more or less than at home they give for it.
 - [ ] A caravan's desk names what the goods bring where it goes: wheat brings more at the Frozen Pass than at the Old Ruins.
+
+**The siege of the Rival Castle.** `__kkwar.begin('bulls_castle')` brings the story to it. Ride to the Rival Castle.
+
+- [ ] The castle is shut, also for a knight sworn to Cedric: King Leo's knights hold it then.
+- [ ] Beside the way to the gate, some twelve meters before the bridge, E held sets up a siege camp. **Look where it stands,** and whether the ram stands before the bridge with room to push it: both places were chosen by numbers alone. If either is in something, say where it should be.
+- [ ] Push the ram against the raised bridge. At the top it says how much of the gate is left. Two at a time the defenders come from the sides.
+- [ ] Engines that stand finished at home can be set up at the camp, and hit the gate.
+- [ ] When the gate is down (or `__kkcastle.gate()`), the bridge comes down and twelve come out, and then the one who keeps the castle: Gilbert the Bad, or Sir Baldwin the Tall.
+- [ ] Afterwards the castle is yours: the realm's page has it among your settlements, guards can be sent there, and at the spot of the camp one collects its gold. Cedric is not at his camp any more, unless you have sworn to him.
+- [ ] Get knocked out in the middle: the siege is over, and on the same day the gate is as far down as it was.
+
+**The last battle.** `__kkwar.begin('last_battle')`, then the Tourney Grounds.
+
+- [ ] A golden banner stands on the field between the two pennants. E held sounds the horn, and the words say for whom you fight.
+- [ ] Your soldiers and up to four of your guards stand behind the banner and fight. Watch how smoothly it runs with about sixteen fighters.
+- [ ] After 24 foes (30 for your own house) comes Cedric, or Sir Roland, or first the one and then the other.
+- [ ] Try it sworn to King Leo, sworn to Cedric, and sworn to nobody. For King Leo there is a ceremony at the King's Approach. Then a window tells how the war has ended and what has become of the realm, in all eight styles and on a phone.
+- [ ] Play on: errands and outlaws are still there, neither house attacks you any more, taxes and settlements pay a quarter more, and the lore has the ending again on the page The realm. The main menu offers New Game+.
+- [ ] Lose it, or ride away: it can be begun again.
 
 ## Mended while testing
 

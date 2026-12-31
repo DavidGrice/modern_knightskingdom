@@ -19,7 +19,7 @@ Short pages, one per subject. Each says how something is done here, where it liv
 | [village.md](village.md) | the villagers' day: work, evening, feasts, bed, rain, what they say when one talks to them, and what they are paid |
 | [jousting.md](jousting.md) | the joust at the Tourney Grounds, and the lists there on a feast day |
 | [chronicle.md](chronicle.md) | what happened in the realm: how it is written down, and who tells of it |
-| [war.md](war.md) | the war between King Leo and Cedric: who holds what, the errands that come of it, and the markets |
+| [war.md](war.md) | the war between King Leo and Cedric: who holds what, the errands that come of it, the markets, the siege of the Rival Castle, the last battle and the endings |
 | [roads.md](roads.md) | travelers, robbers and whatever happens on the open road |
 | [captains.md](captains.md) | the outlaw bands' captains, and how a raid of theirs begins and ends |
 | [prisoners.md](prisoners.md) | raiders who are beaten and not killed, bound, led and locked up, and what becomes of them |

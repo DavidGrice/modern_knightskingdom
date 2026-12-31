@@ -13,6 +13,7 @@
 // it is is settled as the horn sounds (raidSource): the two outlaw bands' strength brings raids oftener, and those it
 // adds are the bands' own, with more men and, from a strong one, the ram for certain (game/hideouts.ts). And a band's own
 // captain leads it (game/captains.ts), whose fall or whose rise is settled here as the raid ends, whichever way it ended.
+import { isOutlawed } from '../war';
 import { ofRaid, useEnemyStore, type EnemyData, type EnemyKind } from '@/game/combat';
 import type { GameState } from '@/game/store/gameStore';
 import { isHomeBuilding, type ItemId } from '@/game/types';
@@ -179,8 +180,8 @@ function haulReport(): string {
 function raidSource(st: GameState, added: boolean): RaidSource {
   const outlaws: RaidSource = { house: null, band: raidingBand(st.hideouts, worldEnv.dayCount) };
   if (added) return outlaws;
-  if (st.alliance === 'cedric') return { house: 'leo', band: null };
-  const cedricEligible = st.completedQuests.includes(CEDRIC_REVEAL_QUEST) && !st.defeatedCedric;
+  if (isOutlawed(st)) return { house: 'leo', band: null };
+  const cedricEligible = st.completedQuests.includes(CEDRIC_REVEAL_QUEST) && !st.defeatedCedric && st.alliance !== 'cedric';
   return cedricEligible && Math.random() < 0.35 ? { house: 'cedric', band: null } : outlaws;
 }
 
@@ -218,7 +219,7 @@ function raidArrives(st: GameState, list: EnemyData[], spawn: Spawn, raidActive:
   // raiders came): Cedric leads none he was taken before, nor one on a man sworn to him since; the crown sends no knights
   // against a man no longer sworn to Cedric; and a raid of no band's on a man sworn to him now is the crown's, as on main.
   // A band's raid is the band's, whoever he is (OD-20).
-  const sworn = st.alliance === 'cedric';
+  const sworn = isOutlawed(st);
   if ((source.house === 'cedric' && (st.defeatedCedric || sworn)) || (source.house === 'leo' && !sworn)) {
     source = { house: null, band: raidingBand(st.hideouts, worldEnv.dayCount) };
   }

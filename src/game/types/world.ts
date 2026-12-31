@@ -372,7 +372,7 @@ export interface War {
   /** the day on which the player took the Rival Castle */
   castle?: number;
   /** how it ended, and on which day */
-  ending?: { as: 'crown' | 'bull' | 'own'; day: number };
+  ending?: { as: 'crown' | 'bull' | 'own'; day: number; /** the player has read what has become of the realm */ told?: true };
 }
 
 /** what a raven can bring word of: how each is told is in data/ravens.ts */

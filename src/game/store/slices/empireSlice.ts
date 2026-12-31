@@ -10,6 +10,7 @@ import {
 import { SETTLEMENT_RAID_YIELD_PENALTY_MS } from '../../settlementRaid';
 import { hideoutPressure } from '../../hideouts';
 import { freed, isFree } from '../../garrisons';
+import { PEACE_TIMES } from '../../data/endings';
 import { worldEnv } from '../../env';
 import { worthIn } from '../../war';
 import { amountOf } from '../../data/items';
@@ -84,7 +85,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
         st.notify(`There are no new taxes yet. Come back in ${counted(remainMin, 'minute')}.`);
         return;
       }
-      const amount = Math.round((8 + st.villagers.length * 4 + Math.min(20, Math.floor(homeBuildings.length / 3))) * st.gifts.taxTimes);
+      const amount = Math.round((8 + st.villagers.length * 4 + Math.min(20, Math.floor(homeBuildings.length / 3))) * st.gifts.taxTimes * (st.war.ending ? PEACE_TIMES : 1));
       set({ lastTaxAt: now, dirty: true });
       st.addItems({ gold: amount }, 'grant');
       audio.play('treasure', 0.7);
@@ -175,7 +176,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       // has had — each tier earned by closing that settlement's own
       // defend->expand quest link (SETTLEMENT_GROWTH_QUEST_DEST, in
       // questSlice.ts's turnInSideQuest), a permanent yield bump paid off every collection.
-      const amount = Math.round((6 + residentCount * 5 + (settlement.growthTier ?? 0) * 10) * st.gifts.settlementTimes);
+      const amount = Math.round((6 + residentCount * 5 + (settlement.growthTier ?? 0) * 10) * st.gifts.settlementTimes * (st.war.ending ? PEACE_TIMES : 1));
       set({ settlements: { ...st.settlements, [destId]: { ...settlement, lastCollectedAt: now } }, dirty: true });
       st.addItems({ gold: amount }, 'grant');
       audio.play('treasure', 0.7);

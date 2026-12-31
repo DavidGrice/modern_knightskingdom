@@ -35,6 +35,8 @@ import { postLadders } from '../guardPost';
 import { campaignGateWorked, campaignPieceSet } from '@/game/campaign';
 import { workGate } from '@/game/castleGates';
 import { setAlight } from '@/game/hideoutAssault';
+import { castleAct } from '@/game/castleSiege';
+import { battleAct } from '@/game/lastBattle';
 import { siegeAct } from '@/game/strongholdSiege';
 import { bind } from '@/game/prisoners/bind';
 import { talkToPrisoner } from '@/game/prisoners/fate';
@@ -329,7 +331,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
   } else if (t.kind === 'torch') {
     setAlight(t.id); // G-16a
   } else if (t.kind === 'siege') {
-    siegeAct(t.id); // G-16b
+    (t.id.startsWith('castle:') ? castleAct : t.id.startsWith('battle:') ? battleAct : siegeAct)(t.id); // G-16b
   } else if (t.kind === 'workshop') {
     st.setPanel('workshop');
   } else if (t.kind === 'set_part') {

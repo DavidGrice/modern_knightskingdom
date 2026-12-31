@@ -22,6 +22,7 @@ import ForgeWindow from './forge/ForgeWindow';
 import Parley from './talk/Parley';
 import GuildWindow from './shop/GuildWindow';
 import RaidWindow from './lore/RaidWindow';
+import EpilogueWindow from './lore/EpilogueWindow';
 import PaintJailWindow from './looks/PaintJailWindow';
 import MapWindow from './map/MapWindow';
 import ChessWindow from './chess/ChessWindow';
@@ -78,6 +79,7 @@ function Panel({ panel }: { panel: PanelId }) {
     case 'map': return <MapWindow />;
     case 'chess': return <ChessWindow />;
     case 'riddle': return <RiddleWindow />;
+    case 'epilogue': return <EpilogueWindow />;
     default: return null;
   }
 }

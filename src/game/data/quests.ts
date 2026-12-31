@@ -196,4 +196,18 @@ export const QUESTS: Quest[] = [
     xp: { combat: 150 },
     grantItems: { gold: 120 },
   },
+  {
+    id: 'bulls_castle',
+    name: "The Bull's Castle",
+    description: "Whoever holds the Rival Castle decides the war, and those who hold it now are not on your side. Ride there and set up your siege camp beside the way to its gate. A ram is waiting for you, and you can set up the engines that you have built at home. Break the gate, and beat whoever comes out.",
+    objectives: [{ id: 'castle', label: 'Take the Rival Castle', kind: 'held', target: 'castle', count: 1 }],
+    rewardText: 'The castle, 250 gold and Combat XP',
+  },
+  {
+    id: 'last_battle',
+    name: 'The Last Battle',
+    description: 'Both sides are gathering, and the war ends in one last battle. Ride to the Tourney Grounds and sound the horn at the banner on the field. You fight for whomever you serve when it sounds: King Leo, Cedric the Bull, or your own house if you have sworn to nobody. The more places are on your side, the more soldiers come, and the guards of your homestead come too.',
+    objectives: [{ id: 'ending', label: 'Win the last battle', kind: 'held', target: 'ending', count: 1 }],
+    rewardText: 'Peace, 500 gold and a new title',
+  },
 ];

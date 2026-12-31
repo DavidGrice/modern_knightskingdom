@@ -15,6 +15,7 @@ import { courageOf } from './contentment';
 import { comesThrough, guardWields } from './crafting/allies';
 import { contestedPressure } from './data/allegiance';
 import { onDayRollover, rollDay } from './dayRollover';
+import { pressedFor } from './war';
 import { defenderMaxHp, defenderStrike } from './defenders';
 import { difficultyState } from './difficulty';
 import { defenderFighter, garrisonFight, raidFighters, type Fighter } from './garrisonBalance';
@@ -35,7 +36,7 @@ const FEWEST = 1, STRONGEST = 4;
 /** the wounded are fit again after so many days, and one sooner where there is an infirmary */
 const HEALS_IN = 2;
 
-type Realm = Pick<GameState, 'settlements' | 'villagers' | 'buildings' | 'chronicle' | 'pieces' | 'gifts' | 'hideouts' | 'allegiance' | 'destination'>;
+type Realm = Pick<GameState, 'settlements' | 'villagers' | 'buildings' | 'chronicle' | 'pieces' | 'gifts' | 'hideouts' | 'allegiance' | 'war' | 'destination'>;
 type Threat = Parameters<typeof raidFighters>[1];
 
 /** A guard as a fight without the player reckons him: with all that the great hall, his weapon and what he wears do. A wounded one
@@ -53,13 +54,13 @@ export function guardFighter(v: Villager, st: Pick<GameState, 'gifts' | 'pieces'
 
 const rollOf = (day: number, world: string) => mulberry32((hashId(`${world} attacked`) ^ Math.imul(day + 1, 0x9e3779b1)) >>> 0)();
 /** how hard whoever would come presses, 0 to 1 */
-const pressOf = ({ allegiance, hideouts }: Pick<Realm, 'allegiance' | 'hideouts'>) => Math.max(contestedPressure(allegiance), pressureShare(hideoutPressure(hideouts)));
+const pressOf = (st: Pick<Realm, 'allegiance' | 'war' | 'hideouts'>) => Math.max(contestedPressure(pressedFor(st)), pressureShare(hideoutPressure(st.hideouts)));
 
 /** Who attacks a settlement on `day`, if somebody does. */
-export function attackerOn(st: Pick<Realm, 'settlements' | 'allegiance' | 'hideouts'>, world: string, day: number): RaidSource | null {
+export function attackerOn(st: Pick<Realm, 'settlements' | 'allegiance' | 'war' | 'hideouts'>, world: string, day: number): RaidSource | null {
   const s = st.settlements[world];
   if (!isFree(s) || day - (s.raidedOn ?? day) < CALM) return null;
-  const source = settlementRaidSource(st.allegiance, st.hideouts, day);
+  const source = settlementRaidSource(pressedFor(st), st.hideouts, day);
   return source && rollOf(day, world) < LEAST + (MOST - LEAST) * pressOf(st) ? source : null;
 }
 

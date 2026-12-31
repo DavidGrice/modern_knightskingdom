@@ -18,6 +18,7 @@ import { SETTLEMENT_FOUNDING } from '@/game/data/settlements';
 import { CEDRIC_WORLD } from '@/game/data/world';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { settlementRaidSource } from '@/game/settlementRaid';
+import { pressedFor } from '@/game/war';
 import { tiltOffer } from '@/game/tilt/lists';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import type { ItemId } from '@/game/types';
@@ -196,14 +197,22 @@ export function courtTopics(npc: NpcDef, st: GameState): Topic[] {
   ];
 }
 
+/** how the King takes it, once the war is over */
+const AFTER_THE_WAR = {
+  crown: 'The King gets up when you come in. He does that for nobody else.',
+  bull: 'The King has lost his crown to the Bull. He looks rested.',
+  own: 'The King greets you as he would greet a neighbor: warmly, and from a little further away.',
+} as const;
+
 /** What is to be known at once, before one asks: how one stands with the King, who watches the road, and what is under way. */
 export function courtNews(npc: NpcDef, st: GameState): string[] {
   const { id } = npc, world = atHome(npc, st);
-  const rival = world && st.settlements[world] ? settlementRaidSource(st.allegiance, st.hideouts, 0) : null;
+  const rival = world && st.settlements[world] ? settlementRaidSource(pressedFor(st), st.hideouts, 0) : null;
   const busy = busyWith(id, st, world);
   return [
-    ...(id === 'king' && st.alliance === 'leo' ? ['You have sworn to serve King Leo.'] : []),
-    ...(id === 'king' && st.alliance === 'cedric' ? ['The King looks at you coldly. He has heard that you have sworn to Cedric.'] : []),
+    ...(id === 'king' && st.war.ending ? [AFTER_THE_WAR[st.war.ending.as]]
+      : id === 'king' && st.alliance === 'leo' ? ['You have sworn to serve King Leo.']
+        : id === 'king' && st.alliance === 'cedric' ? ['The King looks at you coldly. He has heard that you have sworn to Cedric.'] : []),
     ...(rival ? [`${capital(rival.house ? `riders who are loyal to ${HOUSE_NAME[rival.house]}` : 'outlaws')} have been seen on the road to this settlement.`] : []),
     ...(world ? roadsFrom(world, st) : []).flatMap((to) => {
       const run = st.caravans[caravanRouteKey(world!, to)];

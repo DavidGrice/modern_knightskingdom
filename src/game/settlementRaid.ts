@@ -47,6 +47,7 @@ import { tickWaveDefense, type WaveDeps } from './waveDefense';
 import { majorEventOn, registerMajorEvent } from './majorEvents';
 import { onSessionReset } from './store/sessionHooks';
 import { battle } from './battleGoal';
+import { pressedFor } from './war';
 import { gameClock } from './clock';
 import { playerState } from './playerState';
 
@@ -170,7 +171,7 @@ type Store = ReturnType<typeof import('./store/gameStore').useGameStore.getState
 /** what a frame of the raid reads of the game store: ONE snapshot, taken by the component at the top of its frame */
 export type SettlementRaidTickStore = Pick<
   Store,
-  'destination' | 'settlements' | 'allegiance' | 'claimedWorlds' | 'hideouts' | 'notify' | 'resolveSettlementRaid' | 'hideoutBeaten'
+  'destination' | 'settlements' | 'allegiance' | 'war' | 'claimedWorlds' | 'hideouts' | 'notify' | 'resolveSettlementRaid' | 'hideoutBeaten'
 >;
 /** CLN-20 · the two values of a raid that belong to SettlementRaidRunner (one ref, for the component's lifetime) and
  *  NOT to settlementRaidState: the wave countdown (initial SETTLEMENT_RAID_SPAWN_INTERVAL_S) and whether a raid was
@@ -186,7 +187,7 @@ function meetBesiegers(st: SettlementRaidTickStore, world: string, now: number):
   const source = { house: by.house, band: by.band }, { least, more } = TO_BEAT[siege ? 'siege' : 'lost'];
   startSettlementRaid(world, source);
   settlementRaidState.deadline = Infinity;
-  const toBeat = Math.round(least + more * raidPressure(st.allegiance, hideoutPressure(st.hideouts)));
+  const toBeat = Math.round(least + more * raidPressure(pressedFor(st), hideoutPressure(st.hideouts)));
   battle.now = { title: capital(inSentence(WORLD_DESTINATION_BY_ID[world].name)), words: siege ? 'Drive off the raiders' : 'Take the settlement back', have: 0, need: toBeat };
   Object.assign(settlementSiege, { on: siege ? 'siege' : 'lost', toBeat, down: new Set<number>() });
   const who = capital(raidersCalled(source, st.hideouts));
@@ -226,9 +227,9 @@ export function tickSettlementRaid(
     if (!destId || !settlement) return;
     if (settlement.siege || settlement.lost) return meetBesiegers(st, destId, now);
     if (worldEnv.night <= 0.62) return;
-    const source = settlementRaidSource(st.allegiance, st.hideouts, worldEnv.dayCount);
+    const source = settlementRaidSource(pressedFor(st), st.hideouts, worldEnv.dayCount);
     if (!source) return; // genuinely Unsworn, and no outlaws about — no raid is possible
-    const cooldownMs = settlementRaidCooldownMs(st.allegiance, hideoutPressure(st.hideouts));
+    const cooldownMs = settlementRaidCooldownMs(pressedFor(st), hideoutPressure(st.hideouts));
     if (Date.now() - (settlement.lastRaidAt ?? settlement.since) < cooldownMs) return;
     if (majorEventOn()) return; // G-04 · a raid at home (still resolving while the player is here) or its warning
     startSettlementRaid(destId, source);
@@ -257,10 +258,10 @@ export function tickSettlementRaid(
   // (as many come as are still to be beaten, and no more)
   const coming = on ? toBeat - down.size - theirs.filter((e) => e.id === undefined || !down.has(e.id)).length : Infinity;
 
-  const kinds = r.source ? raiderKindsOf(r.source) : settlementRaiderKinds(st.allegiance);
+  const kinds = r.source ? raiderKindsOf(r.source) : settlementRaiderKinds(pressedFor(st));
   const held = tickWaveDefense(run, r, destId, claim, dt, now, {
     kinds: coming > 0 ? kinds as EnemyKind[] | null : null,
-    maxLive: settlementRaidMaxLive(st.allegiance, hideoutPressure(st.hideouts)),
+    maxLive: settlementRaidMaxLive(pressedFor(st), hideoutPressure(st.hideouts)),
     intervalS: SETTLEMENT_RAID_SPAWN_INTERVAL_S,
     // (what they have taken they do not lay waste)
     drainPerSec: on === 'lost' ? 0 : SETTLEMENT_RAID_DRAIN_PER_SEC,

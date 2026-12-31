@@ -2,7 +2,8 @@
 // How things stand in the realm, on one page: the player's settlements, with who lives there, who guards them and what they earn; the
 // caravans on the road; the outlaws they know of.
 import { useEffect } from 'react';
-import { Card, Line, Part } from '@/components/ui/kit';
+import { Button, Card, Line, Part } from '@/components/ui/kit';
+import { ENDINGS } from '@/game/data/endings';
 import { HIDEOUT_AT } from '@/game/data/hideouts';
 import { HELD_BY, HOLDS_MARK, LEANS } from '@/game/data/war';
 import { livesIn } from '@/game/data/villagers';
@@ -50,11 +51,17 @@ function OneSettlement({ world, st }: { world: string; st: Pick<GameState, 'sett
 export function TheRealm() {
   const settlements = useGameStore((s) => s.settlements), villagers = useGameStore((s) => s.villagers), caravans = useGameStore((s) => s.caravans), hideouts = useGameStore((s) => s.hideouts);
   const known = hideouts.filter((h) => h.scouted), runs = Object.entries(caravans), worlds = Object.keys(settlements);
-  const lookAtRealm = useGameStore((s) => s.lookAtRealm);
+  const lookAtRealm = useGameStore((s) => s.lookAtRealm), setPanel = useGameStore((s) => s.setPanel);
   useEffect(() => lookAtRealm(), [lookAtRealm]); // (the story asks for a look at this page)
   const war = useGameStore((s) => s.war), holds = Object.keys(LEANS).map((world) => ({ world, holder: holderOf(world, { war, settlements }) }));
   return (
     <>
+      {war.ending && (
+        <Part title="How the war ended">
+          <ul className="lo-ravens"><Line mark={ENDINGS[war.ending.as].mark} name={ENDINGS[war.ending.as].head} words={`The war ended on day ${war.ending.day + 1}.`} /></ul>
+          <Button mark="book" onClick={() => setPanel('epilogue')}>Read it again</Button>
+        </Part>
+      )}
       <Part title="Who holds what">
         <ul className="lo-ravens">
           {holds.map(({ world, holder }) => <Line key={world} mark={HOLDS_MARK[holder]} name={capital(nameOfPlace(world))} words={whyHeld(world, { war, settlements })} much={HELD_BY[holder]} />)}

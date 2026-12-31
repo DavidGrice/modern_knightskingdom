@@ -183,6 +183,7 @@ function forAQuest({ quest, done }: Extract<Pursuit, { of: 'quest' }>, st: Known
     case 'craft': return toMake(next.target, lacking, st, from);
     case 'talk': return wayTo(st, whereIs(next.target, st, from), from);
     case 'visit': return wayTo(st, { world: next.target, at: null }, from);
+    case 'held': return next.target === 'castle' ? wayTo(st, { world: CEDRIC_WORLD, at: CEDRIC_CAMP }, from) : next.target === 'ending' ? wayTo(st, { world: 'template-02', at: null }, from) : null;
     default: return null;
   }
 }

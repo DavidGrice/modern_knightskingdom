@@ -9,6 +9,8 @@ import { HIDEOUT_AT } from '@/game/data/hideouts';
 import { hideoutOf } from '@/game/hideouts';
 import { siteById } from '@/game/sites/sites';
 import { crossbowmenPosts, sentriesAt, sentrySpots } from '@/game/strongholds';
+import { castleSiege } from '@/game/castleState';
+import { isGathering } from '@/game/war';
 import { assaultOf } from '@/game/assault';
 import type { Counter, Spawn } from './types';
 
@@ -17,7 +19,7 @@ export function campGuardDirector(st: GameState, list: EnemyData[], spawn: Spawn
   // — spawned only while actually visiting his world, and never for an
   // ally of his banner
   if (st.destination === CEDRIC_WORLD
-    && st.completedQuests.includes(CEDRIC_REVEAL_QUEST) && !st.defeatedCedric && st.alliance !== 'cedric') {
+    && st.completedQuests.includes(CEDRIC_REVEAL_QUEST) && !st.defeatedCedric && st.alliance !== 'cedric' && !isGathering(st) && !castleSiege.on) {
     campGuardTimer.current -= 1;
     const guards = list.filter((e) =>
       !e.raid && e.mob.state !== 'dying' && (e.kind === 'gilbert' || e.kind === 'bandit')

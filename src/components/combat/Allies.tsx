@@ -11,6 +11,7 @@ import { stepAlly, type Bearing } from '@/game/allyFight';
 import { attackClip, heldSwing, instantSwing, loadoutArms, runClip, walkClip } from '@/game/combat/fightClips';
 import { villagerConfig } from '@/game/data/villagerLooks';
 import { villagerHomeSpot } from '@/game/data/villagers';
+import { useSoldiers } from '@/game/lastBattle';
 import { worldEnv } from '@/game/env';
 import { tickEscort, travelerWith } from '@/game/escort';
 import { figureTurn } from '@/game/facing';
@@ -66,5 +67,6 @@ export default function Allies() {
   const guards = useMemo(() => garrisonHere({ destination, villagers, claimedWorlds, gifts, pieces, buildings, chronicle }), [destination, villagers, claimedWorlds, gifts, pieces, buildings, chronicle]);
   const sideQuest = useGameStore((s) => s.sideQuest), interior = useGameStore((s) => s.interior), walksWith = useMemo(() => travelerWith({ sideQuest, destination, interior }), [sideQuest, destination, interior]);
   useWorldFrame(() => tickEscort(useGameStore.getState()));
-  return [...guards, ...(walksWith ? [walksWith] : [])].map((who) => <AllyFigure key={who.id} who={who} />);
+  const soldiers = useSoldiers((s) => s.all);
+  return [...guards, ...(walksWith ? [walksWith] : []), ...soldiers].map((who) => <AllyFigure key={who.id} who={who} />);
 }

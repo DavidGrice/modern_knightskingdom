@@ -36,7 +36,7 @@ describe('who holds what', () => {
     expect(game().chronicle.at(-1)).toMatchObject({ kind: 'placeWon', name: 'the Frozen Pass' });
     expect(game().ravens.at(-1)).toMatchObject({ kind: 'placeWon', world: 'template-07' });
     expect(whyHeld('template-07', game())).toBe('The people there hold with King Leo. You burned down the camp of the outlaws there.');
-    game().swayPlace('template-07', 'fell', 'cedric');
+    game().swayPlace('template-07', 'errand', 'cedric');
     expect(game().chronicle.at(-1)).toMatchObject({ kind: 'placeLost' });
   });
 

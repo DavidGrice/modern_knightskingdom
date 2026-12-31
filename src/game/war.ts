@@ -87,3 +87,10 @@ export const HELD = {
   ending: ({ war }: Pick<GameState, 'war'>) => Number(!!war.ending),
 } as const satisfies Record<string, (st: GameState) => number>;
 export type Held = keyof typeof HELD;
+
+/** How far the player leans, for whoever decides by it whether to come at them in arms: with the war over neither house does any more. */
+export const pressedFor = ({ war, allegiance }: Pick<GameState, 'war' | 'allegiance'>): number => (war.ending ? 0 : allegiance);
+/** whether King Leo's knights come for the player as one of Cedric's */
+export const isOutlawed = ({ war, alliance }: Pick<GameState, 'war' | 'alliance'>): boolean => alliance === 'cedric' && !war.ending;
+/** Whether Cedric is away from his camp, gathering his men for the last battle: his castle has been taken from him. */
+export const isGathering = ({ war, alliance }: Pick<GameState, 'war' | 'alliance'>): boolean => war.castle !== undefined && !war.ending && alliance !== 'cedric';

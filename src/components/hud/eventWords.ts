@@ -13,6 +13,7 @@ import { SURVIVE_DURATION_MS, dungeonState } from '@/game/dungeon';
 import { assaultWords } from '@/game/hideoutAssault';
 import type { GameState } from '@/game/store/gameStore';
 import { siegeWords } from '@/game/strongholdSiege';
+import { castleWords } from '@/game/castleSiege';
 import { contest } from '@/game/wilds/contest';
 import { trialOf, trialRunning, type TrialKind } from '@/game/trials';
 import { clamp01, percent } from '@/lib/math';
@@ -63,7 +64,7 @@ export function eventOf(st: Pick<GameState, 'ceremony' | 'destination' | 'hideou
   if (ceremony) {
     return 'rank' in ceremony
       ? { title: ceremony.rank, words: 'King Leo gives you a new rank' }
-      : { title: ceremony.title, words: "King Leo knights you for the last of Richard's challenges" };
+      : { title: ceremony.title, words: ceremony.words ?? "King Leo knights you for the last of Richard's challenges" };
   }
   if (!destination) {
     if (raidPlan.incoming <= 0) return null;
@@ -75,7 +76,7 @@ export function eventOf(st: Pick<GameState, 'ceremony' | 'destination' | 'hideou
       urgent: true,
     };
   }
-  const fight = siegeWords(destination) ?? assaultWords(destination);
+  const fight = siegeWords(destination) ?? castleWords(destination) ?? assaultWords(destination);
   if (fight) return fight;
   const { on, done, deadline: end } = contest;
   if (on) return { title: on.title, words: `${done} of ${on.spots.length} ${on.marks}`, left: secondsUntil(end), share: done / on.spots.length };
