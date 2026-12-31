@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '@/lib/audio';
 import * as THREE from 'three';
 import { burst, detonate, ramCheck } from './siege';
-import { raiderRamGate } from './raiderRam';
 import { findTarget } from './interaction/findTarget';
 import { batterKeep } from './enemyAi/blows';
 import { workEngine } from './enemyAi/siegeEngine';
@@ -74,17 +73,17 @@ const state = (id: string) => {
 };
 const stone = () => game().inventory.stone ?? 0;
 /** one raiders' ram blow at (x, z) — the raiders' ram is no PlacedBuilding — and its cooldown waited out */
-const raiderRam = (x: number, z: number) => { ramCheck('raider_ram', x, z); now += 1000; };
+const raiderRam = (x: number, z: number) => { ramCheck('raider_ram', { x, z, yaw: 0, long: 1.2 }); now += 1000; };
 
 describe('a raid leaves ruins', () => {
   it('the raiders\' ram breaches a Castle Wall, then leaves it a ruin in its ruined form, keeping what it was', () => {
     add(put('w1', 'stonewall', 0, 0)); // 10 stone: 30 HP
-    raiderRam(0, 1.5);
+    raiderRam(3, 1.5);
     expect(state('w1')).toEqual(['mc009', 1, false, 'stonewall', 18]);
-    raiderRam(0, 1.5);
+    raiderRam(3, 1.5);
     expect(state('w1')).toEqual(['mc010', 1, false, 'stonewall', 6]);
     const before = stone();
-    raiderRam(0, 1.5);
+    raiderRam(3, 1.5);
     expect(state('w1')).toEqual(['mc010', 0, true, 'stonewall', null]);
     expect(stone()).toBe(before);
     expect(notes.at(-1)).toBe('The Castle Wall (Crenellated) was rammed down and is a ruin now. You can rebuild it.');
@@ -118,7 +117,7 @@ describe('a raid leaves ruins', () => {
 
   it('the player\'s own ram still knocks a wall down for half of what it was placed as', () => {
     add(put('w1', 'stonewall', 0, 0), put('ram', 'warcart', 0, 3));
-    for (let i = 0; i < 3; i++) { ramCheck('ram', 0, 1.5); now += 1000; }
+    for (let i = 0; i < 3; i++) { ramCheck('ram', { x: 3, z: 1.5, yaw: 0, long: 1.2 }); now += 1000; }
     expect(state('w1')).toBe('gone');
     // the Castle Wall's 10 stone halved — main gave back half of the ruined mold's 5, the type it had been turned into
     expect(stone()).toBe(400 + 5);
@@ -156,7 +155,7 @@ describe('repair', () => {
 
   it('makes a breached Castle Wall whole: its own type back, its HP full, for 4 of its 10 stone', () => {
     add(put('w1', 'stonewall', 0, 0));
-    raiderRam(0, 1.5);
+    raiderRam(3, 1.5);
     expect(state('w1')).toEqual(['mc009', 1, false, 'stonewall', 18]);
     game().repairBuilding('w1');
     expect(state('w1')).toEqual(['stonewall', 1, false, 'stonewall', null]);
@@ -168,8 +167,8 @@ describe('repair', () => {
 
   it('will not repair on a short purse, nor a ruin (that is rebuilt)', () => {
     add(put('w1', 'stonewall', 0, 0), put('w2', 'stonewall', 20, 0));
-    raiderRam(0, 1.5);
-    for (let i = 0; i < 3; i++) raiderRam(20, 1.5);
+    raiderRam(3, 1.5);
+    for (let i = 0; i < 3; i++) raiderRam(23, 1.5);
     useGameStore.setState({ inventory: { ...game().inventory, stone: 3 } });
     game().repairBuilding('w1');
     expect(state('w1')).toEqual(['mc009', 1, false, 'stonewall', 18]);
@@ -196,7 +195,7 @@ describe('repair', () => {
 describe('rebuilding a ruin', () => {
   it('a building\'s ruin is raised again as what it was placed as, earning nothing a first raising does', () => {
     add(put('w1', 'stonewall', 0, 0));
-    for (let i = 0; i < 3; i++) raiderRam(0, 1.5);
+    for (let i = 0; i < 3; i++) raiderRam(3, 1.5);
     const xp = game().xp.building;
     for (let i = 0; i < 4; i++) game().constructBuilding('w1', 0.25);
     expect(state('w1')).toEqual(['stonewall', 1, false, 'stonewall', null]);
@@ -407,7 +406,7 @@ describe('the blow\'s own world (ROADMAP: a blast or a ram landed on the buildin
 
   it('a ram rolling at a destination leaves the home building on its coordinates alone', () => {
     add(put('home', 'stonewall', 0, 0), put('ram', 'warcart', 0, 2, 'template-02'));
-    ramCheck('ram', 0, 1.5);
+    ramCheck('ram', { x: 0, z: 1.5, yaw: 0, long: 1.2 });
     expect(state('home')).toEqual(['stonewall', 1, false, null, null]);
     expect(sounds).toEqual([]);
   });
@@ -415,47 +414,38 @@ describe('the blow\'s own world (ROADMAP: a blast or a ram landed on the buildin
 
 describe('the ram and an open gate (ROADMAP: it landed a blow every 0.9 s)', () => {
   it('passes an open gate by — no blow, no sound, no cooldown — and bursts a shut one', () => {
-    add(put('g1', 'gate', 0, 0), put('w1', 'stonewall', 0, 3.4));
-    ramCheck('raider_ram', 0, 1.6); // the open gate at 1.6 m, the wall at 1.8 m
-    // the blow goes to the wall behind it, at once: the gate did not start the cooldown
+    add(put('g1', 'gate', 0, 0), put('w1', 'stonewall', 0, -1.6));
+    ramCheck('raider_ram', { x: 0, z: 1, yaw: 0, long: 1.2 }); // the open gate before it
+    expect(sounds).toEqual([]);
+    ramCheck('raider_ram', { x: 0, z: -0.2, yaw: 0, long: 1.2 }); // and the wall behind that
+    // that takes the blow at once: the gate did not start the cooldown
     expect(sounds).toEqual(['ram', 'brick_collide']);
     expect(state('w1')).toEqual(['mc009', 1, false, 'stonewall', 18]);
     sounds = [];
     useGameStore.setState({ buildings: [put('g1', 'gate', 0, 0)] });
-    for (let i = 0; i < 4; i++) { ramCheck('raider_ram', 0, 0.5); now += 1000; }
+    for (let i = 0; i < 4; i++) { ramCheck('raider_ram', { x: 0, z: 0.5, yaw: 0, long: 1.2 }); now += 1000; }
     expect(sounds).toEqual([]);
     useGameStore.setState({ gateOpen: { g1: false } });
-    ramCheck('raider_ram', 0, 0.5);
+    ramCheck('raider_ram', { x: 0, z: 0.5, yaw: 0, long: 1.2 });
     expect(sounds).toEqual(['ram', 'drawbridge']);
     expect(game().gateOpen.g1).toBe(true);
   });
 
   it('passes a ruin by too', () => {
     add({ ...put('w1', 'mc010', 0, 0), built: 0, ruin: true, baseType: 'stonewall' });
-    ramCheck('raider_ram', 0, 1.5);
+    ramCheck('raider_ram', { x: 0, z: 1.5, yaw: 0, long: 1.2 });
     expect(sounds).toEqual([]);
     expect(state('w1')).toEqual(['mc010', 0, true, 'stonewall', null]);
   });
 
   it('and a building site not yet finished: it is not left a ruin, so its first raising still earns its credit', () => {
     add({ ...put('w1', 'stonewall', 0, 0), built: 0.5 });
-    for (let i = 0; i < 4; i++) raiderRam(0, 1.5);
+    for (let i = 0; i < 4; i++) raiderRam(3, 1.5);
     expect(sounds).toEqual([]);
     expect(state('w1')).toEqual(['stonewall', 0.5, false, null, null]);
     const xp = game().xp.building;
     game().constructBuilding('w1', 1);
     expect(game().xp.building).toBeGreaterThan(xp);
-  });
-});
-
-describe('what the raiders\' ram makes for', () => {
-  it('a shut gate standing at home — not a door shut at a destination, nor a shut gate lying in ruins', () => {
-    const away = put('d1', 'door', 5, 5, 'template-02');
-    const ruin = { ...put('g0', 'gate', 8, 8), built: 0, ruin: true };
-    const home = put('g1', 'gate', 10, 10);
-    const shut = { d1: false, g0: false, g1: false };
-    expect(raiderRamGate([away, ruin, home], shut)?.id).toBe('g1');
-    expect(raiderRamGate([away, ruin, home], { ...shut, g1: true })).toBeUndefined();
   });
 });
 

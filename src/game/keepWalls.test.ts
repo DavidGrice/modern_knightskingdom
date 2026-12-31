@@ -12,7 +12,6 @@ import { stopAtEdge, stopAtSolids } from './walking';
 import { stepEnemy } from './enemyAi/step';
 import type { Route } from './enemyAi/frame';
 import { ramCheck } from './siege';
-import { raiderRamGate } from './raiderRam';
 import { fortState, refreshFort } from './fort';
 import { findTarget } from './interaction/findTarget';
 import { performAction } from './interaction/performAction';
@@ -20,7 +19,7 @@ import { siteSolids } from './solids';
 import { playerState } from './playerState';
 import { useGameStore } from './store/gameStore';
 import type { EnemyData } from './combat';
-import type { CharacterConfig, PlacedBuilding } from './types';
+import type { CharacterConfig } from './types';
 import { gameClock } from './clock';
 
 // Wave 69 (G-02) · the keep's walls stop people. Each finished piece of a Grand Keep is solid as it is drawn (solids.ts) to
@@ -350,28 +349,16 @@ describe('the gatehouse opens and shuts', () => {
     shut();
     notes = [];
     sounds = [];
-    ramCheck('raider_ram', 0, -8.5);
+    ramCheck('raider_ram', { x: 0, z: -8, yaw: Math.PI, long: 1.2 });
     expect(gateOpen()).toBe(true);
     expect(game().keep!.hp).toBeUndefined();
     expect(notes).toEqual(['The ram breaks the Gatehouse open!']); // (and not that the player opened it)
     expect(sounds).toContain('ram');
     now += 1000;
     sounds = [];
-    ramCheck('raider_ram', 0, -8.5);
+    ramCheck('raider_ram', { x: 0, z: -8, yaw: Math.PI, long: 1.2 });
     expect(sounds).toEqual([]);
     expect(game().keep!.hp).toBeUndefined();
-  });
-
-  it('is what the raiders\' ram makes for when shut, after any shut gate of the player\'s own', () => {
-    ring();
-    expect(raiderRamGate(game().buildings, game().gateOpen, game().keep)).toBeUndefined();
-    shut();
-    const at = raiderRamGate(game().buildings, game().gateOpen, game().keep)!;
-    expect(at.id).toBe('keep:n');
-    expect(at.x).toBeCloseTo(0, 9);
-    expect(at.z).toBeCloseTo(-6.8, 9);
-    const gate: PlacedBuilding = { id: 'g1', type: 'gate', x: 20, z: 20, y: 0, rot: 0, built: 1, world: null };
-    expect(raiderRamGate([gate], { g1: false }, game().keep)?.id).toBe('g1');
   });
 
   it('offers its Open / Close at its own height, and a battered one\'s repair beside it, at its foot', () => {

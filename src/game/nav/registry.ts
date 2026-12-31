@@ -160,6 +160,11 @@ export function navRegion(x: number, z: number): number {
   return homeGrid.regionBy(x, z);
 }
 
+/** How much ground at home one gets to from a spot (NavGrid.landFrom). */
+export function navLand(x: number, z: number): number {
+  return homeGrid.landFrom(x, z);
+}
+
 /** Whether a spot at home is in a nook that no way leads into (NavGrid.isShutAway). */
 export function navShutAway(x: number, z: number): boolean {
   return homeGrid.isShutAway(x, z);

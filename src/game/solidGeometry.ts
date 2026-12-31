@@ -21,10 +21,15 @@ export interface Solid {
   readonly narrow?: true;
   /** they go round all of it, and step over none that is low enough for that */
   readonly goneRound?: true;
+  /** the piece that it is, if somebody built it: the id of the building, or of the castle and the socket it is on there */
+  readonly of?: string;
+  readonly socket?: string;
 }
 
-export const solidAt = (shape: Shape, { x, y = 0, z, turn = 0 }: { x: number; y?: number; z: number; turn?: number }): Solid => (
-  { x, y, z, cos: Math.cos(turn), sin: Math.sin(turn), shape }
+export const solidAt = (
+  shape: Shape, { x, y = 0, z, turn = 0 }: { x: number; y?: number; z: number; turn?: number }, piece?: Pick<Solid, 'of' | 'socket'>,
+): Solid => (
+  { x, y, z, cos: Math.cos(turn), sin: Math.sin(turn), shape, ...piece }
 );
 
 /** something round that stands from the ground up, however high one is: a tree, a rock */
@@ -170,6 +175,20 @@ export function barredAt(solids: readonly Solid[], x: number, z: number, dx: num
     if (at > 0 && at < first) first = at;
   }
   return first;
+}
+
+/** What of `solids` somebody comes up against first on the straight way from (x, z), which is (dx, dz) long, or is in where it
+ *  begins. Null if there is nothing. */
+export function metFirst<T extends Solid>(solids: readonly T[], x: number, z: number, dx: number, dz: number, body: Body): T | null {
+  let first = Infinity, met: T | null = null;
+  for (const s of solids) {
+    const at = roomFor([s], [], x, z, body) ? barredAt([s], x, z, dx, dz, body) : 0;
+    if (at < first) {
+      first = at;
+      met = s;
+    }
+  }
+  return met;
 }
 
 /** no floor is more even than this (metres) */

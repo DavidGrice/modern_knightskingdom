@@ -125,8 +125,8 @@ export class NavGrid {
   // the mask a wide walker plans on (wideMask), with the obstacle mask and the trees and rocks it was made from
   private wide: { from: Uint8Array; standing: readonly Round[]; mask: Uint8Array } | null = null;
   // which cells a walker can get between at all (regionOf): the grid's regions, with the obstacle mask and the height
-  // field they were told apart on
-  private regions: { from: Uint8Array; heights: Float32Array | null; of: Int32Array } | null = null;
+  // field they were told apart on, and once somebody has asked (landFrom), how many cells are in each
+  private regions: { from: Uint8Array; heights: Float32Array | null; of: Int32Array; cells?: Int32Array } | null = null;
   // which open cell one comes from to a spot that is in no open one (cellToGoBy), for the spots last asked about
   private besides = new Map<string, [number, number] | null>();
 
@@ -683,6 +683,17 @@ export class NavGrid {
     }
     const from = this.regionBy(sx, sz);
     return from !== -1 && from === this.regionBy(gx, gz);
+  }
+
+  /** How much ground there is to go about on from a spot: how many cells one gets to. None from a nook that is shut off. */
+  landFrom(x: number, z: number): number {
+    const region = this.regionBy(x, z), regions = this.regions;
+    if (region === -1 || !regions) return 0;
+    if (!regions.cells) {
+      regions.cells = new Int32Array(regions.of.length);
+      for (let i = 0; i < regions.of.length; i++) if (!regions.from[i]) regions.cells[this.regionAt(regions.of, i)]++;
+    }
+    return regions.cells[region];
   }
 
   /** Which region of the grid (regionOf) one gets about in from a spot: a number that is the same for all of them until the

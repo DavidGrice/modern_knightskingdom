@@ -23,7 +23,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 - Dragons, Cedric's attack and his escape from jail each get two chances in one night, one before midnight and one after. (`dayRollover.ts`, `world/CedricSiege.tsx`, `world/DragonSiegeController.tsx`)
 - When you are knocked out, the enemies vanish in every world, not only in yours. (`combat/playerDamage.ts`)
-- The raiders' ram goes for the first shut door you ever placed, even a garden door, and can end up ramming the palisade beside a gate. (`raiderRam.ts`)
 - Raiders who come in from the road wade through the water you have dug, if it leaves them no other way to you. (`walkIn` in `enemyAi/movement.ts`)
 - Where trees or rocks touch one another, a raider who runs in between them stays there, and the raid with him. In the woods at home none do. (`nav/steering.ts`)
 - A rock that stands close to a table or a wall can hold somebody who walks up in between the two: their way leads through there, for the walkers' grid knows no rocks. (`nav/steering.ts`)
@@ -39,7 +38,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - When a dragon swoops down on your home you hear Cedric's war cry, and the villager said to scream may live in a settlement far away. (`world/DragonSiegeController.tsx`)
 - When the walls you built round a claimed plot away from home stand some way out from the flag, the raiders who come for it appear inside them. (`plotRaiders.ts`)
 - A raider who comes up the ladder goes through the battlements of the wall, not over them. (`raiderLadder.ts`)
-- A ram strikes a wall only near its middle, and a raider batters it anywhere. (`siege.ts`)
 - In a castle with the Great Hall, guards on their way to a post go through the stone for a few seconds, because the walkers' map takes the narrow ways between hall and walls for closed. (`nav/grid.ts`)
 - Two guards posted to the same tower or piece of wall stand in the same spot. (`guardPost.ts`)
 - *To be tried in play:* raids on a young settlement may be too hard for a weak player. (`settlementRaid.ts`)

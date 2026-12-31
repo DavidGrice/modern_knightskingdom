@@ -230,25 +230,25 @@ describe('the Grand Keep, as main had it (G-36 golden)', () => {
     stand('n', 'wall_crenel');
     stand('nw', 'corner_block');
     sounds = [];
-    ramCheck('ram1', 0, -7.5);
+    ramCheck('ram1', { x: 0, z: -7.5, yaw: Math.PI, long: 1.2 });
     expect(game().keep!.hp).toEqual({ n: 42 - 12 });
     expect(sounds).toEqual(['ram', 'brick_collide']);
     now += 500;
-    ramCheck('ram1', 0, -7.5); // still cooling down
+    ramCheck('ram1', { x: 0, z: -7.5, yaw: Math.PI, long: 1.2 }); // still cooling down
     expect(game().keep!.hp).toEqual({ n: 30 });
     now += 500;
-    ramCheck('ram1', -6, -7.9); // nw at 1.9 m
+    ramCheck('ram1', { x: -6, z: -7.9, yaw: Math.PI, long: 1.2 }); // nw at 1.9 m
     expect(game().keep!.hp).toEqual({ n: 30, nw: 30 - 12 });
     now += 1000;
-    ramCheck('ram1', 0, -9.5); // 2.7 m off the north run: nothing
+    ramCheck('ram1', { x: 0, z: -9.5, yaw: Math.PI, long: 1.2 }); // 2.7 m off the north run: nothing
     expect(game().keep!.hp).toEqual({ n: 30, nw: 18 });
     // G-05 · a socket the ram reaches with nothing finished on it is passed by: no blow, no sound, no cooldown
     sounds = [];
-    ramCheck('ram1', 6.8, 0.5);
+    ramCheck('ram1', { x: 6.8, z: 0.5, yaw: Math.PI, long: 1.2 });
     expect(sounds).toEqual([]);
     expect(game().keep!.hp).toEqual({ n: 30, nw: 18 });
     now += 500;
-    ramCheck('ram1', 0, -7.5);
+    ramCheck('ram1', { x: 0, z: -7.5, yaw: Math.PI, long: 1.2 });
     expect(game().keep!.hp).toEqual({ n: 18, nw: 18 }); // no cooldown was started
   });
 

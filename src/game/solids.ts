@@ -56,7 +56,7 @@ function steady<T extends object, A extends readonly unknown[]>(make: (...of: A)
 const placed = (pieces: readonly PlacedBuilding[], gateOpen: GameState['gateOpen'], ...along: (string | null)[]): Solid[] => (
   pieces.flatMap((b) => {
     if (!isBuilt(b) || b.type === 'keep' || along.includes(b.id)) return [];
-    const at = standsAt(b), open = standsOpen(b, gateOpen), solid = solidAt(shapeOf(b.type, open, at.scale), at);
+    const at = standsAt(b), open = standsOpen(b, gateOpen), solid = solidAt(shapeOf(b.type, open, at.scale), at, { of: b.id });
     if (open && b.type === 'door') return { ...solid, narrow: true as const };
     return BUILDABLE_BY_ID[b.type]?.goneRound ? { ...solid, goneRound: true as const } : solid;
   })
@@ -68,7 +68,7 @@ const onSockets = (region: string | null) => (keep: KeepState | null, sites: Soc
     const part = siteStands(site, id) && KEEP_PART_BY_ID[site.parts[id]];
     if (!part) return [];
     const { x, z, yaw } = siteSocketWorld(site, id)!;
-    return solidAt(shapeOf(part.piece, siteGate(site, id) === 'open'), { x, y: site.y, z, turn: yaw });
+    return solidAt(shapeOf(part.piece, siteGate(site, id) === 'open'), { x, y: site.y, z, turn: yaw }, { of: site.id, socket: id });
   }))
 );
 

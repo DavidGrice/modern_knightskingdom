@@ -231,12 +231,12 @@ describe('damage by world', () => {
     const n = siteSocketWorld(camp(), 'n')!;
     const ram = { id: 'ram9', type: 'oc4806', x: n.x, z: n.z, rot: 0, built: 1, world: 'template-02' } as PlacedBuilding;
     useGameStore.setState({ buildings: [...game().buildings, ram], destination: 'template-02' });
-    ramCheck('ram9', n.x, n.z - 0.7);
+    ramCheck('ram9', { x: n.x, z: n.z - 0.7, yaw: Math.PI, long: 1.2 });
     expect(camp().hp).toEqual({ n: 30 });
     expect(game().keep!.hp).toBeUndefined();
     now += 1000;
     // the raiders' ram (no PlacedBuilding) at the home keep's north run, the player still away
-    ramCheck('raiderRam', 0, -7.5);
+    ramCheck('raiderRam', { x: 0, z: -7.5, yaw: Math.PI, long: 1.2 });
     expect(game().keep!.hp).toEqual({ n: 30 });
     expect(camp().hp).toEqual({ n: 30 });
   });

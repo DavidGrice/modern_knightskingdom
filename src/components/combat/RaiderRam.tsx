@@ -1,9 +1,7 @@
 'use client';
-// Visual + AI for the raiders' own battering ram (see game/raiderRam.ts):
-// trundles toward the nearest shut gate (or the keep's gatehouse, shut), or the
-// homestead's center if there isn't one — G-03: by a way round what stands
-// (raiderRam.ts's rollRaiderRam), not straight at it — ramming whatever it
-// reaches via the same ramCheck the player's pushed cart already uses.
+// The raiders' own battering ram: rolled every frame (game/raiderRam.ts says
+// where to), and ramming whatever its head comes up against by the same
+// ramCheck that the player's pushed cart uses.
 //
 // Rendered through RiggedProp rather than PropModel so its WHEELS TURN: the
 // rig lab charted `wheel_0`/`wheel_1` on oc4806, and RiggedProp rotates any
@@ -19,7 +17,7 @@ import { Suspense, useRef } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { ramCheck } from '@/game/siege';
-import { raiderRamState, rollRaiderRam } from '@/game/raiderRam';
+import { raidersRam, raiderRamState, rollRaiderRam } from '@/game/raiderRam';
 import { settleWreck } from '@/game/raiderProps';
 import RiggedProp from '../world/RiggedProp';
 import { homeGroundY } from '@/game/ground';
@@ -53,13 +51,12 @@ export default function RaiderRam() {
       return;
     }
     if (!raiderRamState.wrecked) {
-      const heading = rollRaiderRam(useGameStore.getState(), dt);
-      if (heading !== null) {
-        const turn = wrapAngle(heading - yaw.current), most = rolling.current ? COMES_ROUND * dt : Infinity;
-        yaw.current += Math.min(most, Math.max(-most, turn));
-        rolling.current = true;
-      }
-      ramCheck(RAM_ID, raiderRamState.x, raiderRamState.z);
+      rollRaiderRam(useGameStore.getState(), dt);
+      // (it comes round to what it is run into while it stands before that, too)
+      const turn = wrapAngle(raiderRamState.yaw - yaw.current), most = rolling.current ? COMES_ROUND * dt : Infinity;
+      yaw.current += Math.min(most, Math.max(-most, turn));
+      rolling.current = true;
+      ramCheck(RAM_ID, raidersRam());
     }
     const { x, z } = raiderRamState;
     g.position.set(x, homeGroundY(x, z), z);

@@ -15,5 +15,9 @@
 - `src/game/carts.ts` (`cartState`, `cartLivePos`, `goesAlong(id)`): where a cart is stored is where it stood when it was taken up. It is moved in `src/game/playerPhysics/locomotion.ts` (`carryCarts`).
 - In the catalog: `pushable {name, rams?, atCorner?}` for what one pushes (`atCorner`: too tall to look over, so pushed at its rear right corner), `hitches` for what is drawn behind.
 
+## Rams
+- What a ram strikes is the first piece before its front, wherever along that it is run into: `ramMeets` in `src/game/ramming.ts`, asked with where the ram begins, which way it points and how long it is. The player's and the raiders' go by it alike (`ramCheck` in `siege.ts`).
+- The raiders' (`src/game/raiderRam.ts`) makes for the shut gate that bars the way into the most ground, not for a garden door that one can walk round, and stands before whatever it is run into for as long as that stands.
+
 ## Tests
 `src/testing/models.ts` has stand-in models that move as the real ones do, `src/testing/siege.ts` has `shotAt` and `comeDown`. A siege run by hand calls `stepShots()` at each small step.

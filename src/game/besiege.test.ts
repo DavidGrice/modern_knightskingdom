@@ -543,21 +543,21 @@ describe('a band\'s fortress takes a siege', () => {
     at(LANCES, 4);
     const g = gate();
     useGameStore.setState({ buildings: [put('ram', 'warcart', g.x, g.z, LANCES.destination)] });
-    ramCheck('ram', g.x, g.z);
+    ramCheck('ram', { x: g.x, y: walls().y, z: g.z, yaw: 0, long: 1.2 });
     expect([walls().hp?.gate, walls().gateOpen?.gate]).toEqual([420, false]);
     useGameStore.setState({ sites: [{ ...walls(), hp: { gate: 120 } }] });
     now += 1000;
-    ramCheck('ram', g.x, g.z);
+    ramCheck('ram', { x: g.x, y: walls().y, z: g.z, yaw: 0, long: 1.2 });
     expect([walls().hp?.gate, walls().gateOpen?.gate]).toEqual([108, false]);
     now += 1000;
-    ramCheck('ram', g.x, g.z);
+    ramCheck('ram', { x: g.x, y: walls().y, z: g.z, yaw: 0, long: 1.2 });
     expect([walls().hp?.gate, walls().gateOpen?.gate, walls().ruined]).toEqual([108, true, undefined]);
     expect(notes.at(-1)).toBe('The ram breaks the Gatehouse open!');
     // the home keep's gatehouse, whole: burst open at the first blow, as ever
     useGameStore.setState({ keep: { x: 50, z: 50, y: 0, parts: { s: 'gatehouse' }, built: { s: 1 }, gateOpen: { s: false } }, buildings: [put('r2', 'warcart', 50, 57)] });
     const s = siteSocketWorld({ x: 50, z: 50, layout: 'grandKeep' }, 's')!;
     now += 1000;
-    ramCheck('r2', s.x, s.z);
+    ramCheck('r2', { x: s.x, z: s.z, yaw: 0, long: 1.2 });
     expect(game().keep!.gateOpen).toEqual({ s: true });
   });
 });
