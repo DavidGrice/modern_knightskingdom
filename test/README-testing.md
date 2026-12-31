@@ -144,7 +144,28 @@ From `claude/living-chess`. The rules it follows are in `docs/rules/own-places.m
 - [ ] With the keyboard (Tab and the arrows, Enter), a gamepad (up and down, A, and B to let go of whom you have chosen) and a finger.
 - [ ] Stand on the square that somebody is to go to: they wait and ask you for room.
 
-## 8. Bolts and arrows with an element
+## 8. Talk, the shops, the travel map and all other windows
+
+From `claude/castle-talk`. The rules they follow are in `docs/rules/interface.md`, and for the travel map in `docs/rules/map.md`. Fourteen old windows are gone, and these stand in their place. What still wears the old look is the build view, the wheel of orders and the buttons of a touch screen: those come later.
+
+**How to see them:** talk to anybody at home or in another world (E). The merchant has his window, and so has each guild's hall. The signpost opens the travel map. The looks of a villager are behind a button in the roster, your own behind one on the page "Gear" of the satchel. The workshop opens at its building. Click a finished piece with nothing in hand for its window. O opens the collection book. A lost raid brings its report. Use a game that has gold, two settlements with a cart between them, and a piece or two in ruins.
+
+**What to check**
+
+- [ ] In each window, in all eight styles and all four sizes: nothing is cut off, no words lie on each other, and long pages scroll.
+- [ ] Talk: you see whom you talk to beside or above the window. The keys 1 to 9 give the answers, none is given in the first moment after a page has come, and an oath always asks you once more.
+- [ ] Talk: errands, the duel with Storm, jousts, Alric and Beda, founding a settlement, its gold and its caravans all do what they did. The robber on the road and the parley with Cedric use the same window.
+- [ ] A caravan: how much it takes can be set with the mouse, the arrow keys, a finger, and left and right on a gamepad's d-pad. The same d-pad moves the sliders in the options.
+- [ ] Shops: buying and selling count right, for one and for many, and what you cannot pay says so. In a guild's hall the store and the work are for its members.
+- [ ] Travel map: each pin stands on its place with its name below it, and no name is cut off at the edge or lies on a pin. A small sign at a pin tells where you have been (a check), what is yours (a crown) and where outlaws hide (an axe). A press on a pin only shows the place: you travel by the button. The land is made up, so say if a place should lie elsewhere.
+- [ ] Looks: the figure is without armor there, so that the crest and the hair can be seen. Each face, crest and color shows on it at once, and a dye opens its colors.
+- [ ] A piece you have built: moving it, taking it down (it says what you get back) and a charge on a wall.
+- [ ] The workshop: a set is laid out, built at the workbench and gives its pieces. The question before a bench with work on it is cleared.
+- [ ] The Grand Keep's foundation, the collection book, the raid's report, the emotes and the jail's paint each open, do what they did and close.
+- [ ] With only a gamepad, and with only the keyboard: every button can be reached, long words can be scrolled, and Escape or B closes the window.
+- [ ] Open and close the travel map and the looks ten times each: it does not get slower.
+
+## 9. Bolts and arrows with an element
 
 From `claude/forge-next`. The rules it follows are in `docs/rules/crafting.md`.
 

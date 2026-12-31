@@ -30,7 +30,7 @@ const COURTIER: FigureLook = {
 
 /** Wave 57 (F6) · a courtier at the honour stand, to look at and no more: nobody of the court is to be had for it, and
  *  Storm is the duellist here. `x` and `z` are his place from the ring's middle. He looks at the middle of it, and at the
- *  player while a duel is on (any 'storm' enemy: what DialoguePanel.tsx takes for one, too). */
+ *  player while a duel is on (any 'storm' enemy: what CourtTalk.tsx takes for one, too). */
 function DuelSpectator({ x, z }: { x: number; z: number }) {
   const group = useRef<THREE.Group>(null);
   const yaw = useRef(0);

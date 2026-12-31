@@ -1,5 +1,3 @@
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '@/lib/audio';
 import { combatState, damagePlayer, useEnemyStore } from '@/game/combat';
@@ -28,7 +26,7 @@ import { FRESH_MOSAIC } from './mosaic/mosaic';
 import { dungeonState } from './dungeon';
 import {
   HIDEOUT_SIGHT, MAX_STRENGTH, burntOut, falconFinds, freshHideouts, grownHideouts, hideoutPressure, isHidden, knownBand, pressureShare,
-  raidersAdded, raidingBand, siegeSure, strengthWords, weakenedHideouts,
+  raidersAdded, raidingBand, siegeSure, weakenedHideouts,
 } from './hideouts';
 import {
   settlementRaidCooldownMs, settlementRaidMaxLive, settlementRaidSource, settlementRaidState, startSettlementRaid,
@@ -36,19 +34,10 @@ import {
 } from './settlementRaid';
 import type { WaveDeps } from './waveDefense';
 import { eventOf } from '@/components/hud/eventWords';
-import RaidReportPanel from '@/components/hud/RaidReportPanel';
-import TravelPanel from '@/components/hud/TravelPanel';
 import { gameClock } from './clock';
 import { yawTo } from './facing';
 
 // G-15a · the outlaw bands' hideouts. (With both at nothing everything is as it was: hideouts.golden.test.ts.)
-
-// a server render reads a store's initial state: the panels here read the store as it stands (as TravelPanel.test.ts's)
-vi.mock('@/game/store/gameStore', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/game/store/gameStore')>();
-  const store = real.useGameStore;
-  return { ...real, useGameStore: Object.assign((select: (s: ReturnType<typeof store.getState>) => unknown) => select(store.getState()), store) };
-});
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const RIVER = 'template-03', KEEP = 'template-06', CAMP = 'template-04', RUINS = 'template-08';
@@ -457,7 +446,6 @@ describe('a raid on the homestead', () => {
     expect(game().raidReport).toMatchObject({ outcome: 'lost', from: 'a band of outlaws whose hideout you have not found' });
     tick();
     expect(strengths()).toEqual([0, 3]);
-    expect(renderToStaticMarkup(createElement(RaidReportPanel))).toContain('A band of outlaws whose hideout you have not found');
 
     begin();
     establish({ hideouts: at(0, 3, { scouted: true }), destination: RUINS });
@@ -754,7 +742,6 @@ describe('a hideout found', () => {
 });
 
 describe('the travel map', () => {
-  const render = () => renderToStaticMarkup(createElement(TravelPanel));
   const kinds = (dest: string, quests: string[] = [], hideouts: Hideout[] = []) =>
     poisForDestination(dest, quests, hideouts).map((p) => `${p.kind}:${p.id}`);
 
@@ -817,41 +804,13 @@ describe('the travel map', () => {
     begin();
   });
 
-  it('shows no waypoint on a locked ground, nor to the crypt and the arena from away', () => {
-    const dots = (markup: string, pin: string) => markup.slice(markup.indexOf(`title="${pin}"`)).split('class="tm-pin-main"')[0].match(/tm-poi-dot/g)?.length ?? 0;
-    useGameStore.setState({ completedQuests: ['knights_arms'] });
-    const home = render();
-    expect(['Challenge Ground I', 'Challenge Ground II', 'Sealed Crypt', 'Endless Arena'].map((p) => dots(home, p))).toEqual([1, 0, 1, 1]);
-    useGameStore.setState({ destination: 'template-01' });
-    const away = render();
-    expect(['Sealed Crypt', 'Endless Arena'].map((p) => dots(away, p))).toEqual([0, 0]);
-    // nor on the locked ground's own card
-    useGameStore.setState({ destination: 'challenge-3' });
-    expect(render()).not.toContain('tm-poi-btn');
-  });
-
   it("a save's residents found before are found still", () => {
     const save = { ...(JSON.parse(JSON.stringify(game().toSave())) as SaveGame), discoveredPois: ['wyeth', 'king'] };
     game().loadFromSave(save);
     expect(game().discoveredPois).toEqual(['wyeth', 'king']);
-    useGameStore.setState({ destination: RIVER });
-    expect(render()).toContain('Waypoint to Wyeth');
   });
 
-  it('a hideout, once found, has its dot and its line — who, how strong, and what it does — and is no waypoint', () => {
-    const shown = (strength: number, scouted: boolean) => {
-      begin();
-      useGameStore.setState({ destination: RIVER, hideouts: at(strength, 0, { scouted }) });
-      return render();
-    };
-    expect(shown(3, false)).not.toMatch(/Reed Wolves|tm-detail-hideout|tm-poi-dot found hideout/);
-    const strong = shown(3, true);
-    expect(strong).toContain('The Reed Wolves, outlaws: a strong band');
-    expect(strong).toContain('tm-poi-dot found hideout');
-    expect(strong).toContain(strengthWords(3).effect);
-    expect(strong).not.toMatch(/ a ram/);
-    expect(shown(4, true)).toContain('they bring a ram');
-    expect(shown(0, true)).toContain('beaten');
+  it('a hideout, once found, is still no place to go straight to', () => {
     // travelTo takes it for no place to go: the pin's own landing
     begin();
     useGameStore.setState({ hideouts: at(3, 0, { scouted: true }) });

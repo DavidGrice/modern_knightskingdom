@@ -23,9 +23,9 @@
 import type { ItemId, ResourceNodeState, VillagerJob } from '../types';
 import type { SideQuestDef } from './cast/types';
 
-/** Wave 26 · generalizes `foundSettlement()`/DialoguePanel's settlement UI
+/** Wave 26 · generalizes `foundSettlement()`/CourtTalk's settlement UI
  *  (previously hardcoded to Fenwick/template-08 alone — see store/slices/empireSlice.ts's
- *  and DialoguePanel.tsx's own Wave 26 comments) to any destination: the
+ *  and CourtTalk.tsx's own Wave 26 comments) to any destination: the
  *  gold cost, the id of the errand that unlocks the deed (the one that
  *  closed the giver's chain when this was written; today the second of
  *  five or seven), and the named residents who move in once it's filed.
@@ -63,7 +63,7 @@ export interface SettlementNodeDef {
 export interface SettlementDef {
   /** The id of the NpcDef (data/cast/settlements.ts) who lives here and hands out `quests`. Nothing offers the deed
    *  by this id: the deed, the yield and the caravan desk are offered by whoever's NpcDef names this destination as
-   *  its `world` (DialoguePanel). data/validate.ts checks that this resident is one of those; today he is the only
+   *  its `world` (CourtTalk). data/validate.ts checks that this resident is one of those; today he is the only
    *  one at each of the three. */
   giver: string;
   /** The giver's errands, in the order he offers them. This very array is his NpcDef's `sideQuests`. */
@@ -86,13 +86,13 @@ export const SETTLEMENTS: Record<string, SettlementDef> = {
   // 8 real away-destinations with no resident named NPC or guild-hall NPC
   // already living there, so a new settlement doesn't compete with existing
   // content). Two real errands to begin with, offered/tracked/turned in
-  // through the exact same DialoguePanel flow every other NPC's `sideQuests`
+  // through the exact same CourtTalk flow every other NPC's `sideQuests`
   // already uses — handed to Fenwick's own `NpcDef.sideQuests` directly, not
   // merged in via `sideQuestsOf()` the way `allegianceQuests.ts`'s pool is.
   // When this was written that was the only path that worked: the dialogue
   // read `npc.sideQuests` and never `sideQuestsOf(npc.id)`, so a merged-in
   // pool could not be offered at all. Wave 13 moved the dialogue onto
-  // `sideQuestsOf()` (see DialoguePanel.tsx's own comment on its offers), so
+  // `sideQuestsOf()` (see CourtTalk.tsx's own comment on its offers), so
   // either path would be offered today; the settlements' errands stay the
   // giver's own `sideQuests` array, which is what data/validate.ts checks.
   'template-08': {

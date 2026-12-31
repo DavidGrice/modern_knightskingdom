@@ -109,7 +109,7 @@ export default function SiteAssembly({ siteId }: { siteId: string }) {
       // keep's own PlacedBuilding (game/store/gameStore.ts's foundKeep) is
       // deliberately not rendered by Buildings.tsx (SiteAssembly already
       // owns every visual here), so it needs its own click handler to reach
-      // the same "Move the foundation" action BuildingMenuPanel offers it.
+      // the same "Move the foundation" action BuildingWindow offers it.
       // Only the home keep has a PlacedBuilding to move.
       onClick={site.id !== KEEP_SITE_ID ? undefined : (e: any) => {
         const st = useGameStore.getState();

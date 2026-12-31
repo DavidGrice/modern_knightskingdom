@@ -49,7 +49,7 @@ export type ChallengeLine = `c${number}s${number}t${number}${string}`;
 /** a line the barks may say: one of the bank's voices (preloaded or not) or a challenge line given to barks */
 export type BarkLine = SoundName | (typeof BANK_VOICES)[number] | (typeof BARK_VOICES)[number];
 
-/** G-09 · an ambient bark — a greeting (every figure's as a dialogue opens, DialoguePanel's playVoice: `villager` is
+/** G-09 · an ambient bark — a greeting (every figure's as a dialogue opens, CourtTalk's playVoice: `villager` is
  *  the greetSound of the village's, the settlements' and the interiors' people), a random or collision line, a taunt —
  *  which the 'mute barks' option silences; never a lore line, which the player asks for, nor Cedric's war cry
  *  (`warcry`, snd053), which sounds with the horn as a raid's alarm (a plain play(), as the `villager` grunts that

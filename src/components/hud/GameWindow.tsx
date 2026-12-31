@@ -11,6 +11,7 @@ import type { MarkName } from '@/lib/marks';
 import { Button, cls, Sheet } from '../ui/kit';
 import { useMeasures } from '../ui/useMeasures';
 import { hudShape } from './folds';
+import { useKeepsFocus } from './shared/useKeepsFocus';
 import { useTouchPlay } from './TouchControls';
 
 /** The windows that belong together: which the store opens, what each is called, and the action whose key opens it. */
@@ -51,17 +52,7 @@ export default function GameWindow({ title, tabs, page, filled, className, child
   const measures = useMeasures(rem), touch = useTouchPlay();
   const { small } = hudShape(measures.width / measures.rem, measures.height / measures.rem, touch);
   const setPanel = useGameStore((s) => s.setPanel);
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null, own = layer.current!;
-    own.focus({ preventScroll: true });
-    // (the button one has pressed can go with what it did: then the keyboard goes on in the window, and not at the top of the page)
-    const watch = new MutationObserver(() => { if (document.activeElement === document.body) own.focus({ preventScroll: true }); });
-    watch.observe(own, { childList: true, subtree: true });
-    return () => {
-      watch.disconnect();
-      before?.focus({ preventScroll: true });
-    };
-  }, []);
+  useKeepsFocus(layer);
   return (
     <div ref={layer} tabIndex={-1} className={cls('ui-screen', 'game-window', small && 'small')} role="dialog" aria-label={title}>
       <i ref={rem} className="ui-rem" />

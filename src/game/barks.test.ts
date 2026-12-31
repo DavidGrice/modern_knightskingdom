@@ -123,7 +123,7 @@ describe('the bark table', () => {
     for (const n of NPCS) for (const l of n.loreLines ?? []) expect(isBark(l.sound), l.sound).toBe(false);
     // Cedric's war cry sounds with the horn as a raid's alarm: not a bark
     expect(isBark('warcry')).toBe(false);
-    // every figure's greeting as a dialogue opens (DialoguePanel's playVoice), the village's `villager` among them
+    // every figure's greeting as a dialogue opens (CourtTalk's playVoice), the village's `villager` among them
     for (const n of NPCS) expect(isBark(n.greetSound), `${n.id}: ${n.greetSound}`).toBe(true);
   });
 });

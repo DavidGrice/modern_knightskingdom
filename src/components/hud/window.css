@@ -50,6 +50,10 @@
   .shown-told { flex: 0 1 auto; width: 100%; min-height: 0; overflow: auto; scrollbar-width: thin; line-height: 1.35; > * + * { margin-top: .375rem; } &:focus-visible { outline: .1875rem solid var(--focus); } }
   .readable:focus-visible { outline: .1875rem solid var(--focus); outline-offset: .125rem; }
   .shown-does { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; > p { width: 100%; line-height: 1.3; } }
+  /* somebody from head to foot, to be turned round (shared/Turnable.tsx) */
+  .turnable { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+  .turnable-stage { flex: 1 1 0; min-height: 3rem; cursor: grab; touch-action: pan-y; &:active { cursor: grabbing; } &:focus-visible { outline: .1875rem solid var(--focus); } canvas { display: block; } }
+  .turnable-told { display: flex; align-items: center; gap: .625rem; > p { flex: 1 1 0; min-width: 0; line-height: 1.3; text-align: center; } b { display: block; font: var(--weight-head) 1.1875em / 1.15 var(--face-head); } small { display: block; } > .left .ico { transform: scaleX(-1); } }
   /* where one stands between the two houses (shared/Allegiance.tsx) */
   .houses { display: grid; gap: .5rem; line-height: 1.35; }
   .houses-between { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1.25rem; > .ui-slider { grid-template-columns: 100%; } }
@@ -64,5 +68,6 @@
     .shown > .shown-picture + .ui-head { grid-area: 1 / 2; margin: 0; }
     .shown > .shown-told { align-self: stretch; }
     .shown-does { justify-content: flex-start; font-size: .9375em; }
+    .turnable-told small { display: none; }
   }
 }

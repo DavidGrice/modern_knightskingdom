@@ -52,7 +52,7 @@ describe("the frame watch on the world's Canvas", () => {
       { priority: WATCH_BEGIN_PRIORITY, run: () => (worstRun = Math.max(worstRun, w.begin())) },
       { priority: WATCH_END_PRIORITY, run: () => w.end() },
     ];
-    const preview: Sub[] = [{ priority: 0, run: fail('preview') }]; // a panel's RotatablePreview, made after the world
+    const preview: Sub[] = [{ priority: 0, run: fail('preview') }]; // a window's own figure (hud/shared/View.tsx), made after the world
     const run = (frames: number) => {
       for (let i = 0; i < frames; i++) tick([world, preview]);
       return worstRun;

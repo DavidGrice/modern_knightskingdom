@@ -314,7 +314,7 @@ describe('the runner', () => {
     expect(t.said).toEqual(['c1s01t1a', 'c1s01t1b', 'c1s01t1b']);
   });
 
-  it('it claims the conversations its step waits on (what DialoguePanel reads to say nothing of its own) — none while a Trial holds the story', () => {
+  it('it claims the conversations its step waits on (what CourtTalk reads to say nothing of its own) — none while a Trial holds the story', () => {
     const talk = BEATS.findIndex((b) => 'wait' in b && 'talk' in b.wait && b.wait.talk === 'king');
     useGameStore.setState({ campaign: { [GROUND]: talk } });
     expect(campaignClaims('king', GROUND, game().campaign)).toBe(true);
@@ -384,7 +384,7 @@ describe('on the real voice channel', () => {
     const deps: CampaignDeps = { ...t.deps, voice: audio };
     tickCampaign(game(), deps);
     expect(audio.voiceLine).toBe('c1s01t1a'); // loading
-    audio.stopVoice(); // DialoguePanel's close
+    audio.stopVoice(); // CourtTalk's close
     answer(); // the overtaken load comes in before the runner's next frame: not spoken, and not failed
     await settle();
     expect(web.started).toEqual([]);

@@ -180,7 +180,7 @@ export function validateGameData(): string[] {
     if (!has(WORLD_DESTINATION_BY_ID, destId)) out.push(`${where}: is not a destination`);
     // The giver's NpcDef is how a settlement is reached at all: its `sideQuests` are the errands on offer, the deed,
     // the yield and the caravan desk are offered by whoever's NpcDef names this destination as its `world`
-    // (DialoguePanel), and the settlement's road runs out to where he stands (settlementRoads).
+    // (CourtTalk), and the settlement's road runs out to where he stands (settlementRoads).
     const giver = NPC_BY_ID[site.giver];
     if (!giver) out.push(`${where}: giver '${site.giver}' is not an NPC`);
     else {

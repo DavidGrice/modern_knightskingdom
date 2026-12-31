@@ -95,8 +95,8 @@ describe("the controller's menu buttons", () => {
     expect(game().panel).toBe('none');
   });
 
-  it('walks a menu by the d-pad and presses what it stands on: a panel, a window, and the pause menu', () => {
-    for (const [root, open] of [['.game-panel', { panel: 'inventory' }], ['.game-window', { panel: 'skills' }], ['.pause-overlay', { panel: 'none', paused: true }]] as const) {
+  it('walks a menu by the d-pad and presses what it stands on: a talk, a window, and the pause menu', () => {
+    for (const [root, open] of [['.talk .ui-page', { panel: 'dialogue' }], ['.game-window', { panel: 'skills' }], ['.pause-overlay', { panel: 'none', paused: true }]] as const) {
       useGameStore.setState({ paused: false, panel: 'none' });
       Object.assign(page, { roots: {}, focused: null });
       const [first, second, third] = page.roots[root] = items('first', 'second', 'third');

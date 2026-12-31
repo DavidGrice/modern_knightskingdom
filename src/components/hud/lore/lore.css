@@ -9,4 +9,7 @@
     > p { margin-top: .5rem; }
     q { quotes: '"' '"'; }
   }
+  .lo-all { --tile-w: min(7rem, 29cqi); gap: .5rem; > .ui-tile { justify-content: flex-start; padding: .5rem .25rem; } }
+  .lo-raid { display: grid; justify-items: start; gap: 1rem; max-width: 44rem; line-height: 1.35; > .readable { width: 100%; } }
+  .lo-hint { margin-top: 1rem; line-height: 1.35; }
 }

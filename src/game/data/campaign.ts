@@ -1,7 +1,7 @@
 // G-12a · Richard's challenges: the original game's voiced campaign, one script per challenge ground (OD-03 A: the
 // campaign is the grounds' main mode, the minigames their Trials): all six of them, the last ending in a Knighthood. A
 // script is steps; a step waits on its trigger (a place reached, a court member spoken to through
-// DialoguePanel, the ground's drawbridge or portcullis worked, a piece built there, a piece set down in a marked place,
+// CourtTalk, the ground's drawbridge or portcullis worked, a piece built there, a piece set down in a marked place,
 // an engine manned or fired, Cedric's tower brought down, a piece of Richard's jail set, the jail painted, Cedric locked
 // up in it) with its objective in the HUD, then its lines are said in order on the voice channel, each subtitled with
 // its manifest transcript. game/campaign.ts runs it.

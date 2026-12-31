@@ -4,7 +4,7 @@
 // The worlds and the challenge grounds are the original game's own maps, each a landscape in one file with everything that
 // stood on it (game/templateBake.ts makes one ready to be drawn). They are laid out far off the homestead, side by side in
 // the same space: `origin` is where the middle of a place comes to lie, so going there is no more than being put down
-// there. A journey is offered on the travel map (TravelPanel.tsx) from the homestead's signpost.
+// there. A journey is offered on the travel map (TravelWindow.tsx) from the homestead's signpost.
 //
 // The worlds with a place to arrive are open: one can walk as far as their land goes (playerPhysics/collide.ts).
 // Everywhere else it is `radius` round the origin.

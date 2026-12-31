@@ -4,7 +4,7 @@
 import { CEDRIC_WORLD } from '@/game/data/world';
 import { GUILD_BY_ID, guildRankIndex } from '@/game/data/guilds';
 import {
-  giverInSentence, INTERIOR_RESIDENTS, isNpcRevealed, NPC_BY_ID, NPCS, sideQuestBlocker, sideQuestGiverName, sideQuestsOf, type SideQuestDef,
+  giverInSentence, INTERIOR_RESIDENTS, isNpcRevealed, NPC_BY_ID, NPCS, sideQuestBlocker, sideQuestGiverName, sideQuestsOf, type NpcDef, type SideQuestDef,
 } from '@/game/data/npcs';
 import { amountOf } from '@/game/data/items';
 import { QUESTS } from '@/game/data/quests';
@@ -37,13 +37,16 @@ export function chaptersFor({ alliance, guild }: Pick<Book, 'alliance' | 'guild'
 export const BOOK = ['completedQuests', 'completedSideQuests', 'allegiance', 'alliance', 'reputation', 'guild', 'guildRanks', 'sideQuest', 'mosaic', 'xp'] as const satisfies readonly (keyof GameState)[];
 export type Book = Pick<GameState, (typeof BOOK)[number]>;
 
+/** What the player is to somebody by now, once they are more than anybody. (The first of the titles, from nought on, is what they are themselves.) */
+export const standingWith = ({ repTitles }: NpcDef, rep: number): string | undefined => repTitles?.findLast(({ min }) => min > 0 && rep >= min)?.title;
+
 /** What somebody is called, what one is to them, and whether they are to be met at all yet. */
 export function giverOf(id: string, { completedQuests, reputation, guildRanks }: Book): { name: string; standing?: string; hidden?: string } {
   const name = sideQuestGiverName(id), guild = GUILD_BY_ID[id], npc = id === 'cedric' || guild ? null : NPC_BY_ID[id];
   if (npc && !isNpcRevealed(npc, completedQuests)) {
     return { name, hidden: `You meet them once you have finished the quest "${QUESTS.find((quest) => quest.id === npc.revealAfterQuest)?.name ?? ''}".` };
   }
-  const standing = guild ? guild.rankTitles[guildRankIndex(guild, guildRanks[id] ?? 0)].title : npc?.repTitles?.findLast(({ min }) => (reputation[id] ?? 0) >= min)?.title;
+  const standing = guild ? guild.rankTitles[guildRankIndex(guild, guildRanks[id] ?? 0)].title : npc ? standingWith(npc, reputation[id] ?? 0) : undefined;
   return { name, standing };
 }
 

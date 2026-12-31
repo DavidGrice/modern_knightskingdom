@@ -36,7 +36,7 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
       if (!def || st.sideQuest) return;
       // Wave 22 · a guild's own errand pool is for members only — re-checked
       // here (not just threaded through sideQuestBlocker's signature, which
-      // every other caller besides GuildPanel would then have to pass a
+      // every other caller besides GuildWindow would then have to pass a
       // guild id into for no reason) so a stale panel can never hand one out
       // to someone who switched banners since it was drawn.
       if (GUILD_BY_ID[npcId] && st.guild !== npcId) {
@@ -45,7 +45,7 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
       }
       // Wave 26 bugfix: `sideQuestBlocker` only checks precursor/allegiance/
       // alliance gates, never "already done" (that's QuestsWindow's own
-      // separate `done` flag — see DialoguePanel.tsx's `offer` useMemo for
+      // separate `done` flag — see CourtTalk.tsx's `offer` useMemo for
       // the full story on why it isn't folded into the shared blocker
       // itself). Re-accepting an already-completed errand isn't just
       // cosmetic: it would let `turnInSideQuest` grant its XP/gold a second

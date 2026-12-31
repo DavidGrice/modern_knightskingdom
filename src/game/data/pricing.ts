@@ -1,6 +1,6 @@
 // CLN-23 · the one haggle the game prices by. Selling to the merchant (gameStore's sellItem), buying from him or from a
 // guild's store (buyOffer, which a guild's buyGuildOffer goes through), the tickets those panels show
-// (hud/ShopPanel.tsx, hud/GuildPanel.tsx), and a caravan's quote (data/caravan.ts) each used to write the formula out
+// (hud/ShopWindow.tsx, hud/GuildWindow.tsx), and a caravan's quote (data/caravan.ts) each used to write the formula out
 // for itself, and they had drifted apart: the merchant's tickets left out the Wanderer's cut, so a Wanderer was shown
 // one price and charged another; and a guild's ticket left out the market's pressure as well, which its purchase went
 // through all the same.

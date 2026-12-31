@@ -327,7 +327,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
 
     // Wave 13 · the one turncoat move this wave ships — see this action's
     // own interface doc comment for why it is one-directional. Only ever
-    // reachable from ParleyPanel's War Council branch, which only renders
+    // reachable from Parley's War Council branch, which only renders
     // at Cedric's own camp with alliance === 'cedric' already true, so no
     // extra location/state guard is needed here beyond the alliance check.
     betrayCedric: () => {
@@ -347,7 +347,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
     // Wave 56 (F4) · the mirror of betrayCedric above — see this action's
     // own interface doc comment for why it completes the join in one step
     // rather than returning to unsworn first. Only ever reachable from
-    // ParleyPanel's new Leo-sworn branch, which only renders at Cedric's own
+    // Parley's new Leo-sworn branch, which only renders at Cedric's own
     // camp with alliance === 'leo' already true, so no extra location guard
     // is needed here beyond the alliance check.
     betrayLeo: () => {

@@ -149,7 +149,7 @@ describe('what the registry feeds', () => {
   });
 });
 
-// the caravan desk draws one block per partner, in this order (DialoguePanel)
+// the caravan desk draws one block per partner, in this order (CourtTalk)
 describe('the caravan roads between settlements', () => {
   it('lists the partners of each settlement in the order the roads were written', () => {
     expect(caravanPartnersOf('template-08')).toEqual(['template-07', 'template-04']);

@@ -166,7 +166,7 @@ export const EXTRA_SIDE_QUESTS: Record<string, SideQuestDef[]> = {
       needsAllegiance: -26, // Sworn to the Bull
     },
     // Wave 13 · the rebellion's own capstone, mirroring k_champion above —
-    // `needsAlliance: 'cedric'` is redundant with ParleyPanel only ever
+    // `needsAlliance: 'cedric'` is redundant with Parley only ever
     // showing this pool to a sworn bannerman in the first place, but it is
     // real defense-in-depth (acceptSideQuest checks the same blocker
     // regardless of which panel called it) and keeps the two houses' final

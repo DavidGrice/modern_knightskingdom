@@ -1,0 +1,31 @@
+/* The window of a talk (TalkFrame.tsx), its answers as wide as it is: beside whoever is speaking where there is
+   room, and low where there is not */
+@layer screen {
+  .talk {
+    z-index: 15; display: grid; place-items: end center;
+
+    &:focus { outline: none; } /* (it has the focus so that none of its answers has) */
+    > .ui-sheet { /* (it takes no more of the world away than it must) */
+      --size-title: 1.5rem; --gap-top: .5rem;
+      width: min(42rem, 100% - 2rem); max-height: calc(100% - 2.25rem); margin: .75rem 1rem 1.5rem;
+    }
+    .ui-person { --shrink: .62; margin-bottom: .75rem; > .about .bars { display: none; } }
+    .ui-portrait .picture { display: grid; place-items: center; > img { width: 100%; height: 100%; object-fit: cover; } > .ico { width: 60%; height: 60%; } }
+  }
+  .talk-words { white-space: pre-line; text-wrap: pretty; }
+  .talk-more { display: grid; gap: .5rem; margin-top: .75rem; line-height: 1.35; }
+  .talk-answers {
+    display: grid; grid-template-columns: 100%; gap: .5rem; margin-top: 1rem;
+
+    > .ui-btn { justify-content: flex-start; gap: .75rem; height: auto; min-height: var(--btn-h); padding-block: .375rem; line-height: 1.2; text-align: left; white-space: normal; }
+    > .ui-tiles { --tile-w: min(7rem, 29cqi); gap: .5rem; > .ui-tile { padding: .5rem .25rem; } }
+  }
+  @container screen (width >= 70rem) and (height >= 32rem) { /* (they stand in the middle of the picture) */
+    .talk > .ui-sheet { place-self: center end; width: min(32rem, 40cqw); margin-inline-end: 2cqw; }
+  }
+  @container screen (height < 32rem) and (width >= 32rem) { /* a phone held sideways: who speaks at the left, the answers at the right */
+    .talk { > .ui-sheet { width: min(52rem, 100% - 1rem); max-height: calc(100% - 1rem); margin: .5rem; } .ui-person { --shrink: .4; margin-bottom: .375rem; } }
+    .talk .ui-page:has(.talk-answers) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 0 1rem; }
+    .talk-answers { grid-area: 1 / 2 / 4 / 3; align-content: start; margin-top: 0; }
+  }
+}

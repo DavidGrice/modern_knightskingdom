@@ -52,7 +52,7 @@ interface SideQuestBase {
    *  be physically standing in — not the giver's own location — before
    *  `turnInSideQuest` will accept it. The whole point is hauling goods
    *  across a `travelTo()`, so the giver and the turn-in place are
-   *  deliberately different; DialoguePanel recognizes an active errand as
+   *  deliberately different; CourtTalk recognizes an active errand as
    *  "yours to turn in" at whichever NPC lives at `deliverTo`, even if that
    *  NPC didn't hand it to you (see its `mySideQuest` derivation). */
   deliverTo?: string;

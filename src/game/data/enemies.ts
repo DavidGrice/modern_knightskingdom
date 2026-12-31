@@ -44,6 +44,8 @@ export const KIND_LABEL: Record<EnemyKind, string> = {
 /** the foes who go by a name of their own */
 const NAMED: ReadonlySet<EnemyKind> = new Set(['gilbert', 'cedric', 'storm']);
 
+export const goesByName = (kind: EnemyKind): boolean => NAMED.has(kind);
+
 /** a foe as a sentence tells of it: "a Bandit", but "Gilbert the Bad" */
 export const foeNamed = (kind: EnemyKind): string => (NAMED.has(kind) ? KIND_LABEL[kind] : aName(KIND_LABEL[kind]));
 
