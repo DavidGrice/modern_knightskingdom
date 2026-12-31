@@ -25,6 +25,8 @@ export interface Giant {
   colour: string;
   /** its top is worn smooth: it has no studs, and one can walk on it */
   worn?: true;
+  /** it is one of the leaves of a tree: it has no studs either, nobody is stopped by it, and on a map it is no wall */
+  leaves?: true;
 }
 /** the spots that a way goes by */
 type Way = readonly (readonly [x: number, z: number])[];

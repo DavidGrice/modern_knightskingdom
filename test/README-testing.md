@@ -440,6 +440,36 @@ From `claude/one-realm`. The rules it follows are in `docs/rules/drawing.md` ("L
 - [ ] Mist lies on the River Landing about dawn and dusk, a little at any hour in the Old Ruins.
 - [ ] A shower goes on as you ride from one place into the next, and lightning still comes from one side.
 
+## 20. Three new places: the First Builders' Field, the Barrow Moor and the Hollow Wood
+
+From `claude/one-realm`. The rules they follow are in `docs/rules/own-places.md` ("The wild places"). Nobody has seen them drawn with the game's real bricks.
+
+**How to see them:** follow the road from home (the travel map's "Show me the way" leads there): the Field lies to the west, the Moor to the southwest behind it, the Wood far to the northeast. In the console `__kkenv.time = 0` is midnight. An old game has to load as before.
+
+- [ ] Walk into each from the road and out over its edge on another side: the ground goes on without a step or a line, and no tree stands on a brick or a way.
+- [ ] Each is on the large map, the round map and the travel map, with its name, and its card has a picture. Its sky is its own: clear over the Field, gray over the Moor, green in the Wood.
+- [ ] Watch the frame rate in the middle of each, on "Balanced" and on "Performance", above all in the hollow of the Wood.
+
+**The First Builders' Field**
+
+- [ ] Giants' bricks as large as houses stand half sunk in the grass. One can climb the ones with steps, and is stopped by the others.
+- [ ] Three stone tables: E opens a riddle, to be laid with a handful of bricks. Try it in all eight styles, with the mouse and with a finger. A wrong try says what is wrong, and a solved one pays: 40 gold, then 60 gold and a jewel, then a royal drawing (or 150 gold for whoever has them all).
+- [ ] Mistress Hawise, Piers and Young Tibb are there and talk.
+
+**The Barrow Moor**
+
+- [ ] The abbey has no roof, but its bell tower stands. One can walk through it, over the planks, and round the black pools, which are deep.
+- [ ] After dark lights go about. Follow one: it goes on ahead and waits. Four of them come to rest over an old grave, where E digs something up (again after five days). Two of them go out over the water.
+- [ ] By night up to five skeletons get up there, and are gone in the morning.
+- [ ] The door in the barrow is the Crypt's: shut until its quest is done, and then one goes down by it and comes out at it again.
+
+**The Hollow Wood**
+
+- [ ] Six very large trees with a village on platforms round their trunks. One gets up by the stairs from the west, over every bridge, and into both houses, and nobody falls through a floor.
+- [ ] Talk to Master Fulk by the round floor in the hollow, with a longbow or a crossbow. Ten marks come up one after the other, each with a light about it. All can be seen and hit from the floor, and 80 seconds are hard but enough. The first win pays 80 gold and 24 arrows, and after that 15 gold and 8 arrows once a day.
+- [ ] Dame Isolde gives a falcon for a raw fish to whoever has none.
+- [ ] Three old yews out in the wood (west, south and north of the hollow) give wood and a plank, again after three days.
+
 ## Mended while testing
 
 Nothing yet.

@@ -159,6 +159,12 @@ export const OWN_DESTINATIONS: readonly (WorldDestination & { arrival: Place })[
     thumb: '', model: '', ...lotted('barrow-moor'), radius: 190, arrival: wildPlace('barrow-moor')!.arrival, ambience: 'ruins',
     loot: { herb: 6 }, lootText: 'You find herbs that only grow on a moor (+6 herbs).',
   },
+  {
+    id: 'hollow-wood', name: 'The Hollow Wood',
+    blurb: 'A village up in the trees, with bridges from one to the next. In the hollow below, archers find out who is the best of them.',
+    thumb: '', model: '', ...lotted('hollow-wood'), radius: 160, arrival: wildPlace('hollow-wood')!.arrival,
+    loot: { wood: 8 }, lootText: 'You pick up good branches on the way (+8 wood).',
+  },
 ];
 const OWN = new Set(OWN_DESTINATIONS.map(({ id }) => id));
 /** whether `destination` is one of those */

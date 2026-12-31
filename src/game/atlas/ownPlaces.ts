@@ -139,7 +139,7 @@ function inTheWild(place: RealmPlace, { x: ox, z: oz }: { x: number; z: number }
     const x = (i + 0.5) * step - halfX, z = (j + 0.5) * step - halfZ, y = wildY(place, x, z);
     kinds[n] = kindNumber(y < WATER ? 'water' : kind?.(x, z, y) ?? (shoreAt(ox + x, oz + z) < 34 ? 'sand' : 'grass'));
   }
-  const giants = giantsOf(place).map(({ what, x, z, yaw, scale }): Built => { const [w, , d] = measured(what); return { kind: 'wall', x: ox + x, z: oz + z, turn: yaw, halfX: (w / 2) * UNIT * scale, halfZ: (d / 2) * UNIT * scale }; });
+  const giants = giantsOf(place).filter(({ leaves }) => !leaves).map(({ what, x, z, yaw, scale }): Built => { const [w, , d] = measured(what); return { kind: 'wall', x: ox + x, z: oz + z, turn: yaw, halfX: (w / 2) * UNIT * scale, halfZ: (d / 2) * UNIT * scale }; });
   return {
     beyond: 'grass', grid: { x0: ox - halfX + step / 2, z0: oz - halfZ + step / 2, step, cols, rows, kinds }, trees: treesOf(wildTrees(place), { x: ox, z: oz }),
     ways: ways.map((line) => ({ half: WAY_HALF, line: line.map(([x, z]): Point => [ox + x, oz + z]) })), built: [...giants, ...built.map((one) => ({ ...one, x: ox + one.x, z: oz + one.z }))],

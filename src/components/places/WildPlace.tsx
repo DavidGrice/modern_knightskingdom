@@ -23,12 +23,13 @@ import { COUNTRY } from '../world/grass';
 import { InstancedProp } from '../world/InstancedProps';
 import { useRippleTexture } from '../world/useRippleTexture';
 import { useWorldFrame } from '../world/useWorldFrame';
+import ArchersMarks from './ArchersMarks';
 import MoorLights from './MoorLights';
 import SolvedTables from './SolvedTables';
 import Water from './Water';
 
 /** what else there is in one of them that no other has */
-const BESIDES: Partial<Record<RealmPlace, ComponentType>> = { 'builders-field': SolvedTables, 'barrow-moor': MoorLights };
+const BESIDES: Partial<Record<RealmPlace, ComponentType>> = { 'builders-field': SolvedTables, 'barrow-moor': MoorLights, 'hollow-wood': ArchersMarks };
 
 function Ground({ place, to }: { place: RealmPlace; to?: Ref<THREE.Group> }) {
   const ground = useMemo(() => geometryOf(wildGround(place)), [place]);
@@ -69,9 +70,9 @@ function Giants({ of }: { of: readonly Giant[] }) {
   const files = useMemo(() => [...groupBy(of, ({ what }) => what)].map(([what, those]) => ({ url: urlOf(what), nodes: those.map(({ colour, ...at }) => ({ ...at, color: colour })) })), [of]);
   const studs = useMemo(() => {
     const spot = new THREE.Vector3(), turn = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), size = new THREE.Vector3(), all: { at: THREE.Matrix4; colour: string }[] = [];
-    for (const { what, x, y, z, yaw, scale, colour, worn } of of) {
+    for (const { what, x, y, z, yaw, scale, colour, worn, leaves } of of) {
       turn.setFromAxisAngle(up, yaw);
-      for (const stud of worn ? [] : studsOn([{ what, at: [0, 0, 0], colour }])) {
+      for (const stud of worn || leaves ? [] : studsOn([{ what, at: [0, 0, 0], colour }])) {
         spot.set(stud.x, stud.y, stud.z).multiplyScalar(scale).applyQuaternion(turn);
         all.push({ at: new THREE.Matrix4().compose(spot.set(spot.x + x, spot.y + y, spot.z + z), turn, size.setScalar(scale)), colour });
       }

@@ -90,17 +90,17 @@ it('is all remembered in the save, and a save from before there was any of it kn
   game().keepChess('e2e4');
   game().solveRiddle('tower');
   const save = JSON.parse(JSON.stringify(game().toSave()));
-  const places = { maze: 6, thanked: 6, dug: { ruby: 6 }, chess: { side: 'black', against: 'knight', moves: 'e2e4' }, beaten: ['page'], riddles: ['tower'] };
+  const places = { maze: 6, thanked: 6, dug: { ruby: 6 }, chess: { side: 'black', against: 'knight', moves: 'e2e4' }, beaten: ['page'], riddles: ['tower'], taken: {}, won: [] };
   expect(save.places).toEqual(places);
   begin();
   game().loadFromSave(save);
   expect(game().places).toEqual(places);
   const { places: _, ...older } = save;
   game().loadFromSave(older);
-  expect(game().places).toEqual({ maze: -1, thanked: -1, dug: {}, chess: null, beaten: [], riddles: [] });
+  expect(game().places).toEqual({ maze: -1, thanked: -1, dug: {}, chess: null, beaten: [], riddles: [], taken: {}, won: [] });
   // (and one from before there was chess, of no game of that)
   game().loadFromSave({ ...save, places: { maze: 6, thanked: 6, dug: {} } });
-  expect(game().places).toEqual({ maze: 6, thanked: 6, dug: {}, chess: null, beaten: [], riddles: [] });
+  expect(game().places).toEqual({ maze: 6, thanked: 6, dug: {}, chess: null, beaten: [], riddles: [], taken: {}, won: [] });
 });
 
 describe("the riddles of the Builders' Field", () => {

@@ -97,7 +97,7 @@ export function heap(
 
 /** those of the bricks, course on course, that something holds: the lowest on their `stem`, and whatever is over or under one that is
  *  held */
-function held(courses: readonly (readonly Brick[])[], stem: (x: number, z: number) => boolean): Brick[] {
+export function held(courses: readonly (readonly Brick[])[], stem: (x: number, z: number) => boolean = () => true): Brick[] {
   const key = ([x, z]: readonly [number, number]) => `${x} ${z}`;
   const on = courses.map((bricks) => new Map(bricks.flatMap((brick) => studsUnder(brick).map((stud) => [key(stud), brick] as const))));
   const lowest = courses.findIndex((bricks) => bricks.length), first = courses[lowest]?.filter((brick) => studsUnder(brick).some(([x, z]) => stem(x, z)));

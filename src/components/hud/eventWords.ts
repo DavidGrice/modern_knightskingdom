@@ -13,6 +13,7 @@ import { SURVIVE_DURATION_MS, dungeonState } from '@/game/dungeon';
 import { assaultWords } from '@/game/hideoutAssault';
 import type { GameState } from '@/game/store/gameStore';
 import { siegeWords } from '@/game/strongholdSiege';
+import { contest } from '@/game/wilds/contest';
 import { trialOf, trialRunning, type TrialKind } from '@/game/trials';
 import { clamp01, percent } from '@/lib/math';
 import { capital } from '@/lib/words';
@@ -76,6 +77,8 @@ export function eventOf(st: Pick<GameState, 'ceremony' | 'destination' | 'hideou
   }
   const fight = siegeWords(destination) ?? assaultWords(destination);
   if (fight) return fight;
+  const { on, done, deadline: end } = contest;
+  if (on) return { title: on.title, words: `${done} of ${on.spots.length} ${on.marks}`, left: secondsUntil(end), share: done / on.spots.length };
   const stand = dungeonState.layout?.rooms.find((room) => room.objective === 'survive' && room.surviveDeadline > 0 && !room.cleared);
   if (stand) {
     const left = (stand.surviveDeadline - gameClock.now()) / SURVIVE_DURATION_MS;

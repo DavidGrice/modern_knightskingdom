@@ -9,8 +9,8 @@ import { jewelItem, type Stone } from '../../crafting/jewels';
 import { goodsWords, ITEMS } from '../../data/items';
 import { isLoose, looseIn } from '../../deeps/loose';
 import { worldEnv } from '../../env';
-import type { ItemId } from '../../types';
-import type { Goods } from '../../wilds/finds';
+import type { ContestId, ItemId } from '../../types';
+import { prizeKey, type Goods } from '../../wilds/finds';
 import { RIDDLES, type RiddleId } from '../../wilds/field/riddles';
 import { drawingOf } from '../../crafting/drawings';
 import type { SliceCreator } from './types';
@@ -33,6 +33,8 @@ export interface PlacesSlice {
   /** the loose jewel of a chamber of the Deeps is out of the rock */
   digJewel: (stone: Stone) => void;
   /** they begin a game against Old Wystan; whatever they had begun before is gone */
+  /** they have won a contest: what it brings the first time, and once a day ever after */
+  winContest: (id: ContestId, first: Goods, again: Goods) => void;
   beginChess: (side: Side, against: Strength) => void;
   /** ...this is how far it has got */
   keepChess: (moves: string) => void;
@@ -98,6 +100,15 @@ export const createPlacesSlice: SliceCreator<PlacesSlice> = (set, get) => ({
     addItems(goods, 'gather');
     audio.play('treasure', 0.6);
     notify(`${found} ${goodsWords(goods)}.`, false, 'sack');
+  },
+
+  winContest: (id, first, again) => {
+    const { places, addItems, notify } = get(), key = prizeKey(id), isFirst = !places.won.includes(id), hadToday = places.taken[key] === worldEnv.dayCount;
+    set({ places: { ...places, won: isFirst ? [...places.won, id] : places.won, taken: { ...places.taken, [key]: worldEnv.dayCount } }, dirty: true });
+    const prize = isFirst ? first : hadToday ? null : again;
+    if (prize) addItems(prize, 'grant');
+    audio.play('treasure', 0.7);
+    notify(`You won the contest!${prize ? ` The prize is ${goodsWords(prize)}.` : ' There is only one prize a day, but they all clap.'}`, isFirst, 'crown');
   },
 
   beginChess: (side, against) => set({ places: { ...get().places, chess: { side, against, moves: '' } }, dirty: true }),

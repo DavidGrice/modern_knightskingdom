@@ -57,7 +57,7 @@ const inTheWild = memoEach((place: string): readonly Solid[] => {
   const id = place as RealmPlace, { x, z } = at(place), shapes = memoEach((key: string) => { const [what, scale] = key.split(' '); return modelShape(what as ModelFile, UNIT * Number(scale)); });
   return [
     ...solidsOf(bricksOf(id), { x, z }, -Infinity),
-    ...giantsOf(id).map((one) => solidAt(shapes(`${one.what} ${one.scale}`), { x: x + one.x, y: one.y, z: z + one.z, turn: one.yaw })),
+    ...giantsOf(id).filter(({ leaves }) => !leaves).map((one) => solidAt(shapes(`${one.what} ${one.scale}`), { x: x + one.x, y: one.y, z: z + one.z, turn: one.yaw })),
   ];
 });
 
