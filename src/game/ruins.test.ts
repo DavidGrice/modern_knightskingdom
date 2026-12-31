@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '@/lib/audio';
 import * as THREE from 'three';
+import { buildersWork } from './builders';
 import { burst, detonate, ramCheck } from './siege';
 import { raiderRamGate } from './raiderRam';
 import { findTarget } from './interaction/findTarget';
@@ -222,6 +223,41 @@ describe('rebuilding a ruin', () => {
     expect(game().keep).toMatchObject({ parts: { n: 'wall_crenel' }, built: { n: 1 }, ruined: {} });
     expect(game().xp.building).toBe(xp);
     expect(notes.at(-1)).toBe('The Crenellated Wall is rebuilt!');
+    delete villagerMobs.b1;
+  });
+});
+
+describe('what the builders are at', () => {
+  const at = () => { const work = buildersWork(game(), null); return work && ('building' in work ? work.building.id : work.socket); };
+  const have = (n: number) => useGameStore.setState({ inventory: { ...game().inventory, stone: n } });
+
+  it('is no ruin that the stores cannot pay for, as long as anything else waits', () => {
+    expect(game().placeBuilding('keep', 0, 0, 0)).toBe(true);
+    game().raiseKeepPart('n', 'wall_crenel');
+    game().workKeepPart('n', 1);
+    game().damageKeepPart('n', 999); // (14 stone)
+    add(put('w1', 'stonewall', 40, 0), { ...put('new', 'stonewall', 30, 30), built: 0 });
+    game().damageBuilding('w1', 999, 'was rammed', true); // (10)
+    useGameStore.setState({ villagers: [{ id: 'b1', name: 'Bo', job: 'builder' }] });
+    worldEnv.time = 0.4;
+    villagerMobs.b1 = { x: 30, z: 28 };
+    have(3);
+    expect(at()).toBe('new');
+    game().tickVillagers(1);
+    expect(state('new')[1]).toBeGreaterThan(0);
+    expect(notes.some((n) => n.startsWith('Your builders need'))).toBe(false);
+    // they go back to it as soon as it can be paid for, and once it is they stay at it, whatever is left in the stores
+    have(12);
+    expect(at()).toBe('w1');
+    game().constructBuilding('w1', 0.1, true);
+    expect([stone(), at()]).toEqual([2, 'w1']);
+    // with nothing else left they wait at the first of the ruins, and one of a castle they can pay for comes before that
+    game().constructBuilding('w1', 1, true);
+    game().constructBuilding('new', 1, true);
+    game().damageBuilding('w1', 999, 'was rammed', true);
+    expect(at()).toBe('w1');
+    useGameStore.setState({ buildings: game().buildings.map((b) => (b.id === 'w1' ? { ...b, type: 'stable', baseType: 'stable' } : b)), inventory: { stone: 14 } });
+    expect(at()).toBe('n');
     delete villagerMobs.b1;
   });
 });

@@ -91,18 +91,22 @@ export function siteSocket(site: Pick<SocketSite, 'layout'>, socketId: string): 
   return SITE_LAYOUTS[site.layout].byId[socketId] ?? null;
 }
 
-/** G-05 · the first piece lying in ruins on a site in `world` (null = the homestead), and where it stands: the
- *  builders' work once no building site is waiting (villagerSlice.ts's builder pass, villagerRoutine.ts's walk to it) */
-export function siteRuinIn(st: SiteHolder, world: string | null): { site: string; socket: string; x: number; z: number } | null {
+/** a piece lying in ruins on a site, and where it stands */
+export interface SiteRuin { site: string; socket: string; x: number; z: number }
+
+/** G-05 · the pieces lying in ruins on the sites in `world` (null = the homestead), one after the other: the builders'
+ *  work once no building site is waiting (game/builders.ts) */
+export function* ruinsOnSites(st: SiteHolder, world: string | null): Generator<SiteRuin> {
   for (const site of sitesIn(st, world)) {
     for (const sock of siteSockets(site)) {
       if (!site.ruined?.[sock.id] || !site.parts[sock.id]) continue;
       const at = siteSocketWorld(site, sock.id)!;
-      return { site: site.id, socket: sock.id, x: at.x, z: at.z };
+      yield { site: site.id, socket: sock.id, x: at.x, z: at.z };
     }
   }
-  return null;
 }
+/** ...and the first of them */
+export const siteRuinIn = (st: SiteHolder, world: string | null): SiteRuin | null => ruinsOnSites(st, world).next().value ?? null;
 
 /** the site is "finished" once every socket carries a completed piece */
 export function siteComplete(site: SocketSite): boolean {

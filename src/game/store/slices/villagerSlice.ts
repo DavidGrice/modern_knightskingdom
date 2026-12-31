@@ -27,7 +27,7 @@ import { missingText } from '../../repair';
 import { meleeTierItem, type MeleeTier } from '../../data/melee';
 import { CHESTPLATE_BY_TIER, CHESTPLATE_ITEM, chestplateTierOf } from '../../data/armor';
 import { BUILDABLE_BY_ID } from '../../data/buildables';
-import { siteRuinIn } from '../../sites/sites';
+import { buildersWork } from '../../builders';
 import { levelFromXp } from '../../data/ranks';
 import { audio } from '@/lib/audio';
 import { aName, listed } from '@/lib/words';
@@ -688,7 +688,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         const builderWeight = !isWorkingHours(worldEnv.time) ? 0 : roster.reduce(
           (t, v) => (v.job === 'builder' ? t + builderWeightOf(v) : t), 0);
         if (builderWeight > 0) {
-          const site = worldBuildings.find((b) => !isBuilt(b));
+          const work = buildersWork(st, world), site = work && 'building' in work ? work.building : null;
           // L66 · only builders STANDING AT the site do any building. The pass
           // used to credit every assigned builder wherever they happened to be,
           // so a villager still walking across the map — or parked at a
@@ -731,15 +731,15 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
                 }
               }
             }
-          } else {
+          } else if (work && 'site' in work) {
             // G-05 · no building site waiting: the builders raise what a siege left in ruins on a socket site (the
             // keep's battered pieces), on the same terms — only those standing at it, at the same rate
-            const ruin = siteRuinIn(st, world);
-            const atSite = !ruin ? 0 : roster.reduce((t, v) => {
+            const ruin = work;
+            const atSite = roster.reduce((t, v) => {
               const m = villagerMobs[v.id];
               return v.job === 'builder' && m && Math.hypot(m.x - ruin.x, m.z - ruin.z) <= WORK_RANGE ? t + builderWeightOf(v) : t;
             }, 0);
-            if (ruin && atSite > 0) st.workSitePart(ruin.site, ruin.socket, dt * 0.04 * atSite, true);
+            if (atSite > 0) st.workSitePart(ruin.site, ruin.socket, dt * 0.04 * atSite, true);
           }
         }
         for (const v of roster) {

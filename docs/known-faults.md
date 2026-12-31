@@ -15,7 +15,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - With a controller you cannot get through the main menu, the options or the making of a knight. (`fps/GamepadMenuController.tsx`)
 - Large castle parts that should be earned at the workshop, engines among them, are also in the build list as "Castle Piece 24×21" and the like, for 6 stone each. (`data/bricks.generated.json`, `lib/setBuild.ts`)
 - The castle's taxes also count the people of your settlements, who already pay there. (`slices/empireSlice.ts`)
-- When the stores cannot pay for a ruin to be raised again, the builders stand idle beside it and never go on to the next site. (`slices/villagerSlice.ts`)
 
 ## Raids, guards and raiders
 
