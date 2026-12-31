@@ -71,6 +71,26 @@ describe('a raider at home who sees nobody', () => {
   });
 });
 
+describe('a raider after the player in a stall of the stable', () => {
+  it('goes round to its open front, and breaks nothing', () => {
+    for (const n of seeds) {
+      for (const [x, z, rot] of [[1.5, -1, 0], [1.5, -0.5, 0], [-0.5, -1, 0], [-1, -1.5, 1], [-0.5, -1.5, 1]] as const) {
+        dice(n);
+        stood([piece('stable', 'stable', 0, 20, { rot })]);
+        const you = { x, z: 20 + z };
+        Object.assign(playerState, { ...you, y: 0 });
+        const him = foe(14 * Math.cos(n), 20 + 14 * Math.sin(n), { raid: true }), label = `${n}: ${x}, ${z}`;
+        let hasStruckAtIt = false;
+        expect(him.until(40, () => {
+          hasStruckAtIt ||= !!him.frame.path.current.siege || !!him.frame.path.current.batters;
+          return him.mob.state === 'attack';
+        }), label).toBeLessThan(40);
+        expect([hasStruckAtIt, from(him.mob, you) < 2.2], label).toEqual([false, true]);
+      }
+    }
+  });
+});
+
 describe('a skeleton whose way in is a long one', () => {
   it('walks round to the open gate, from the far side of the wall', () => {
     for (const n of seeds) {

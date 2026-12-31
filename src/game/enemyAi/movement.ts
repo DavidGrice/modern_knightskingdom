@@ -74,7 +74,10 @@ export function makePathStep(path: Route, m: Mob, dt: number, siege = false, wor
   return (tx: number, tz: number) => {
     path.t -= dt;
     const targetMoved = Math.hypot(tx - path.tx, tz - path.tz) > 3;
-    if ((path.t <= 0 || targetMoved) && (world !== null || routes.left-- > 0)) {
+    // At the end of his way he goes the last bit straight, and as long as nothing stops him he looks for no other: that would
+    // lead him out of a stall of the stable again, to the end of the way, and in again.
+    const isOnLastBit = path.i > 0 && path.i >= path.pts.length && !path.siege && !path.held?.now;
+    if (((path.t <= 0 && !isOnLastBit) || targetMoved) && (world !== null || routes.left-- > 0)) {
       path.t = 0.7 + Math.random() * 0.4;   // desync the herd
       path.tx = tx;
       path.tz = tz;
@@ -95,7 +98,7 @@ export function makePathStep(path: Route, m: Mob, dt: number, siege = false, wor
     const pts = path.pts;
     const end = path.siege ? pts.length - 1 : pts.length;
     while (path.i < end
-      && Math.hypot(pts[path.i].x - m.x, pts[path.i].z - m.z) < 1.1) {
+      && Math.hypot(pts[path.i].x - m.x, pts[path.i].z - m.z) < (path.i < end - 2 ? 1.1 : 0.6)) { // (what he goes in by may be narrow)
       path.i++;
     }
     if (path.i < pts.length) {
