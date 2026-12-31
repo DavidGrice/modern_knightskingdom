@@ -32,7 +32,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - Villagers who fight stay some seconds beside an enemy who has fallen before they turn to the next. (`ai/actions/meleeEngage.ts`)
 - Shots fly through an enemy crew's engine, and it vanishes the moment its man falls. They do not know the raised floor of the Battle Dome either. (`game/solids.ts`, `game/ground.ts`)
 - A rally point called while you look at a house lands behind it. (`data/defenderOrders.ts`)
-- While you travel, a raid at home can go on without end if your only guards stand on walls and the raiders keep out of their reach. (`directors/raidDirector.ts`)
 - A raid that is settled without you leaves out the raiders' ladders, the time they need to break a wall, your powder charges and your siege engines. (`directors/raidSettle.ts`, `garrisonBalance.ts`)
 - When the walls you built round a claimed plot away from home stand some way out from the flag, the raiders who come for it appear inside them. (`plotRaiders.ts`)
 - A raider who comes up the ladder goes through the battlements of the wall, not over them. (`raiderLadder.ts`)

@@ -129,7 +129,8 @@ function homePieces(st: GameState): RaidPiece[] {
 export const raidDeed = (): CaptainDeed => raidPlan.captain?.deed ?? (haulOf(raidHaul.lost) ? 'robbed' : 'escaped');
 
 /** The home raid settled now, if one runs with raiders standing (null if not): resolved, applied, its raiders gone from
- *  the field and its report set for the player — `away`, settled because the garrison fell while he was away. The raid
+ *  the field and its report set for the player — `away`, settled because the garrison fell while he was away, or the raid
+ *  had gone on for too long without him. The raid
  *  director's next tick then ends it: beaten back, with its spoils (held or pressed), or lost (raidLost). */
 export function settleRaid(st: GameState, away = false): RaidSettlement | null {
   const raiders = homeRaiders();

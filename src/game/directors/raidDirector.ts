@@ -38,7 +38,7 @@ import { isBeaten } from '@/game/combat/knockdown';
 import { callOut } from '@/game/subtitles';
 import { hideoutOf, hideoutPressure, knownBand, raidersAdded, raidersCalled, raidingBand, siegeSure, type RaidSource } from '@/game/hideouts';
 import { goodsNamed, haulOf, raidHaul, resetRaidHaul } from '@/game/plunder';
-import { raidDowned, raidForce, raidPlan, raidTold } from './state';
+import { raidAway, raidDowned, raidForce, raidPlan, raidTold } from './state';
 import { garrisonStands, homeRaiders, raidDeed, settleRaid } from './raidSettle';
 import { bark, newRaid, raidWatch } from '@/game/barks';
 import type { Counter, Flag, Spawn } from './types';
@@ -71,6 +71,10 @@ export function pruneLadderClimbers(list: EnemyData[]): void {
   }
 }
 
+/** how long a raid goes on while the player is away before it is settled (seconds): a third of a day, several times what one takes
+ *  that is fought out */
+export const LONGEST_AWAY = 240;
+
 export function raidDirector(st: GameState, list: EnemyData[], spawn: Spawn, raidCooldown: Counter, raidActive: Flag, raidLost: Flag): void {
   // bandit raids once the homestead is established. Wave 18 #5
   // bugfix: deliberately NOT gated on `st.destination` (unlike the
@@ -97,9 +101,13 @@ export function raidDirector(st: GameState, list: EnemyData[], spawn: Spawn, rai
   // and run, and the rest stand about the homestead for good. Once raiders have come up to it and the garrison is down
   // (or there is none), the raid is settled as lost, and the report waits for the player's return. Not while all who are
   // left lie beaten or run for the road: they are gone by themselves.
-  if (raidActive.current && st.destination && !garrisonStands(st)
-    && homeRaiders().some((e) => !e.mob.approaching && !e.mob.fleeing && !isBeaten(e)) && settleRaid(st, true)) {
-    st.notify('Word from home: nobody could defend the homestead, and the raiders took what they wanted.', true, 'scroll');
+  // Nor does anything end it where the two sides cannot get at each other: guards up on the walls, say, and raiders who keep
+  // out of their reach. After so long without the player it is settled as the fight stands (raidSettle.ts), whoever has it.
+  raidAway.current = raidActive.current && st.destination ? raidAway.current + 1 : 0;
+  if (raidActive.current && st.destination && homeRaiders().some((e) => !e.mob.approaching && !e.mob.fleeing && !isBeaten(e))) {
+    if (!garrisonStands(st)) {
+      if (settleRaid(st, true)) st.notify('Word from home: nobody could defend the homestead, and the raiders took what they wanted.', true, 'scroll');
+    } else if (raidAway.current > LONGEST_AWAY) settleRaid(st, true);
   }
   const raiders = list.filter(ofRaid);
   if (raidActive.current && raiders.length === 0) {
