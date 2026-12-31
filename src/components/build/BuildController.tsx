@@ -164,8 +164,8 @@ export default function BuildController() {
 
   // the camera rig and the keyboard (CLN-27: useBuildCamera.ts, useBuildHotkeys.ts) — the camera first, so that its
   // frame loop still runs before hold-to-place below, as the two halves of one loop did
-  const { camRef, center, zoom, setAzQuarter } = useBuildCamera({ gl, area, destination, keys });
-  useBuildHotkeys({ rotRef, freeYawRef, setRot, setFreeYaw, setFreeScale, setAzQuarter, undoLast });
+  const { camRef, center, zoom, setZoom, setAzQuarter } = useBuildCamera({ gl, area, destination, keys });
+  useBuildHotkeys({ rotRef, freeYawRef, setRot, setFreeYaw, setFreeScale, setAzQuarter, setZoom, undoLast });
 
   // adopt the rotation of a picked-up piece — including a freeform one's true
   // facing, so a piece you angled by hand comes back at exactly that angle the
@@ -458,7 +458,7 @@ export default function BuildController() {
           if (e.button !== 0) return;
           const raw = { x: e.point.x, z: e.point.z };
           // the wrecking tool owns the left button outright: drag out a patch,
-          // release to arm it, confirm on the rail (see BuildBar). Nothing is
+          // release to arm it, confirm on the rail (see hud/build). Nothing is
           // torn down by the drag itself — one gesture can cover an entire
           // wall run, and this is the game's only action that can.
           if (marqueeTool) {

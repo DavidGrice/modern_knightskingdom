@@ -8,7 +8,6 @@ import { BUILDABLE_BY_ID } from './catalog';
 interface CostBillLine {
   key: string;
   thumb: string | null;
-  icon?: string;
   label: string;
   qty: number;
 }
@@ -30,8 +29,7 @@ interface CostBillSource {
  * buildable hand-authors one (`Buildable.pieces` — see that field's own doc
  * comment in types.ts), falling back to J45's original one-canonical-brick-
  * per-family display (`brickFor`) for every buildable that hasn't been given
- * a bill yet — identical output to what the two render sites (BuildBar.tsx,
- * BuildingWindow.tsx) used to compute inline. Purely a render helper:
+ * a bill yet — identical output to what its render sites used to compute inline. Purely a render helper:
  * canAfford/addItems/refunds/maxHpFor all keep reading `def.cost`, the real
  * family totals, unchanged — this never changes what a piece costs, only how
  * the cost READS.
@@ -48,7 +46,6 @@ export function costBill(def: CostBillSource): CostBillLine[] {
     return {
       key: id,
       thumb: brick?.thumb ?? null,
-      icon: brick ? undefined : (ITEMS[id as ItemId]?.icon ?? id),
       label: brickLabel(id as ItemId, ITEMS[id as ItemId]?.name ?? id),
       qty: n ?? 0,
     };

@@ -85,7 +85,7 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 ## Windows, words and controls
 
-- With a gamepad or on a touch screen there is no way to give guards orders, record a foe or change the camera; on a gamepad none to mark enemies or to build either. (`data/gamepadInput.ts`, `hud/TouchMenu.tsx`)
+- With a gamepad there is no way to give guards orders, record a foe, change the camera, mark enemies or build; on a touch screen none to record a foe or to change the camera. The view from above cannot be moved with a finger. (`data/gamepadInput.ts`, `hud/TouchMenu.tsx`, `build/useBuildCamera.ts`)
 - A controller that the browser does not list first does nothing. (`combat/CombatController.tsx`)
 - The travel map shows no picture of the six challenge grounds. (`data/worlds.ts`)
 - The names of friends show through walls and hills. (`fps/aimReadout.ts`)
@@ -163,7 +163,6 @@ None of these is known to be felt; they matter as castles and villages grow.
 - The game's rules still borrow the dragon from a component. (`preload.ts`)
 - No linter runs, and in some places a file that fails to load says nothing. (`character/useColours.ts`)
 - CI does not run on `main` after a merge made by the bot, which is every pull request that nobody merges by hand: the bot's merge starts no workflow. `ci.yml` says it runs "on main itself after a merge". So two pull requests that pass alone and break together go unnoticed until the next one is pushed. (`.github/workflows/ci.yml`, `.github/workflows/auto-pr.yml`, `.github/workflows/auto-merge.yml`)
-- The older windows ask for a font the game does not bring along. (`styles/kk-tokens.css`)
 
 ## Small wishes
 

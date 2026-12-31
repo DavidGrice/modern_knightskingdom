@@ -9,7 +9,7 @@ import { DEFAULT_SKIN, isSkin, SKINS, type SkinId } from './rows';
 
 const HERE = new URL('./', import.meta.url), SRC = new URL('../', HERE);
 const KIT = ['kit', 'readings'].flatMap((sheet) => readCss(new URL(`components/ui/kit/${sheet}.css`, SRC)));
-const SCREENS = ['door/door', 'hud/hud', 'hud/window', 'hud/forge/forge', 'hud/map/map', 'hud/satchel/satchel', 'hud/crafting/crafting', 'hud/quests/quests', 'hud/roster/roster', 'hud/lore/lore', 'hud/chess/chess', 'hud/talk/talk', 'hud/shop/shop', 'hud/travel/travel', 'hud/looks/lookings', 'hud/pieces/pieces'].flatMap((sheet) => readCss(new URL(`components/${sheet}.css`, SRC)));
+const SCREENS = ['door/door', 'hud/hud', 'hud/window', 'hud/build/build', 'hud/forge/forge', 'hud/map/map', 'hud/satchel/satchel', 'hud/crafting/crafting', 'hud/quests/quests', 'hud/roster/roster', 'hud/lore/lore', 'hud/chess/chess', 'hud/talk/talk', 'hud/shop/shop', 'hud/travel/travel', 'hud/looks/lookings', 'hud/pieces/pieces'].flatMap((sheet) => readCss(new URL(`components/${sheet}.css`, SRC)));
 
 const names = (rules: CssRule[]) => new Set(rules.flatMap(({ says }) => says.map(([what]) => what)).filter((what) => what.startsWith('--')));
 const asked = (value: string) => [...value.matchAll(/var\((--[\w-]+)/g)].map(([, name]) => name);
@@ -19,7 +19,7 @@ const MEASURES = new Map(KIT.filter(({ selectors, within }) => selectors[0] === 
 /** what components and whole screens say of themselves, in the element (`style={{ '--v': … }}`) or in their own sheet */
 const SAID_ELSEWHERE = new Set([
   ...names(SCREENS),
-  ...['components/ui', 'components/ui/kit', 'components/door', 'components/hud', 'components/hud/forge', 'components/hud/map', 'components/hud/satchel', 'components/hud/crafting', 'components/hud/quests', 'components/hud/roster', 'components/hud/lore', 'components/hud/chess', 'components/hud/talk', 'components/hud/shop', 'components/hud/travel', 'components/hud/looks', 'components/hud/pieces', 'components/character/looks'].flatMap((folder) => readdirSync(new URL(folder, SRC)).filter((file) => file.endsWith('.tsx'))
+  ...['components/ui', 'components/ui/kit', 'components/door', 'components/hud', 'components/hud/build', 'components/hud/forge', 'components/hud/map', 'components/hud/satchel', 'components/hud/crafting', 'components/hud/quests', 'components/hud/roster', 'components/hud/lore', 'components/hud/chess', 'components/hud/talk', 'components/hud/shop', 'components/hud/travel', 'components/hud/looks', 'components/hud/pieces', 'components/character/looks'].flatMap((folder) => readdirSync(new URL(folder, SRC)).filter((file) => file.endsWith('.tsx'))
     .flatMap((file) => [...readFileSync(new URL(`${folder}/${file}`, SRC), 'utf8').matchAll(/'(--[\w-]+)':/g)].map(([, name]) => name))),
 ]);
 
@@ -141,7 +141,7 @@ describe.each(SKINS.map(({ id }) => id))('the style %s', (id: SkinId) => {
   });
 
   it('blurs nothing that is behind it where every picture has to be cheap', () => {
-    const low = new Map(rules.filter(({ selectors }) => selectors[0] === `${root}[data-kk-quality='low']`).flatMap(({ says }) => says));
+    const low = new Map(rules.filter(({ selectors }) => selectors[0] === `${root}[data-quality='low']`).flatMap(({ says }) => says));
     const there = (value: string): string => value.replace(/var\((--[\w-]+)\)/g, (all, name) => { const said = low.get(name) ?? base.get(name); return said === undefined ? all : there(said); });
     const dear = rules.flatMap(({ selectors, says, line }) => says.filter(([what, value]) => what === 'backdrop-filter' && there(value) !== 'none').map(([, value]) => `${line}: ${selectors[0]} ${value}`));
     expect(dear).toEqual([]);

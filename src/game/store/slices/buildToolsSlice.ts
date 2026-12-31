@@ -31,7 +31,7 @@ export interface BuildToolsSlice {
    *  the game is meant to be built, this is for dressing a scene. */
   freeformBuild: boolean;
   /** Wave 9 · the area-demolish marquee once the drag has been released and is
-   *  awaiting confirmation. Non-null = a rectangle is armed and BuildBar is
+   *  awaiting confirmation. Non-null = a rectangle is armed and hud/build is
    *  showing what it would cost. Transient. */
   demolishRect: BuildRect | null;
   /** Wave 12 · the DIG marquee, the exact same arm-then-confirm shape as
@@ -56,7 +56,7 @@ export interface BuildToolsSlice {
   /** arm (or clear, with null) the area-demolish marquee */
   setDemolishRect: (rect: BuildRect | null) => void;
   /** what the armed marquee currently covers: the pieces it would take and the
-   *  materials they would hand back. Pure read — BuildBar shows it before the
+   *  materials they would hand back. Pure read — hud/build shows it before the
    *  player commits, which is the whole safety net for an action that can level
    *  a wall run in one click. */
   demolishPreview: () => { ids: string[]; refund: Partial<Record<ItemId, number>> };

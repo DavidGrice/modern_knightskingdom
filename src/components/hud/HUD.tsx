@@ -18,7 +18,7 @@ import Gear from './Gear';
 import Goods from './Goods';
 import Notices from './Notices';
 import Offer from './Offer';
-import OrderRadial from './OrderRadial';
+import OrderWheel from './OrderWheel';
 import Prompt from './Prompt';
 import Status from './Status';
 import Subtitles from './Subtitles';
@@ -75,7 +75,7 @@ export default function HUD({ saveProblem = null }: { saveProblem?: string | nul
             </div>
           )}
         </div>
-        <div {...layer('hud hud-old')}><OrderRadial /></div>
+        <div {...layer('ui-screen hud-layer hud-wheel')}><OrderWheel /></div>
         <div {...layer('ui-screen hud-layer hud-said')}><Subtitles /></div>
         <div {...layer('ui-screen hud-layer hud-tidings')}>
           <div className="hud-news">

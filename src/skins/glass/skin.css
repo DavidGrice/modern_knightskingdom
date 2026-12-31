@@ -48,7 +48,7 @@
     --mist: blur(.5rem) saturate(1.8) brightness(1.15); /* ...and less of it behind the ring round the map, which is narrow */
     --hoop: radial-gradient(closest-side, transparent 78%, rgb(255 255 255 / .55) 79%, rgb(200 240 255 / .5) 90%, rgb(255 255 255 / .9) 97%, transparent);
     scrollbar-color: rgb(10 90 134 / .55) transparent;
-    &[data-kk-quality='low'] { /* where that costs too much one sees less through it */
+    &[data-quality='low'] { /* where that costs too much one sees less through it */
       --pane:
         radial-gradient(130% 75% at 50% -28%, rgb(255 255 255 / .95), rgb(255 255 255 / .42) 62%, transparent 63%),
         linear-gradient(180deg, rgb(222 245 255 / .95), rgb(180 225 246 / .92) 55%, rgb(200 242 210 / .95));

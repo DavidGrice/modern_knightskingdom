@@ -1,6 +1,7 @@
+import { KINDS } from '@/components/hud/build/offers';
 import { describe, expect, it } from 'vitest';
 import {
-  BUILDABLES, BUILDABLE_BY_ID, BUILD_CATEGORIES, BUILD_REGION, CLAIM_RADIUS, LAND_TIERS, MAX_LAND_TIER,
+  BUILDABLES, BUILDABLE_BY_ID, BUILD_REGION, CLAIM_RADIUS, LAND_TIERS, MAX_LAND_TIER,
   activeBuildRegion, buildableForLabAsset, buildingsInRect, costBill, labAssetId,
   landHalf, landSouthHalf, maxHpFor, sizeFor,
 } from './buildables';
@@ -48,7 +49,7 @@ describe('the build catalogue', () => {
   });
 
   it('gives every piece a known category, a real footprint and a cost in real items', () => {
-    const categories = new Set(BUILD_CATEGORIES.map((c) => c.id));
+    const categories = new Set<string>(KINDS.map(({ id }) => id));
     for (const b of BUILDABLES) {
       expect(categories.has(b.category), `${b.id} category ${b.category}`).toBe(true);
       expect(b.size.length, b.id).toBe(3);

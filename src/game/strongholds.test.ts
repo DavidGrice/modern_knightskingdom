@@ -22,7 +22,7 @@ import { TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
 import { EYE_HEIGHT } from './data/world';
 import { validateGameData } from './data/validate';
 import { BUILDABLE_BY_ID } from './data/buildables';
-import { pieceLock } from '@/components/hud/BuildBar';
+import { pieceLock } from '@/components/hud/build/offers';
 import { crossbowmenPosts, fortifiedSites, sentrySpots, strongholdSite } from './strongholds';
 import { siteById, siteCovers, siteSocketGap, siteSocketOutside, siteSocketWorld, siteSockets, sitesIn, type SocketSite } from './sites/sites';
 import { feetOf, standingY, unregisterHitbox } from './hitbox';

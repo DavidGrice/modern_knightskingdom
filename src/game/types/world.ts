@@ -56,7 +56,6 @@ export type { Size };
 export interface Buildable {
   id: string;
   name: string;
-  icon?: string;      // emoji fallback
   thumb?: string;     // asset thumbnail url
   /** the original's models it is built of; without them it is no build yet (Richard's jail, a castle's foundation) */
   made?: Build;
@@ -129,7 +128,7 @@ export type BuildTool = 'build' | 'demolish' | 'dig';
 
 /** Wave 9 · an axis-aligned patch of ground in world metres, dragged out in
  *  build mode. Used by the area-demolish marquee; deliberately plain data so
- *  the drag (BuildController) and the confirmation (BuildBar) can be in two
+ *  the drag (BuildController) and the confirmation (hud/build) can be in two
  *  different components without either owning the other. */
 export interface BuildRect {
   minX: number;

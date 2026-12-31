@@ -6,18 +6,10 @@
 
 /* The interface as it was before the kit. All of these are one layer, so among them the order still counts: it is the one
    they were written in. Each goes as the last screen that needs it moves to the kit. */
-@import '../styles/kk-tokens.css';
-@import '../styles/kk-lanes.css';
-@import '../styles/kk-appearance.css';
-@import '../styles/kk-hud-widgets.css';
 @import '../styles/kk-base.css';
-@import '../styles/kk-legacy-menus.css';
 @import '../styles/kk-legacy-hud.css';
-@import '../styles/kk-legacy-panels.css';
 @import '../styles/kk-touch-controls.css';
 @import '../styles/kk-dev-overlays.css';
-@import '../styles/kk-travel-map.css';
-@import '../styles/kk-responsive.css'; /* last of them: the phone's breakpoint overrides rules of every one above */
 
 /* The kit, and what each screen does with it. */
 @import '../components/ui/kit/kit.css';
@@ -25,6 +17,7 @@
 @import '../components/ui/plaque.css';
 @import '../components/hud/hud.css';
 @import '../components/hud/window.css';
+@import '../components/hud/build/build.css';
 @import '../components/hud/abilities/abilities.css';
 @import '../components/hud/forge/forge.css';
 @import '../components/hud/map/map.css';

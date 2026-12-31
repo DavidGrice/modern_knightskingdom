@@ -1,0 +1,38 @@
+/* The view from above (BuildView.tsx): the list at the right, below how matters stand (hud.css), and what is in hand at the upper left.
+   In a small window the list has the lower half, or the right one where it is wider than high, and what is in hand stands over it. */
+@layer screen {
+  .build-view { z-index: 12; }
+  .build-list {
+    --size-title: 1.75rem; --gap-top: .75rem; --pad-sheet: 1.125rem 1.25rem 1rem;
+    position: absolute; top: calc(var(--off-t) + 5.75rem); right: var(--off-r); bottom: var(--off-b); width: 23rem; pointer-events: auto;
+    .ui-page { line-height: 1.35; > * + * { margin-top: .75rem; } > .ui-set { min-height: 2.75rem; } }
+  }
+  .build-kinds { --tile-w: 4.5rem; gap: .375rem; > .ui-tile { padding: .375rem .125rem; gap: .25rem; } }
+  .build-all { --tile-w: min(8.5rem, 44cqi); gap: .5rem; > .ui-tile { justify-content: flex-start; padding: .5rem .375rem; } small > .ico { display: inline-block; margin-right: .25rem; vertical-align: -.125em; } }
+  .build-picture { width: 100%; height: 3.5rem; object-fit: contain; }
+  .build-stamps { display: grid; gap: .75rem; .ui-card > * + * { margin-top: .5rem; } }
+  .build-does { display: flex; flex-wrap: wrap; gap: .625rem; margin-top: .75rem; }
+
+  .build-hand { position: absolute; top: var(--off-t); left: var(--off-l); display: grid; justify-items: start; gap: .75rem; width: 21rem; max-height: calc(100cqh - var(--off-t) - 24rem); }
+  .build-held { width: 100%; pointer-events: auto; line-height: 1.35; > * + * { margin-top: .5rem; } h3 { font-size: 1.3125rem; } .ui-set { min-height: 2.5rem; padding: 0; } }
+  .build-bricks { display: flex; flex-wrap: wrap; gap: .25rem .625rem; margin-top: .5rem; list-style: none; > li { display: flex; align-items: center; gap: .25rem; } img { width: 1.75rem; height: 1.75rem; object-fit: contain; } }
+  .build-acts { --shrink: .8; flex-wrap: wrap; row-gap: 1.25rem; }
+
+  .build-view.small {
+    --pad-sheet: .75rem .875rem .625rem;
+    .build-list { --size-title: 1.375rem; --pad-sheet: .75rem .875rem .625rem; }
+    .build-hand { gap: .375rem; }
+    .build-held { --pad-card: .5rem .75rem; font-size: .9375em; > * + * { margin-top: .25rem; } h3 { font-size: 1.125rem; } }
+    .build-held:not(.holds) > p { display: none; } /* (the page of the list says as much) */
+    .build-does { margin-top: .375rem; }
+    .build-acts { --shrink: .85; gap: .375rem; }
+  }
+  .build-view[data-fold='tall'] {
+    .build-list { top: auto; left: var(--off-l); width: auto; height: 42cqh; }
+    .build-hand { top: auto; right: var(--off-r); bottom: calc(42cqh + var(--off-b) + .5rem); width: auto; max-height: none; }
+  }
+  .build-view[data-fold='low'] {
+    .build-list { top: var(--off-t); width: 45cqw; }
+    .build-hand { top: calc(var(--off-t) + 3.5rem); width: calc(55cqw - 2 * var(--off) - .5rem); max-height: none; }
+  }
+}

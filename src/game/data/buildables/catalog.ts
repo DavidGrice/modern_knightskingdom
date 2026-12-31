@@ -30,8 +30,8 @@ const castle = (file: ModelFile) => at(GRID_UNIT, file);
 const wall = (file: ModelFile) => ({ ...castle(file), onItsStone: true as const });
 /** the same, taking up `metres` of ground each way */
 const onSquare = (metres: number, piece: ReturnType<typeof castle>) => ({ ...piece, size: [metres, piece.size[1], metres] as const });
-/** a piece that is built of several of them: a sign stands for it where the others have a picture */
-const built = (icon: string, made: Build) => ({ icon, made, size: layOut(made).size });
+/** a piece that is built of several of them (it has no picture) */
+const built = (made: Build) => ({ made, size: layOut(made).size });
 
 /** the original's standard pole, on which the game's torch burns */
 const TORCH = just('castle_accessories/04_l395700', UNIT);
@@ -40,7 +40,7 @@ const TORCH = just('castle_accessories/04_l395700', UNIT);
 const CRAFTED: Buildable[] = [
   {
     // (higher than its bricks, for it burns)
-    id: 'campfire', name: 'Campfire', ...built('🔥', CAMPFIRE), size: [2, 0.9, 2], burns: true,
+    id: 'campfire', name: 'Campfire', ...built(CAMPFIRE), size: [2, 0.9, 2], burns: true,
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 4 }, station: 'campfire', buildXp: 10,
   },
@@ -53,19 +53,19 @@ const CRAFTED: Buildable[] = [
     pieces: [{ id: 'gen_12_l301000', qty: 2 }, { id: 'gen_48_l420100', qty: 1 }],
   },
   {
-    id: 'forge', name: 'Forge', ...built('🏭', SMITHY), category: 'essentials',
+    id: 'forge', name: 'Forge', ...built(SMITHY), category: 'essentials',
     snap: GRID, stackable: false,
     cost: { stone: 8, wood: 2 }, station: 'forge', buildXp: 30,
     requiresUnlock: 'mining',
   },
   {
     // (more room is left round it than its pole takes)
-    id: 'torch', name: 'Torch', ...built('🕯️', TORCH), size: [0.7, layOut(TORCH).size[1], 0.7], burns: true, category: 'essentials',
+    id: 'torch', name: 'Torch', ...built(TORCH), size: [0.7, layOut(TORCH).size[1], 0.7], burns: true, category: 'essentials',
     snap: 1, stackable: false,
     cost: { wood: 2 }, buildXp: 4,
   },
   {
-    id: 'bed', name: 'Bed', ...built('🛏️', BED), sleeps: true,
+    id: 'bed', name: 'Bed', ...built(BED), sleeps: true,
     category: 'essentials', snap: 1, stackable: false,
     cost: { plank: 4, flowers: 1 }, buildXp: 12,
   },
@@ -76,27 +76,27 @@ const CRAFTED: Buildable[] = [
   },
   {
     // where your people sit down to their supper (game/tables.ts)
-    id: 'long_table', name: 'Long Table', ...built('🍞', LONG_TABLE), goneRound: true,
+    id: 'long_table', name: 'Long Table', ...built(LONG_TABLE), goneRound: true,
     category: 'essentials', snap: 1, stackable: false,
     cost: { plank: 8, wood: 2 }, buildXp: 15,
   },
   {
     // where the village has its supper and spends the evening, out of the wind and the rain (game/tavern.ts)
-    id: 'tavern', name: 'Tavern', ...built('🍺', TAVERN),
+    id: 'tavern', name: 'Tavern', ...built(TAVERN),
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 10, plank: 16, stone: 14 }, buildXp: 70,
     requiresUnlock: 'building2',
   },
   {
     // where villagers bring what they have gathered (the middle of the homestead, as long as none is built)
-    id: 'stockpile', name: 'Stockpile', ...built('🪵', STOCKPILE),
+    id: 'stockpile', name: 'Stockpile', ...built(STOCKPILE),
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 6 }, buildXp: 10,
   },
   {
     // It holds far more of everything than a stockpile (game/storage.ts), and all villagers of its settlement carry more at a
     // time for it (attributes.ts's externalCapacityBonus)
-    id: 'storehouse', name: 'Storehouse', ...built('🛢', STOREHOUSE),
+    id: 'storehouse', name: 'Storehouse', ...built(STOREHOUSE),
     category: 'essentials', snap: GRID, stackable: false,
     cost: { plank: 10, stone: 6 }, buildXp: 35,
     requiresUnlock: 'building2',
@@ -127,7 +127,7 @@ const CRAFTED: Buildable[] = [
     cost: { wood: 2 }, buildXp: 5,
   },
   {
-    id: 'palisade', name: 'Palisade Wall', ...built('🚧', PALISADE), crosses: true,
+    id: 'palisade', name: 'Palisade Wall', ...built(PALISADE), crosses: true,
     category: 'walls', snap: GRID, stackable: true,
     cost: { plank: 4, stone: 1 }, buildXp: 12,
     requiresUnlock: 'building2',
@@ -153,7 +153,7 @@ const CRAFTED: Buildable[] = [
   },
   {
     // an arch in a wall, with a portcullis in it that goes up and down (MovingPieces.tsx)
-    id: 'gate', name: 'Castle Gate', ...built('🏰', GATE),
+    id: 'gate', name: 'Castle Gate', ...built(GATE),
     category: 'defense', snap: GRID, stackable: true,
     cost: { stone: 4, iron_bar: 1 }, buildXp: 25,
     requiresUnlock: 'smithing',
@@ -161,7 +161,7 @@ const CRAFTED: Buildable[] = [
   {
     // the same between two towers, as wide as a run of a castle's walls: what the Gatehouse of the Grand Keep and of an
     // outlaws' stronghold is (data/keep.ts), and nobody's to place
-    id: 'gatehouse', name: 'Gatehouse', ...built('🏰', GATEHOUSE),
+    id: 'gatehouse', name: 'Gatehouse', ...built(GATEHOUSE),
     category: 'defense', snap: GRID, stackable: false,
     cost: {}, buildXp: 0, fixture: true,
   },
@@ -198,14 +198,14 @@ const CRAFTED: Buildable[] = [
   },
   {
     // (as it is before anything is sown)
-    id: 'farmplot', name: 'Farm Plot', ...built('🌾', fieldAt(0)), category: 'essentials',
+    id: 'farmplot', name: 'Farm Plot', ...built(fieldAt(0)), category: 'essentials',
     snap: 1, stackable: false,
     cost: { wood: 2, stone: 1 }, buildXp: 8,
   },
   {
     // The original's (oc6095-2). Its beam sweeps round over people's heads, 7 m across: what stands on the ground is its base,
     // four studs by six
-    id: 'quintain', name: 'Quintain', icon: '🎯', made: just('buildings/oc6095-2', UNIT), category: 'defense',
+    id: 'quintain', name: 'Quintain', made: just('buildings/oc6095-2', UNIT), category: 'defense',
     size: [4 * STUD, life('buildings/oc6095-2').size[1], 6 * STUD], snap: 1, stackable: false,
     cost: { plank: 3, stone: 1 }, buildXp: 10,
     requiresUnlock: 'building2',
@@ -219,21 +219,21 @@ const CRAFTED: Buildable[] = [
     requiresUnlock: 'smithing',
   },
   {
-    id: 'warcart', name: 'Battering Cart', ...life('oc4806'), thumb: undefined, icon: '🛞',
+    id: 'warcart', name: 'Battering Cart', ...life('oc4806'), thumb: undefined,
     category: 'defense', snap: GRID, stackable: false,
     cost: { plank: 6, iron_bar: 1 }, buildXp: 25,
     requiresUnlock: 'smithing',
     pushable: { name: 'the Battering Ram', rams: true },
   },
   {
-    id: 'bladecart', name: 'Blade Cart', ...life('oc4807'), thumb: undefined, icon: '⚙️',
+    id: 'bladecart', name: 'Blade Cart', ...life('oc4807'), thumb: undefined,
     category: 'defense', snap: GRID, stackable: false,
     cost: { plank: 5, iron_bar: 1 }, buildXp: 25,
     requiresUnlock: 'smithing',
     hitches: true,
   },
   {
-    id: 'market_stall', name: 'Market Stall', ...built('🪙', MARKET_STALL), category: 'essentials',
+    id: 'market_stall', name: 'Market Stall', ...built(MARKET_STALL), category: 'essentials',
     snap: GRID, stackable: false,
     cost: { plank: 8, stone: 4 }, buildXp: 30,
     requiresUnlock: 'smithing',
@@ -266,11 +266,11 @@ const GENERATED_BUILDABLES: Buildable[] = (GENERATED as unknown as GeneratedPiec
 // the rig lab's data (data/labCapabilities.ts), as is what stands on what.
 const PREFABS: Buildable[] = [
   // somewhere to keep a captured horse: it stands in a stall (game/stalls.ts)
-  { id: 'stable', name: 'Stable', ...built('🐴', STABLE), seals: true,
+  { id: 'stable', name: 'Stable', ...built(STABLE), seals: true,
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 14, plank: 8 }, buildXp: 45 },
   // a home for one of your people (game/beds.ts), as those that stand in the village are (data/world.ts)
-  { id: 'hut', name: 'Hut', ...built('🏠', HUT), sleeps: true,
+  { id: 'hut', name: 'Hut', ...built(HUT), sleeps: true,
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 4, plank: 6, stone: 4 }, buildXp: 30 },
   { id: 'mc005', name: 'Castle Wall (Low)', ...wall('buildings/mc005'),
@@ -323,7 +323,7 @@ const PREFABS: Buildable[] = [
     category: 'walls', snap: GRID, stackable: true,
     cost: { stone: 8, plank: 2 }, buildXp: 32, requiresUnlock: 'mining' },
   // two spears, an axe, a sword and a shield, leant against a rail
-  { id: 'weapons_rack', name: 'Weapons Rack', ...built('⚔️', railOf(5)),
+  { id: 'weapons_rack', name: 'Weapons Rack', ...built(railOf(5)),
     category: 'prefab', size: [layOut(railOf(5)).size[0], 2.5, 0.6], hung: true, snap: 1, stackable: false,
     cost: { wood: 3, iron_bar: 1 }, buildXp: 15 },
   // a guard tower, with weapons of its own at its foot
@@ -463,7 +463,7 @@ const SIEGE: Buildable[] = [
   { id: 'c5_bench', name: "Richard's Workbench", ...life('scenery/l301500'),
     category: 'essentials', snap: GRID, stackable: false,
     cost: {}, buildXp: 0, onlyAt: 'challenge-5', fixture: true },
-  { id: 'c5_jail', name: "Richard's Jail", icon: '⛓️',
+  { id: 'c5_jail', name: "Richard's Jail",
     category: 'prefab', size: [4, 4.32, 2.4], snap: GRID, stackable: false,
     cost: {}, buildXp: 0, onlyAt: 'challenge-5', fixture: true, jail: 1 },
   // And his workbench in Challenge VI, where the jail is painted (findTarget.ts's workTarget); and the same jail for the
@@ -474,7 +474,7 @@ const SIEGE: Buildable[] = [
   { id: 'c6_bench', name: "Richard's Workbench", ...life('scenery/l301500'),
     category: 'essentials', snap: GRID, stackable: false,
     cost: {}, buildXp: 0, onlyAt: 'challenge-6', fixture: true },
-  { id: 'c6_jail', name: "Richard's Jail", icon: '⛓️',
+  { id: 'c6_jail', name: "Richard's Jail",
     category: 'prefab', size: [4, 4.32, 2.4], snap: GRID, stackable: false,
     cost: { stone: 12, iron_bar: 2 }, buildXp: 40, requiresUnlock: 'richards_jail', jail: 3 },
 ];
@@ -534,17 +534,6 @@ export function buildableForLabAsset(labId: string): string | null {
   if (BUILDABLE_BY_ID[labId]) return labId;
   return BUILDABLE_OF_LAB_ASSET.get(labId) ?? null;
 }
-
-export const BUILD_CATEGORIES: { id: Buildable['category']; label: string; icon: string }[] = [
-  { id: 'essentials', label: 'Essentials', icon: '🏕️' },
-  { id: 'prefab', label: 'Prefabs', icon: '🏯' },
-  { id: 'defense', label: 'Defense', icon: '🗡️' },
-  { id: 'siege', label: 'Siege', icon: '💥' },
-  { id: 'walls', label: 'Walls', icon: '🧱' },
-  { id: 'bricks', label: 'Bricks', icon: '🟫' },
-  { id: 'decor', label: 'Windows & Decor', icon: '🪟' },
-  { id: 'castle', label: 'Towers & Roofs', icon: '🏰' },
-];
 
 /** structural HP, derived from a piece's own resource cost — pricier
  *  structures (the keep, stone walls) shrug off far more than a cheap

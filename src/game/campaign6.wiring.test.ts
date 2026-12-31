@@ -65,7 +65,6 @@ import Npc, { DestinationCourtNpcs } from '@/components/world/Npc';
 import BuildController from '@/components/build/BuildController';
 import type { BuildGhostProps } from '@/components/build/BuildGhost';
 import { buildArea, within } from '@/components/build/useBuildCamera';
-import BuildBar from '@/components/hud/BuildBar';
 import { InRightHand } from '@/components/character/gear/held';
 import { taskOf } from '@/components/hud/taskWords';
 import CampaignMarch from '@/components/combat/CampaignMarch';
@@ -245,21 +244,6 @@ describe('Richard\'s gift', () => {
     const at = { x: SITE.x + 3, z: SITE.z - 2 };
     expect(within(buildArea(claim, SITE), 26, at.x, at.z)).toEqual(at);
     expect(within(buildArea(claim, null), 26, at.x, at.z)).toEqual({ x: claim.x - 26, z: claim.z - 26 });
-  });
-
-  it('on the bar: "free there", to be taken with nothing; its price again once he has it', () => {
-    const tile = () => {
-      const bar = instance(BuildBar);
-      const search = bar.render().find((e) => e.props.className === 'build-search')!;
-      (search.props.onChange as (e: unknown) => void)({ target: { value: "Richard's Jail" } });
-      const at = bar.render().find((e) => /^build-item/.test(String(e.props.className)) && e.props.title === "Richard's Jail")!;
-      const words = all(at).flatMap((e) => [e.props.children].flat()).filter((c) => typeof c === 'string');
-      return [String(at.props.className).includes('unaffordable'), words.includes('free there')];
-    };
-    asked();
-    const free = tile();
-    asked({ buildings: [jail({ gift: true, x: SITE.x - 10 })] });
-    expect([free, tile()[1]]).toEqual([[false, true], false]);
   });
 
   it('its ring: drawn while the jail is asked for, gone as it stands, and drawn again for one taken down in the march', () => {

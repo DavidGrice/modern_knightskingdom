@@ -17,19 +17,18 @@ import { bark } from '../barks';
 
 interface OrderDef {
   id: DefenderOrder;
-  icon: string;
   mark: MarkName;
   label: string;
   desc: string;
 }
 
 export const DEFENDER_ORDERS: OrderDef[] = [
-  { id: 'patrol', icon: '🛡️', mark: 'shield', label: 'Patrol', desc: 'They walk around the homestead and fight the foes they see.' },
-  { id: 'attack', icon: '⚔️', mark: 'swords', label: 'Attack', desc: 'They attack the foes you have marked, or else the foe who is nearest to you.' },
-  { id: 'scout', icon: '👁️', mark: 'eye', label: 'Scout', desc: 'They walk far around the homestead and call out when they see foes.' },
-  { id: 'follow', icon: '🚩', mark: 'flag', label: 'Follow me', desc: 'They walk behind you and guard your back.' },
+  { id: 'patrol', mark: 'shield', label: 'Patrol', desc: 'They walk around the homestead and fight the foes they see.' },
+  { id: 'attack', mark: 'swords', label: 'Attack', desc: 'They attack the foes you have marked, or else the foe who is nearest to you.' },
+  { id: 'scout', mark: 'eye', label: 'Scout', desc: 'They walk far around the homestead and call out when they see foes.' },
+  { id: 'follow', mark: 'flag', label: 'Follow me', desc: 'They walk behind you and guard your back.' },
   // G-08
-  { id: 'rally', icon: '📍', mark: 'pin', label: 'Rally here', desc: 'They hold the place you are looking at and fight the foes who come near it.' },
+  { id: 'rally', mark: 'pin', label: 'Rally here', desc: 'They hold the place you are looking at and fight the foes who come near it.' },
 ];
 
 /** how far off a solid he stands on (a wall, a tower he is posted up on) a defender is looked for open ground */

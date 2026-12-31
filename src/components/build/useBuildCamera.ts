@@ -55,6 +55,10 @@ export function within(area: BuildArea, margin: number, x: number, z: number): {
   };
 }
 
+/** how near the view is after a press of a button: a step is a fourth nearer, or as much farther away */
+const NEAREST = 60, FARTHEST = 5;
+export const nearer = (zoom: number, way: 1 | -1): number => THREE.MathUtils.clamp(zoom * 1.25 ** way, FARTHEST, NEAREST);
+
 export function useBuildCamera({ gl, area, destination, keys }: {
   gl: THREE.WebGLRenderer;
   area: BuildArea;
@@ -87,7 +91,7 @@ export function useBuildCamera({ gl, area, destination, keys }: {
     const el = gl.domElement;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      setZoom((z) => THREE.MathUtils.clamp(z * Math.exp(-e.deltaY * 0.0012), 5, 60));
+      setZoom((z) => THREE.MathUtils.clamp(z * Math.exp(-e.deltaY * 0.0012), FARTHEST, NEAREST));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
@@ -190,5 +194,5 @@ export function useBuildCamera({ gl, area, destination, keys }: {
     }
   });
 
-  return { camRef, center, zoom, setAzQuarter };
+  return { camRef, center, zoom, setZoom, setAzQuarter };
 }
