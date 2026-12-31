@@ -1,7 +1,8 @@
 // CLN-07 · the store's session slice: a new game, a new game plus, loading a save and writing one, the dirty flag,
 // the hero's own look (setCharacter), and the session prologue the three starts share (beginSession, ephemeralState).
-import type { CharacterConfig, DifficultyId, SaveGame, WaterFeature } from '../../types';
+import type { CharacterConfig, DifficultyId, SaveGame, Villager, WaterFeature } from '../../types';
 import type { NgPlusCarry } from '../../ngPlus';
+import { unarmed, withArmsOf } from '../../data/villagers';
 import { stabledHorses } from '../../riding';
 import { resetSessionModules } from '../sessionReset';
 import { ZERO_XP, applySave, buildSave, freshPersisted } from '../persistence';
@@ -136,7 +137,13 @@ export const createSessionSlice: SliceCreator<SessionSlice> = (set, get) => {
     loadFromSave: (s) => {
       // CLN-03 · every persisted field (its defaults, the legacy-save defaults
       // and the xp/stats merge) comes from the table in ./persistence.ts
-      const persisted = applySave(s);
+      const saved = applySave(s);
+      // (whoever had been a guard once took the weapon along into their next trade, where nobody could get it back)
+      const keepsArms = (v: Villager) => !v.loadout || v.job === 'defender';
+      const persisted = saved.villagers.every(keepsArms) ? saved : {
+        ...saved, armory: saved.villagers.filter((v) => !keepsArms(v)).reduce(withArmsOf, saved.armory),
+        villagers: saved.villagers.map((v) => (keepsArms(v) ? v : unarmed(v))),
+      };
       // the SAME array becomes the store's `waterworks` too, so the leaf list
       // and the store copy start out identical
       beginSession({
