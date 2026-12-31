@@ -114,6 +114,9 @@ export interface Buildable {
    *  built: no Build Bar offers it and no placement lays one, and its shots cost no stone (siege.ts's fireEngine). Or a
    *  part of a castle that is no piece by itself, as its gatehouse is (data/keep.ts) */
   fixture?: boolean;
+  /** Offered no more, for the game has that same thing as a piece of its own, which is earned. One that a save has stands,
+   *  is moved and taken down as ever; no blueprint lays it. */
+  retired?: true;
   /** Whoever walks goes round it, low as some of it is: they would climb over a bench with somebody on it (nav/grid.ts). The
    *  player steps up on it as on anything else. */
   goneRound?: true;

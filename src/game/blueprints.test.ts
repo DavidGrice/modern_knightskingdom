@@ -136,6 +136,16 @@ describe('what a blueprint leaves out', () => {
     expect(game().placeBlueprintAt('bp90', -20, -20, 0)).toBe(true);
     expect(game().buildings.map((b) => b.type)).toEqual(['barrel']);
     expect(game().keep).toBeNull();
+    // (nor is a part of a set laid that is offered no more, though it stands on as it was)
+    stand(at('old part', 'gen_oc6098b2', 0, 0), at('barrel', 'barrel', 8.5, 0));
+    game().captureBlueprint('by the old part', 4, 0);
+    expect(game().customBlueprints.at(-1)!.pieces.map((p) => p.type)).toEqual(['barrel']);
+    game().pickupBuilding('old part');
+    expect(game().finishMove(-16.1, 0, 0)).toBe(true);
+    game().removeBuilding('old part');
+    expect(game().buildings.map((b) => b.id)).toEqual(['barrel']);
+    stand();
+    useGameStore.setState({ customBlueprints: [old, { ...old, id: 'bp91', pieces: [old.pieces[0], { type: 'gen_oc6098b2', dx: 0, dz: 0, rot: 0 }] }] });
     // and one of nothing else lays nothing
     expect(game().evalBlueprintPlacement('bp91', 20, 20, 0)).toEqual({ pieces: [], valid: false, cost: {} });
   });

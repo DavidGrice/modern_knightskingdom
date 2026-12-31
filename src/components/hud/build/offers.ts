@@ -19,7 +19,8 @@ export const markOf = ({ category, mark }: Buildable): MarkName => mark ?? KINDS
 export function pieceLock(b: Buildable, unlocks: readonly string[], builtSets: readonly string[], destination: string | null = null): string | null {
   if (keepAway(b.id, destination)) return KEEP_HOME_ONLY;
   if (b.requiresUnlock && !unlocks.includes(b.requiresUnlock)) return givenBy(b.requiresUnlock) ?? 'You get it further on in the story.';
-  const owner = setOwning(b.id);
+  // (the list of the original's models calls a piece of a set by its number, too: catalog.ts)
+  const owner = setOwning(b.id.replace(/^gen_/, ''));
   return owner && !builtSets.includes(owner) ? `Build ${SET_PLANS[owner]?.name ?? 'its set'} in the workshop first.` : null;
 }
 
@@ -27,5 +28,5 @@ export function pieceLock(b: Buildable, unlocks: readonly string[], builtSets: r
  *  pieces of its own, and they are offered there alone.) */
 export function offered(kind: Kind, asked: string, destination: string | null): Buildable[] {
   const word = asked.trim().toLowerCase();
-  return BUILDABLES.filter((b) => buildableHere(b, destination) && (word ? b.name.toLowerCase().includes(word) : b.category === kind));
+  return BUILDABLES.filter((b) => buildableHere(b, destination) && !b.retired && (word ? b.name.toLowerCase().includes(word) : b.category === kind));
 }

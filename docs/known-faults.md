@@ -13,7 +13,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - Opening the options, your deeds or the help from the pause card throws the whole 3D world away, and you wait for it to load again. If Cedric or a dragon is attacking, the attack ends without a result or a reward, Cedric's men stay on the field, and it may begin anew the same night. (`App.tsx`, `world/CedricSiege.tsx`, `world/DragonSiegeController.tsx`)
 - If you leave home during a dragon's attack, the dragon hangs frozen in the sky, the villagers keep hiding, and the attack starts over when you return. (`world/DragonSiegeController.tsx`)
 - With a controller you cannot get through the main menu, the options or the making of a knight. (`fps/GamepadMenuController.tsx`)
-- Large castle parts that should be earned at the workshop, engines among them, are also in the build list as "Castle Piece 24×21" and the like, for 6 stone each. (`data/bricks.generated.json`, `lib/setBuild.ts`)
 - The castle's taxes also count the people of your settlements, who already pay there. (`slices/empireSlice.ts`)
 - When the stores cannot pay for a ruin to be raised again, the builders stand idle beside it and never go on to the next site. (`slices/villagerSlice.ts`)
 

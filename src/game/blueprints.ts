@@ -26,12 +26,12 @@ export function blueprintPitch(pieces: readonly { type: string }[]): number {
 }
 
 /** The buildings a capture about (x, z) takes. Left where they are: a challenge's fixtures, which no placement lays
- *  (G-13); a siege's copies, the siege's to pack away (G-16b); the castle's foundation, which is founded rather than laid
+ *  (G-13), nor what the game offers no more; a siege's copies, the siege's to pack away (G-16b); the castle's foundation, which is founded rather than laid
  *  — stamped, it was a plate with no keep to it; and a charge mounted on a wall, which the wall's own menu mounts: it
  *  stacks on nothing by itself, so a stamp put it on the ground inside the wall. */
 export function piecesToCapture(buildings: readonly PlacedBuilding[], x: number, z: number): PlacedBuilding[] {
   const near = buildings.filter((b) => Math.hypot(b.x - x, b.z - z) <= CAPTURE_RADIUS
-    && b.type !== 'keep' && !b.siegeOf && !BUILDABLE_BY_ID[b.type]?.fixture);
+    && b.type !== 'keep' && !b.siegeOf && !BUILDABLE_BY_ID[b.type]?.fixture && !BUILDABLE_BY_ID[b.type]?.retired);
   const ground = Math.min(...near.map((b) => b.y ?? 0));
   return near.filter((b) => BUILDABLE_BY_ID[b.type]?.stackable || (b.y ?? 0) <= ground + 0.02);
 }
@@ -57,9 +57,9 @@ export function blueprintPieces(from: readonly PlacedBuilding[], hp: Readonly<Re
   }));
 }
 
-/** the pieces of a blueprint a stamp lays: not one the game no longer has, nor a castle's foundation (blueprints caught
+/** the pieces of a blueprint a stamp lays: not one the game no longer has, or offers no more, nor a castle's foundation (blueprints caught
  *  it once) */
-const laidBy = (bp: Blueprint) => bp.pieces.filter((p) => BUILDABLE_BY_ID[p.type] && p.type !== 'keep');
+const laidBy = (bp: Blueprint) => bp.pieces.filter((p) => BUILDABLE_BY_ID[p.type] && !BUILDABLE_BY_ID[p.type].retired && p.type !== 'keep');
 
 /** what a blueprint's pieces cost between them */
 export function blueprintCost(bp: Blueprint): Partial<Record<ItemId, number>> {
