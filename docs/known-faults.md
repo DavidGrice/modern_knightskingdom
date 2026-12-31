@@ -63,7 +63,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 ## Richard's challenges
 
 - In the third, the cannon can be built right on its mark, without ever being pushed. (`game/campaign.ts`)
-- In the fourth, you can walk straight through Cedric's rolling tower. (`game/solids.ts`)
 - In the fourth, cannon and catapult stay standing on the road during the ring riding, and afterwards. (`game/campaign.ts`)
 - Richard's own cannon, catapult and workbenches fall to a single shot from an engine nearby. Once the challenge is over, they never come back. (`data/buildables/catalog.ts`)
 - What a challenge sets up can stand inside something you built on that spot. (`game/campaign.ts`)

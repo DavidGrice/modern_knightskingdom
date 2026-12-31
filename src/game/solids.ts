@@ -4,7 +4,7 @@
 // There is one list to a world, and everybody goes by it: the player (playerPhysics/), the walkers' grid (nav/grid.ts),
 // shots and looks (nav/lineOfSight.ts), the raiders before a wall (enemyAi/movement.ts). It holds what is drawn there, each
 // thing where and how it is drawn: the pieces that are placed, those a castle has on its sockets, what stands about, the
-// engines that foes have set up, and what a world has of its own. So an arch is an arch to all of them, and a breach is a way in.
+// engines that foes have set up and the tower they roll up, and what a world has of its own. So an arch is an arch to all of them, and a breach is a way in.
 //
 // Let through by all of them is a piece that is still being built, the plate a keep is founded on, and the cart the player
 // has along with them. The trees and the rocks have a list of their own: the player is stopped by them as by everything
@@ -20,12 +20,14 @@ import { ownToWorld } from '@/lib/math';
 import { memoEach, memoLast } from '@/lib/memo';
 import { UNIT } from '@/lib/scale';
 import { buildingsIn } from './byWorld';
+import { towerState } from './campaignSiege';
 import { cartState } from './carts';
 import { BUILDABLE_BY_ID, standsAt } from './data/buildables';
+import { CAMPAIGN } from './data/campaign';
 import { isLaid, isMade, LAID, MADE, MODELS, type MadeName, type SetDown, type ThingName } from './data/dressing';
+import { turnToLook } from './data/fronts';
 import { INTERIORS, pocketFor } from './data/interiors';
 import { KEEP_PART_BY_ID, type KeepState } from './data/keep';
-import { turnToLook } from './data/fronts';
 import { fileOf } from './data/modelSizes';
 import { boxShape, buildShape, modelShape, shapeOf, tentShape, type Shape } from './data/shapes';
 import { MERCHANT_CAMP_WALLS } from './data/trade';
@@ -33,9 +35,9 @@ import { HUT_PIECE, VILLAGE_HUTS } from './data/world';
 import { dungeonState, type DungeonLayout } from './dungeon';
 import { roundsOf, useRoad } from './encounters/onTheRoad';
 import { groundVersion, groundYIn } from './ground';
-import { useSetUp, type SetUp } from './setUpEngines';
 import { bricksSolidIn, woodsIn } from './ownPlaces';
 import { sceneryIn, type Setting } from './scenery';
+import { useSetUp, type SetUp } from './setUpEngines';
 import { siteGate, siteSockets, siteSocketWorld, siteStands, sitesIn, type SocketSite } from './sites/sites';
 import { solidAt, type Round, type Solid } from './solidGeometry';
 import { useGameStore, type GameState } from './store/gameStore';
@@ -108,6 +110,15 @@ const TURNED_BY = Math.PI / 12;
 const engines = (region: string | null) => (set: readonly SetUp[]): Solid[] => set.filter(({ world }) => world === region).map(({ engine: { type, x, y, z, yaw, scale } }) => (
   solidAt(shapeOf(type, false, scale), { x, y, z, turn: turnToLook(type, Math.round(yaw / TURNED_BY) * TURNED_BY) })
 ));
+/** in what steps Cedric's tower is solid somewhere else as it rolls (metres) */
+const ROLLED_BY = 0.1;
+/** ...and that tower, as long as it is not brought down (campaignSiege.ts) */
+function rollingTower(region: string | null): Solid[] {
+  const { active, wrecked, ground, x, y, z, heading } = towerState, type = ground && CAMPAIGN[ground]?.tower?.type;
+  if (!active || wrecked || ground !== region || !type) return [];
+  const by = (at: number) => Math.round(at / ROLLED_BY) * ROLLED_BY;
+  return [solidAt(shapeOf(type), { x: by(x), y, z: by(z), turn: turnToLook(type, heading) })];
+}
 /** the walls of the Sealed Crypt, as they were laid out for this descent */
 const cryptsWalls = memoLast((layout: DungeonLayout | null): Solid[] => (
   layout?.walls.map((wall) => solidAt(shapeOf(layout.wallStyle), standsAt({ ...wall, type: layout.wallStyle }))) ?? []
@@ -121,9 +132,9 @@ const itsOwn = (region: string | null, { dayCount, places }: Pick<GameState, 'da
 const inWorld = memoEach((region: string | null) => {
   const pieces = steady(placed), castles = steady(onSockets(region)), scenery = steady(about(region)), foes = engines(region);
   let last: readonly Solid[] = NONE;
-  /** (an engine turns as it is worked, and nobody puts another into the list then: so it is made anew, and most often the same) */
+  /** (an engine turns as it is worked, and the tower rolls, in no list of the store: so this is made anew, and most often the same) */
   const theirs = (): readonly Solid[] => {
-    const next = foes(useSetUp.getState().engines);
+    const next = [...foes(useSetUp.getState().engines), ...rollingTower(region)];
     return areAsBefore(next, last) ? last : (last = next);
   };
   const all = memoLast((...parts: (readonly Solid[])[]): readonly Solid[] => parts.flat());

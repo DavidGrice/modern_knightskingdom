@@ -10,7 +10,7 @@ import { walkClip } from './combat/fightClips';
 import { PLATE_LONG, PLATE_TOP, planOf } from './challengeGrounds/plan';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { BUILDABLES, BUILDABLE_BY_ID, buildableHere, labAssetId, maxHpFor, placedAt } from './data/buildables';
-import { turnToLook } from './data/fronts';
+import { halvesOf, turnToLook } from './data/fronts';
 import { engineAtWork } from './engines';
 import { NPC_BY_ID, castIn } from './data/npcs';
 import {
@@ -31,7 +31,12 @@ import { findTarget } from './interaction/findTarget';
 import { holdToAct, type HoldCtx } from './interaction/holdToAct';
 import { performAction } from './interaction/performAction';
 import { useAppStore } from './store/appStore';
+import { inSight } from './navgrid';
+import { frameOf } from './playerPhysics/body';
+import { collide } from './playerPhysics/collide';
 import { crewEngine, stepDown } from './playerPhysics/locomotion';
+import { roomFor } from './solidGeometry';
+import { solidsIn } from './solids';
 import { resetBarks, wasBarked } from './barks';
 import { subtitleOf } from './subtitles';
 import { joustChallengeState, isJoustChallenge } from './challengeModes';
@@ -406,6 +411,32 @@ describe('the runner on IV', () => {
 });
 
 describe('Cedric\'s attack tower', () => {
+  it('stops whoever walks into it and whatever is shot at it, and pushes along who stands in its way; brought down, it does not', () => {
+    mountGround(IV, plate(O.x, ROAD, O.z, 200));
+    useGameStore.setState({ destination: IV });
+    raise();
+    rollTower(TOWER, 5);
+    const { r, step, tall } = frameOf(false), isIn = (x: number, z: number) => !roomFor(solidsIn(IV), [], x, z, { r: r - 0.01, low: ROAD + step, high: ROAD + tall });
+    const { x, z } = towerState, { along } = halvesOf(TOWER.type), walks = { x, z: z + along + 3, y: ROAD };
+    for (let i = 0; i < 100; i++) {
+      const { nx, nz } = collide(game(), false, walks, walks.x, walks.z - 0.05);
+      Object.assign(walks, { x: nx, z: nz });
+    }
+    expect([walks.z > z + 1, isIn(walks.x, walks.z)]).toEqual([true, false]);
+    expect([inSight({ x: x - 9, y: ROAD, z }, { x: x + 9, y: ROAD, z }, IV), inSight({ x: x - 9, y: ROAD, z: z + 12 }, { x: x + 9, y: ROAD, z: z + 12 }, IV)]).toEqual([false, true]);
+    const stands = { x, z: z + along + 1, y: ROAD };
+    let caught = 0;
+    for (let i = 0; i < 300; i++) {
+      rollTower(TOWER, 1 / 60);
+      const { nx, nz } = collide(game(), false, stands, stands.x, stands.z);
+      Object.assign(stands, { x: nx, z: nz });
+      if (isIn(stands.x, stands.z)) caught++;
+    }
+    expect([caught, Math.hypot(stands.x - x, stands.z - z - along - 1) > 1]).toEqual([0, true]);
+    towerState.wrecked = true;
+    expect(solidsIn(IV).length).toBe(solidsIn(IV).filter((s) => Math.hypot(s.x - towerState.x, s.z - towerState.z) > 0.2).length);
+  });
+
   it('stands while the challenge has it out: from the start until it is brought down; not while a Trial holds the story', () => {
     const down = waitBeat('down');
     expect([0, down].map((b) => campaignTower(IV, { [IV]: b }))).toEqual([TOWER, TOWER]);
