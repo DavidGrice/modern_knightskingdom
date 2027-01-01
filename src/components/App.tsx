@@ -1,7 +1,9 @@
 'use client';
 import { useEffect } from 'react';
 import { useAppStore, currentScreen } from '@/game/store/appStore';
+import { useGameStore } from '@/game/store/gameStore';
 import { audio } from '@/lib/audio';
+import { music } from '@/lib/music';
 import { installErrorLog } from '@/lib/errorLog';
 import type { ScreenName } from '@/game/types';
 import type { Stands } from '@/skins/view';
@@ -47,10 +49,23 @@ export default function App() {
     audio.barksMuted = settings.muteBarks;
   }, [settings.muteBarks]);
 
+  // The music: at the front door the title's. In the game the world says which (world/Music.tsx), and it stays, only softer,
+  // through the pause and the screens one opens from there.
+  const inGame = useAppStore((s) => s.screens.includes('game')), paused = useGameStore((s) => s.paused);
+  useEffect(() => { music.setVolumes(settings.masterVolume, settings.scoreVolume); }, [settings.masterVolume, settings.scoreVolume]);
+  useEffect(() => { if (!inGame) music.want('title'); }, [inGame]);
+  useEffect(() => { music.setSoft(inGame && (paused || screen !== 'game')); }, [inGame, paused, screen]);
+  useEffect(() => {
+    const look = () => music.setAway(document.hidden);
+    document.addEventListener('visibilitychange', look);
+    return () => document.removeEventListener('visibilitychange', look);
+  }, []);
+
   // one-time audio unlock + preload on first interaction
   useEffect(() => {
     const unlock = () => {
       audio.preload();
+      music.unlock();
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
     };

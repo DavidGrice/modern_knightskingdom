@@ -76,7 +76,7 @@ The forge is in the game: see "Weapons of your own making" and "Armor of your ow
 - What you bring down with an engine you fire yourself earns you full experience. An engine that fires by itself earns less, also when a guard or a hired crew works it. The loot is the same.
 - Outlaws are nobody's friends: they raid you whichever house you are sworn to, or none.
 - On a settlement's land you can build freely, as at home, except for a great castle's foundation. The town plans of part 4 will come on top of that.
-- There is no music, because there is none among the original's files. The world's own sounds take its place.
+- The original has no music. Ours is its own, in the style of a small band of minstrels (David, December 31, 2026; before that there was to be none). It leaves room for the world's own sounds: [the rules](docs/rules/music.md).
 - An ending does not end the game. One plays on.
 - The world goes on while the build view or a window is open. Only the pause stops it.
 - Raising a ruin again costs the full price, so letting a building fall is never cheaper than mending it.

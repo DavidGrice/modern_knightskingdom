@@ -1,0 +1,10 @@
+{
+  "title": [{ "file": "title.mp3" }],
+  "home": [{ "file": "home.mp3", "level": 0.9 }],
+  "night": [{ "file": "night.mp3", "level": 0.8 }],
+  "road": [{ "file": "road.mp3", "level": 0.85 }],
+  "battle": [{ "file": "battle.mp3" }],
+  "hall": [{ "file": "hall.mp3", "level": 0.9 }],
+  "feast": [{ "file": "feast.mp3", "level": 0.9 }],
+  "dark": [{ "file": "dark.mp3", "level": 0.85 }]
+}

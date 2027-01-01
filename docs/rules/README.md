@@ -17,6 +17,7 @@ Short pages, one per subject. Each says how something is done here, where it liv
 | [screens.md](screens.md) | the front door, making a knight, the pause and error cards |
 | [hud.md](hud.md) | what one sees while playing, prompts, keys, phones |
 | [map.md](map.md) | the map with its compass and the hour, and whatever is to be seen on it: a new piece, place, person or goal |
+| [music.md](music.md) | the music: which piece plays where and when, and the files |
 | [village.md](village.md) | the villagers' day: work, evening, feasts, bed, rain, what they say when one talks to them, and what they are paid |
 | [voices.md](voices.md) | what people say aloud: who speaks with which voice, when, and where the recordings are |
 | [settlements.md](settlements.md) | how a settlement grows from a camp: its phases, what each takes and gives, and where its houses go |
