@@ -6,6 +6,7 @@ import { useAppStore } from '@/game/store/appStore';
 import { letGoOf, touchState, touchStride } from '@/game/touchInput';
 import { noteInputDevice } from '@/game/inputMode';
 import { clampPitch, lookSensitivity } from './look';
+import { padInHand } from './padInHand';
 
 const STICK_DEADZONE = 0.25;
 
@@ -29,8 +30,7 @@ function pollGamepad(
   invertY: boolean,
   dt: number,
 ) {
-  const pads = typeof navigator !== 'undefined' ? navigator.getGamepads?.() : null;
-  const gp = pads?.[0];
+  const gp = padInHand();
   if (!gp) {
     // Wave 15: a mid-session disconnect (or simply no pad ever connected)
     // must not leave whatever this SAME pad record wrote last frame stuck

@@ -3,6 +3,7 @@
 // keys one walks with and the left stick move over it as long as they are held; plus and minus, and the right stick pushed away or
 // drawn near, are a step nearer or farther.
 import { useEffect, useRef } from 'react';
+import { padInHand } from '@/components/fps/input/padInHand';
 import { useHeldKeys } from '@/components/fps/input/useHeldKeys';
 import { isTyping } from '@/game/hotkeys';
 import { useAppStore } from '@/game/store/appStore';
@@ -31,7 +32,7 @@ export function useSteering({ drag, step }: { drag: Hands['drag']; step: (by: 1 
     const now = performance.now(), moment = Math.min((now - last.current) / 1000, MOMENT), { keybinds } = useAppStore.getState().settings;
     last.current = now;
     const held = (...codes: string[]): number => Number(codes.some((code) => keys.current[code])), stick = (by = 0): number => (Math.abs(by) > RESTS ? by : 0);
-    const [lx, ly, , ry = 0] = navigator.getGamepads?.()?.[0]?.axes ?? [];
+    const [lx, ly, , ry = 0] = padInHand()?.axes ?? [];
     const right = held('ArrowRight', keybinds.moveRight) - held('ArrowLeft', keybinds.moveLeft) + stick(lx);
     const down = held('ArrowDown', keybinds.moveBack) - held('ArrowUp', keybinds.moveForward) + stick(ly);
     const by = (PACE * moment) / Math.max(1, Math.hypot(right, down)); // (no faster when it goes both ways)

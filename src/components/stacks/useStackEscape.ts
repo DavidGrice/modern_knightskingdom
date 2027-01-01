@@ -13,7 +13,19 @@ export function stackEscapeHandler(pop: () => void) {
   };
 }
 
+/** what leaves each of the stack screens that are up, the topmost last */
+const ways: (() => void)[] = [];
+
+/** Leaves the screen one is at, as its Escape does: for a pad's buttons (fps/DoorPads.tsx). */
+export function leaveScreen(): void {
+  if (!isRebindListening()) ways.at(-1)?.();
+}
+
 export function useStackEscape(pop: () => void) {
+  useEffect(() => {
+    ways.push(pop);
+    return () => { ways.splice(ways.lastIndexOf(pop), 1); };
+  }, [pop]);
   useEffect(() => {
     const onKey = stackEscapeHandler(pop);
     window.addEventListener('keydown', onKey);

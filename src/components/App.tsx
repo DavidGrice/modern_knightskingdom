@@ -16,6 +16,7 @@ import GameScreen from './stacks/GameScreen';
 import DeedsStack from './stacks/deeds/DeedsStack';
 import HelpStack from './stacks/HelpStack';
 import FrontDoor from './door/FrontDoor';
+import DoorPads from './fps/DoorPads';
 import { Asking } from './ui/kit';
 import Quality from './ui/Quality';
 import Dressed from '@/skins/Dressed';
@@ -85,6 +86,7 @@ export default function App() {
           again, and an attack on the homestead would be gone with it) */}
       {playing && <GameScreen covered={screen !== 'game'} />}
       {stands && <FrontDoor stands={stands}><Screen name={screen} /></FrontDoor>}
+      {stands && <DoorPads />}
       <Asking />
     </Dressed>
   );

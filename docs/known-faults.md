@@ -6,10 +6,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - **You find one and cannot mend it now:** add a line under its subject.
 - **It is a new idea and not a fault:** it belongs in [PLAN.md](../PLAN.md), or at the end of this page if it is small.
 
-## The ones that matter most
-
-- With a controller you cannot get through the main menu, the options or the making of a knight. (`fps/GamepadMenuController.tsx`)
-
 ## Raids, guards and raiders
 
 - A seat at a long table counts as somebody's although a yard is so narrow that no way leads to it, and so does a tavern whose door no way leads to. They eat by the fire then, but they speak of their seat or their tavern, the Roster says so too, and they work a hundredth faster for each. (`seats.ts`, `tavernAt` in `supper.ts`)
@@ -26,13 +22,9 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 - The shots of your hired crews also smash your own ram when it is left standing at the gate. ([A question for David](../PLAN.md#questions-for-david).) (`siege.ts`)
 
-## Richard's challenges
-
-
 ## Windows, words and controls
 
 - With a gamepad there is no way to give guards orders, record a foe, change the camera, mark enemies or build; on a touch screen none to change the camera. (`data/gamepadInput.ts`, `hud/TouchMenu.tsx`)
-- A controller that the browser does not list first does nothing. (`combat/CombatController.tsx`)
 - The travel map shows no picture of the six challenge grounds. (`data/worlds.ts`)
 - The names of friends show through walls and hills. (`fps/aimReadout.ts`)
 - Any number of sounds can play at once, which makes a wall of noise in a big fight. (`lib/audio.ts`)

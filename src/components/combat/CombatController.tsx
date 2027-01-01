@@ -28,6 +28,7 @@ import { touchState } from '@/game/touchInput';
 import { useAppStore } from '@/game/store/appStore';
 import { noteInputDevice } from '@/game/inputMode';
 import { act, pressed } from '@/game/hotkeys';
+import { padInHand } from '../fps/input/padInHand';
 import { inPlay } from '@/game/inPlay';
 import { journeyNow } from '@/game/travel/journey';
 import { joustNow } from '@/game/tilt/now';
@@ -207,14 +208,13 @@ export default function CombatController() {
     // the camera with zero pointer-lock dependency (pollGamepad,
     // components/fps/input/pads.ts), so gating the fire button on mouse lock would silently
     // no-op gamepad combat in the default fps camera mode.
-    // getGamepads() is read cold (never cached) so a mid-session disconnect
+    // The pad is read cold (never cached) so a mid-session disconnect
     // self-heals within one frame: gp becomes null/undefined,
     // gp?.buttons[i]?.pressed reads false, and the "up" edge below fires and
     // releases whatever was held — the same self-healing the player's own
     // pollGamepad (components/fps/input/pads.ts) relies on for movement.
     {
-      const pads = typeof navigator !== 'undefined' ? navigator.getGamepads?.() : null;
-      const gp = pads?.[0];
+      const gp = padInHand();
       // Wave 33: read the live (possibly rebound) button indices from the
       // settings store each frame, not the frozen DEFAULT_GAMEPAD_BUTTONS
       // constant — a rebind takes effect the very next frame, no reload.

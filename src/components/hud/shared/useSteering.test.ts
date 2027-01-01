@@ -22,7 +22,7 @@ const Steered = () => { useSteering({ drag: (by) => { moved.push(by); }, step: (
 beforeEach(() => {
   [clock, moved, steps, axes] = [1000, [], [], null];
   vi.spyOn(performance, 'now').mockImplementation(() => clock);
-  Object.assign(navigator, { getGamepads: () => [axes && { axes }] });
+  Object.assign(navigator, { getGamepads: () => [axes && { axes, buttons: [] }] });
   useAppStore.setState({ settings: { ...settings } });
   render(h(Steered));
   next();

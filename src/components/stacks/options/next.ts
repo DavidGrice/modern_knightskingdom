@@ -1,9 +1,24 @@
 // The next key, or the next button of the pad, that somebody presses: what an action is to be done with from then on. Each
 // hands it over once it comes, or null for Escape, which leaves everything as it was, and gives back how to stop waiting.
+import { padButtonsDown } from '@/components/fps/input/padInHand';
 import { RESERVED_GAMEPAD_BUTTONS } from '@/game/data/gamepadInput';
 
 export type Next<T> = (take: (it: T | null) => void) => () => void;
 
+/** Hands over the next button of the pad that goes down, whichever it is: not one that is still held since it brought us here. A pad says
+ *  nothing by itself: it is looked at again and again. */
+function watchPad(take: (button: number) => void): () => void {
+  let before = padButtonsDown();
+  let look = requestAnimationFrame(function again() {
+    const now = padButtonsDown(), pressed = [...now].find((button) => !before.has(button) && !RESERVED_GAMEPAD_BUTTONS.has(button));
+    before = now;
+    if (pressed !== undefined) take(pressed);
+    else look = requestAnimationFrame(again);
+  });
+  return () => cancelAnimationFrame(look);
+}
+
+/** (any button of the pad leaves it as it was too: whoever came here by one may have no Escape at hand) */
 export const nextKey: Next<string> = (take) => {
   const onKey = (e: KeyboardEvent) => {
     e.preventDefault();
@@ -13,23 +28,21 @@ export const nextKey: Next<string> = (take) => {
     take(e.code === 'Escape' ? null : e.code);
   };
   window.addEventListener('keydown', onKey);
-  return () => window.removeEventListener('keydown', onKey);
+  const leave = watchPad(() => take(null));
+  return () => {
+    leave();
+    window.removeEventListener('keydown', onKey);
+  };
 };
 
-/** A pad says nothing by itself: it is looked at again and again, the one the game goes by (the first). */
 export const nextButton: Next<number> = (take) => {
-  let look = requestAnimationFrame(function again() {
-    const buttons = navigator.getGamepads?.()[0]?.buttons ?? [];
-    const pressed = buttons.findIndex((button, i) => button.pressed && !RESERVED_GAMEPAD_BUTTONS.has(i));
-    if (pressed >= 0) take(pressed);
-    else look = requestAnimationFrame(again);
-  });
+  const leave = watchPad(take);
   const onKey = (e: KeyboardEvent) => {
     if (e.code === 'Escape') take(null);
   };
   window.addEventListener('keydown', onKey);
   return () => {
-    cancelAnimationFrame(look);
+    leave();
     window.removeEventListener('keydown', onKey);
   };
 };
