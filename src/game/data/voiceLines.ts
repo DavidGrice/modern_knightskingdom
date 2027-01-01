@@ -1,5 +1,5 @@
 // The new voices: who there is, and what each has recorded, word for word. A line is one file,
-// public/assets/voices/<voice>/<line>.mp3 (audioCatalog.ts's soundUrl), which can be put in another's place without touching the
+// public/voices/<voice>/<line>.mp3 (audioCatalog.ts's soundUrl), which can be put in another's place without touching the
 // code: none of them is in the repository, and the game goes on as before without them (game/voices.ts). Where a line is said
 // that the game also writes somewhere (a captain's call, what somebody says at their door), its words are the same there, letter
 // for letter: that is how its recording is found (lineOf; voiceLines.test.ts holds them together).

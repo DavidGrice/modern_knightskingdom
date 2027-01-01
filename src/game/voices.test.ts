@@ -36,7 +36,7 @@ afterEach(() => {
 
 describe('what the new voices have recorded', () => {
   it('is one file to a line, which can be put in another\'s place', () => {
-    expect(soundUrl('voices/man_old/hello_day')).toBe('/assets/voices/man_old/hello_day.mp3');
+    expect(soundUrl('voices/man_old/hello_day')).toBe('/voices/man_old/hello_day.mp3');
     for (const voice of ALL) for (const line of linesOf(voice)) expect(`${voice}/${line}`).toMatch(/^[a-z_]+\/[a-z_]+\d*$/);
     expect(ALL.reduce((n, voice) => n + linesOf(voice).length, 0)).toBe(226);
   });

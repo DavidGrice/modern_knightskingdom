@@ -704,7 +704,7 @@ From `claude/game-music`. The rules are in `docs/rules/music.md`. Which recordin
 
 From `claude/character-voices`. The rules are in `docs/rules/voices.md`.
 
-**How to see it:** the recordings are not in the repository. David has them as `castle-voices.zip`: unpack it in `public/assets/`, so that there is `public/assets/voices/man_old/hello_day.mp3`. Without them the game has to be as it was before. To hear one line at once: `__kkvoices.hear('man_old', 'hello_day')` in the console; `__kkvoices.linesOf('man_old')` names them. Nobody has heard any of it in the game yet, so sound has to be on, and somebody has to listen.
+**How to see it:** the recordings are not in the repository. David has them as `castle-voices.zip`: unpack it in `public/`, so that there is `public/voices/man_old/hello_day.mp3`. Without them the game has to be as it was before. To hear one line at once: `__kkvoices.hear('man_old', 'hello_day')` in the console; `__kkvoices.linesOf('man_old')` names them. Nobody has heard any of it in the game yet, so sound has to be on, and somebody has to listen.
 
 **What to check**
 

@@ -46,7 +46,7 @@ export const BANK_VOICES = [
  *  challenges say them (data/campaign.ts) */
 export type ChallengeLine = `c${number}s${number}t${number}${string}`;
 
-/** a line of the new voices (game/data/voiceLines.ts), served from public/assets/voices: `voices/<voice>/<line>` */
+/** a line of the new voices (game/data/voiceLines.ts), served from public/voices: `voices/<voice>/<line>` */
 export type FolkVoice = `voices/${string}/${string}`;
 
 /** a line the barks may say: one of the bank's voices (preloaded or not) or a challenge line given to barks */
@@ -64,7 +64,7 @@ export function isBark(name: string): boolean {
 /** where a sound of the manifest is served: lore lines under sounds/lore, the challenge voice lines (c1s01t1a …)
  *  under sounds/voice, the bank under sounds */
 export function soundUrl(name: string): string {
-  if (name.startsWith('voices/')) return `/assets/${name}.mp3`;
+  if (name.startsWith('voices/')) return `/${name}.mp3`;
   const dir = name.startsWith('lore_') ? 'sounds/lore' : /^c\d+s\d+t\d+[a-z]$/.test(name) ? 'sounds/voice' : 'sounds';
   return `/assets/${dir}/${name}.wav`;
 }
