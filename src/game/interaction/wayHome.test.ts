@@ -1,5 +1,5 @@
-// The way home from another place: at once where nobody is about, and only for a key that is held where a step too far from
-// something would else end what one is doing there.
+// The way home from another place: only for a key that is held at a challenge ground, where a step too far from something would
+// else end what one is doing there, and not at all in the worlds of the realm.
 import * as THREE from 'three';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { begin, game } from '@/testing/session';
@@ -16,8 +16,8 @@ function offered(x: number, z: number) {
   camera.position.set(x, 1.6, z);
   camera.lookAt(x, 1.4, z - 5);
   camera.updateMatrixWorld(true);
-  const t = findTarget({ camera, pos: { current: camera.position.clone() } }, game())!;
-  return [t.kind, t.duration > 0];
+  const t = findTarget({ camera, pos: { current: camera.position.clone() } }, game());
+  return t && [t.kind, t.duration > 0];
 }
 
 beforeEach(() => {
@@ -33,11 +33,10 @@ describe('the way home', () => {
     }
   });
 
-  it('is one press in an open world, but not a step away from somebody of the court', () => {
+  it('is not offered in an open world, near somebody of the court or far off: one walks out of it, or takes to the road', () => {
     const king = NPC_BY_ID.king;
     useGameStore.setState({ destination: king.world!, completedQuests: [king.revealAfterQuest!] });
     expect(offered(king.x, king.z + 2)).toEqual(['npc', false]);
-    expect(offered(king.x, king.z + 5)).toEqual(['travel_return', true]);
-    expect(offered(king.x + 200, king.z + 200)).toEqual(['travel_return', false]);
+    for (const far of [5, 200]) expect(offered(king.x + far, king.z + far)?.[0]).not.toBe('travel_return');
   });
 });
