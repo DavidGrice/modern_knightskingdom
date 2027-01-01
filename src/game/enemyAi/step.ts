@@ -74,7 +74,7 @@ function fallApart(f: EnemyFrame, dt: number): void {
       audio.playAt(data.kind === 'skeleton' ? 'skeleton' : 'brick_collide', m.x, m.z, 0.8);
       // G-09 · through the barks' gate: a cooldown on the line, and never twice in one raid
       const line = DEATH_BARK[data.kind];
-      if (line) bark('raiderFalls', { line, speaker: foeName(data), at: m, raid: data.raid });
+      if (line) bark('raiderFalls', { line, speaker: foeName(data), at: m, raid: data.raid, by: { n: data.id, captain: data.leads ? data.who : undefined } });
     }
     for (const [part, v] of scatter.current) {
       const joint = rig.joints[part];
@@ -96,7 +96,7 @@ function struckThief(data: EnemyFrame['data']): void {
   if (!data.thief || data.mob.fleeing || data.hp >= data.maxHp) return;
   if (haulOf(data.carried)) {
     data.mob.fleeing = true;
-    bark('raiderStruck', { at: data.mob, raid: data.raid });
+    bark('raiderStruck', { at: data.mob, raid: data.raid, by: { n: data.id } });
   } else data.thief = false;
 }
 

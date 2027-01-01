@@ -33,6 +33,14 @@ secrets.json
 /public/assets/
 /public/help/
 
+# --- the music's recordings ---
+# Not the original's: made for this game. pieces.json names them and IS committed; the recordings stay out
+# of this public repo (David, December 31, 2026). Without them the game is silent and works.
+/public/music/*.mp3
+
+# --- the new voices' recordings, kept out for the same reason (docs/rules/voices.md) ---
+/public/voices/
+
 # --- research material (manuals, LDraw dumps, OCR, set data) ---
 /kk_research_folder/
 

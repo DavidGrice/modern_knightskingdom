@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { listen } from '@/testing/voices';
 import { audio } from '@/lib/audio';
 import { ATTACK_DMG, combatState, damagePlayer, foeCalled, foeName, resolveEnemyKill, useEnemyStore, type KillCause } from '@/game/combat';
 import { freshHideouts, hideoutOf } from '@/game/hideouts';
@@ -58,7 +59,8 @@ const fells = (cause: KillCause = { by: 'melee' }) => {
 
 beforeEach(() => {
   vi.spyOn(Math, 'random').mockImplementation(() => 0.999); // no ram, no ladder, no Armory drop
-  for (const heard of ['play', 'playVoice', 'playOnDemand', 'playAt'] as const) vi.spyOn(audio, heard).mockImplementation((() => null) as never);
+  listen();
+  for (const heard of ['play', 'playOnDemand', 'playAt'] as const) vi.spyOn(audio, heard).mockImplementation((() => null) as never);
   game().newGame(HERO);
   notes = [];
   useGameStore.setState({ notify: (text: string) => { notes.push(text); } } as never);

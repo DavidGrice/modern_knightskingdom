@@ -9,6 +9,7 @@ import {
   EYE_HEIGHT,
 } from '@/game/data/world';
 import { audio } from '@/lib/audio';
+import { traderGreets } from '../villageVoices';
 import { worldEnv } from '@/game/env';
 import { helpFor } from '@/game/ravenTower';
 import { fishingState, startFishing } from '@/game/fishing';
@@ -86,7 +87,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
   } else if (t.kind === 'chess') {
     st.setPanel('chess');
   } else if (t.kind === 'merchant') {
-    audio.play('villager', 0.8, false);
+    traderGreets();
     st.setPanel('shop');
   } else if (t.kind === 'station') {
     st.openStationMenu(t.station as 'workbench' | 'forge' | 'campfire');

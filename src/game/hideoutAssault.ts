@@ -32,7 +32,7 @@ import { CAMP_FIRE, CAMP_PARTS, HIDEOUT_AT, SITE_HALF, hideoutSpot, type Hideout
 import { captainAtCamp, type Captain } from './captains';
 import { captainAtBay } from './captainWords';
 import { asCaptain } from './combat/captain';
-import { callOut } from './subtitles';
+import { callAs, captainSpeaks } from './voices';
 import { hideoutOf } from './hideouts';
 import { BURN_SECONDS, campBurn, resetCampBurn } from './hideoutCamp';
 import { campPoint } from './strongholds';
@@ -150,7 +150,7 @@ function sendMan(site: HideoutSite, captain: Captain | null): number | null {
     man.mob.alertT = WAVE_ALERT;
     if (captain) {
       asCaptain(man, captain, site.destination);
-      callOut(captain.called, captainAtBay(captain));
+      callAs(captainSpeaks(captain.called, captain.look), captainAtBay(captain), { at: p, cuts: true });
       useGameStore.getState().captainDefends(site.destination);
       useGameStore.getState().notify(`${captain.called} comes to defend the ${placeOf(site)}!`, true, 'swords');
     }

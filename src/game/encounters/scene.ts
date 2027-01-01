@@ -10,7 +10,7 @@ import { inPlay } from '../inPlay';
 import { playerState } from '../playerState';
 import { addGoods, goodsNamed, gotAway } from '../plunder';
 import { useGameStore } from '../store/gameStore';
-import { callOut } from '../subtitles';
+import { callAs, folkSpeaks } from '../voices';
 import type { ItemId } from '../types';
 import type { MarkName } from '@/lib/marks';
 import { addFolk, addThing, comeUp, flee, gesture, go, inTalk, removeFolk, removeThings, stand, useRoad } from './folk';
@@ -136,7 +136,7 @@ export class Scene {
     return !!useRoad.getState().talk && (inTalk.with === null || [...this.folk].some((f) => f.id === inTalk.with));
   }
   /** they call it out, for whoever is near to read */
-  say(f: Folk, words: string): void { callOut(capital(f.name), words); }
+  say(f: Folk, words: string): void { callAs(folkSpeaks(capital(f.name), f.look), words, { at: f }); }
   tell(words: string, gold = false, mark?: MarkName): void { useGameStore.getState().notify(words, gold, mark); }
 
   // ---------- what changes hands ----------

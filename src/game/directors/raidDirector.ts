@@ -36,7 +36,8 @@ import { captainOf, leaderOf, menAdded } from '@/game/captains';
 import { captainCalls, captainComes } from '@/game/captainWords';
 import { asCaptain, isCaptainOut } from '@/game/combat/captain';
 import { isBeaten } from '@/game/combat/knockdown';
-import { callOut } from '@/game/subtitles';
+import { raidBeaten } from '@/game/villageVoices';
+import { bandShouts, captainCallsOut } from '@/game/voices';
 import { hideoutOf, hideoutPressure, knownBand, raidersAdded, raidersCalled, raidingBand, siegeSure, type RaidSource } from '@/game/hideouts';
 import { goodsNamed, haulOf, raidHaul, resetRaidHaul } from '@/game/plunder';
 import { raidDowned, raidForce, raidPlan, raidTold } from './state';
@@ -125,6 +126,7 @@ export function raidDirector(st: GameState, list: EnemyData[], spawn: Spawn, rai
       st.notify(`The raiders have won. They ${r?.away ? 'are gone' : 'left before dawn'}, and they took${tore ? ' and tore down' : ''} what they could.` + haulReport(), true, 'warn');
     } else {
       const left = { plank: 4, stone: 4, iron_ore: 2 + st.gifts.oreLeftPlus };
+      raidBeaten();
       st.notify(`The raid is beaten back! The ${source?.house === 'leo' ? 'knights' : 'bandits'} left ${goodsNamed(left)} behind for you.` + haulReport(), true, 'shield');
       if (source?.band) st.hideoutBeaten(source.band); // G-15a · and the band that sent it is the weaker for it
       st.addItems(left, 'grant');
@@ -281,8 +283,7 @@ function raidArrives(st: GameState, list: EnemyData[], spawn: Spawn, raidActive:
       // pack hails in the raiders' own voice, and what the captain has to say is read
       const leader = leaderOf(row);
       if (!st.destination) {
-        bark('raidersCome');
-        callOut(captain.called, captainCalls(leader));
+        captainCallsOut(captain.called, captain.look, captainCalls(leader));
       }
       st.notify(captainComes(captain, leader, knownBand(source, st.hideouts)), true, 'swords');
       const [sx, sz] = roadSpawnPos(0);
@@ -294,7 +295,7 @@ function raidArrives(st: GameState, list: EnemyData[], spawn: Spawn, raidActive:
       // hails in theirs (G-09: it was Weezil's, who is not in it; and on the
       // voice channel it cut Gilbert's greeting off as it began)
       if (!st.destination) {
-        audio.playVoice('greeting_gilbert', 0.85);
+        audio.playVoice('greeting_gilbert', 0.85, bandShouts);
         bark('raidersCome');
       }
       st.notify('Gilbert the Bad leads a raid on your homestead!', true, 'swords');

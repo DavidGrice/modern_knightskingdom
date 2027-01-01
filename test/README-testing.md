@@ -683,6 +683,48 @@ From `claude/settlement-phases`, all five parts of your plan "From a camp to a c
 
 **Another place than in the plan:** the bridge with torches, which it had in the village, came with the river.
 
+## 30. Music
+
+From `claude/game-music`. The rules are in `docs/rules/music.md`. Which recordings there are says `public/music/pieces.json`. **The eight recordings are not in the repo, and stay out of it (David, December 31, 2026), so a clone of it is silent:** David has them as `castle-music.zip`: unpack it in `public/`, so that there is `public/music/home.mp3`. Without them the game is silent and nothing else changes. **Nobody has heard it in the game yet:** which piece plays when is known from the tests, and the recordings themselves were chosen by what Suno's own listening tool says of them.
+
+**How to see what plays:** `__kkmusic.state` in the console: `wanted` is the piece that goes with where you are, `piece` the one that is heard (null while it is quiet), `quietFor` how many seconds of quiet are left.
+
+- [ ] **Without the recordings** the game runs as before; the console shows one missing file for each piece that was wanted, once, and no error of the game's.
+- [ ] **The front door:** after the first click or key the title's piece plays, and goes on from screen to screen without a break. (No browser plays anything before the first click.)
+- [ ] **At home by day** there is a calm piece. It ends by itself, and then it is quiet for one to three minutes.
+- [ ] **On the road, in the night, in the great hall, at the Tourney Grounds and the Lantern Harbor, in the Crypt and at Cedric's castle** another piece comes in, softly, within a few seconds. Walk to and fro across the edge of a place: it does not change each time.
+- [ ] **A raid** (`__kkdirectors.raidForce.current = true` in the evening): the drums come in at once as the raiders come near, and leave about ten seconds after the last of them. Then the piece from before goes on where it was. One robber on the road brings no drums.
+- [ ] **Somebody speaks** (talk to King Leo): the music drops, and comes back after the last word.
+- [ ] **The pause and the options** make it softer, and a hidden tab stops it. Back in the game it goes on.
+- [ ] **Options, Sound, "Music":** at 0 nothing plays and the network tab shows no file from `/music/`. "Surroundings" does what it did before. An old save and old settings keep all their values.
+- [ ] Is the music behind the other sounds at the usual volumes? All pieces about as loud as one another? A piece that is too loud or too soft gets a `level` in `pieces.json`.
+- [ ] On an iPhone or iPad the slider works too.
+
+## 31. New voices for the people of the realm
+
+From `claude/character-voices`. The rules are in `docs/rules/voices.md`.
+
+**How to see it:** the recordings are not in the repository, and stay out of it (David, December 31, 2026). David has them as `castle-voices.zip`: unpack it in `public/`, so that there is `public/voices/man_old/hello_day.mp3`. Without them the game has to be as it was before. To hear one line at once: `__kkvoices.hear('man_old', 'hello_day')` in the console; `__kkvoices.linesOf('man_old')` names them. Nobody has heard any of it in the game yet, so sound has to be on, and somebody has to listen.
+
+**What to check**
+
+- [ ] Without the folder `voices`: villagers, Tam, the merchant, raiders and guards sound as before, and the console names three missing files at the most.
+- [ ] Whoever of your people you talk to greets you by the hour, in a voice of their own that stays the same. Talked to again within a minute and a half they say something else, and it is what the window shows.
+- [ ] Women have a woman's voice and men a man's, also with the newer names (Denise, Gilda, Maude). Those names wear women's clothes now too; they wore men's before.
+- [ ] As you walk by somebody, one of them says a word about their work or the day, with the words on the screen. Not everybody, not all the time, and nobody twice in a row the same.
+- [ ] At the table in the evening they speak of supper, at night of bed.
+- [ ] No two speak at the same time, also in a raid.
+- [ ] A raid: somebody cries out as it is announced; a captain calls out and the band shouts after it; the thief at your stores, the raider at your wall, one who sees you; your guards answer an order, see the enemy and say so when they are knocked down; a cheer when it is beaten back, and none when it is lost.
+- [ ] Captains: a man and a woman (Edith Adder, Agnes Heron) each in their own voice. At their camp they call out too.
+- [ ] Tam: talk to him several times; in a fight, hurt, struck down, up again, and as night falls.
+- [ ] The merchant: as you open his window, buy, sell, have no gold for anything on his page "Buy", and leave.
+- [ ] Alric, Beda, Fenwick, Torvald, Garrick, Wyeth, Bess, Ottilie, Corwin, Cutter, Perrin and Aldous; the people of the Queen's Gardens, the mine and the newer places; and travelers on the road.
+- [ ] How loud they are beside the King's court, the surroundings and a fight. Where somebody is 40 meters off they are half as loud, and they come from the side they stand on.
+- [ ] Nothing of a line is cut off at its beginning or end, and nothing strange sounds behind it (soft music lay under eight of the twelve recordings and was taken out).
+- [ ] Options, Sound, "Voices in passing" off: all of these are silent, and the words of those who call out are still to be read.
+
+**Not in it:** new voices for Marit, Captain Yrsa and Mistress Hawise, two lines of the captains who are women, and the children.
+
 ## Mended while testing
 
 On December 31, 2026 commit `d809f63` was played through in Chrome on David's PC (RTX 2070, 1360 by 599, quality "Ultra" unless it says otherwise), as a guest. Sections 2 to 7, 9 and 11 to 13 were gone through, and of 15 to 19 what is told below; sound was off, and none of it was seen on a real phone.

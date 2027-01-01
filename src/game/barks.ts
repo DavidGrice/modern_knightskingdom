@@ -10,6 +10,7 @@ import { audio } from '@/lib/audio';
 import type { BARK_VOICES, BarkLine } from '@/lib/audioCatalog';
 import { exposeDebug } from '@/lib/debugHooks';
 import { gameClock } from './clock';
+import type { FigureLook } from './types';
 
 export type BarkEvent =
   | 'cedricRaid' | 'builtUnderRaid' | 'cedricCamp'
@@ -92,12 +93,26 @@ export function newRaid(): void {
   raidHeard.clear();
 }
 
+export interface BarkOptions {
+  line?: BarkLine;
+  speaker?: string;
+  at?: { x: number; z: number };
+  raid?: boolean;
+  now?: number;
+  /** who it is, for their own voice: a raider's number, a captain, one of the player's guards */
+  by?: { n?: number; captain?: { name: string; look: FigureLook }; guard?: { id: string; name: string } };
+}
+
+/** The new voices (voices.ts), which say in words what the bank's only grunt: whether one does, or will see to `or` in its place.
+ *  None of them by itself: this stays a leaf. */
+export const newVoices = { say: (_event: BarkEvent, _o: BarkOptions, _or: () => void): boolean => false };
+
 /** The one gate: the event's bark, unless barks are muted, it would be heard where its speaker stands and he is out of
  *  hearing, its speaker spoke less than SPEAKER_GAP ago (but for a last word), one of its lines is still cooling down,
  *  or (a raid's) one was heard in this raid — none of which spends anything. Returns whether it was barked. `line` and
  *  `speaker` stand in for the table's (for the court and a fallen kind), `at` is where a bark heard where its speaker
  *  stands comes from, and `now` (seconds) is for the tests. */
-export function bark(event: BarkEvent, o: { line?: BarkLine; speaker?: string; at?: { x: number; z: number }; raid?: boolean; now?: number } = {}): boolean {
+export function bark(event: BarkEvent, o: BarkOptions = {}): boolean {
   const def = BARKS[event];
   const lines = o.line ? [o.line] : def.lines;
   const speaker = o.speaker ?? def.speaker;
@@ -124,8 +139,11 @@ export function bark(event: BarkEvent, o: { line?: BarkLine; speaker?: string; a
     say(0);
   } else {
     barked.add(lines[0]);
-    if (def.channel === 'at' && o.at) audio.playAt(lines[0], o.at.x, o.at.z, def.volume);
-    else audio.playOnDemand(lines[0], def.volume);
+    const grunt = () => {
+      if (def.channel === 'at' && o.at) audio.playAt(lines[0], o.at.x, o.at.z, def.volume);
+      else audio.playOnDemand(lines[0], def.volume);
+    };
+    if (!newVoices.say(event, o, grunt)) grunt();
   }
   return true;
 }
