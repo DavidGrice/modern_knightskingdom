@@ -685,7 +685,7 @@ From `claude/settlement-phases`, all five parts of your plan "From a camp to a c
 
 ## 30. Music
 
-From `claude/game-music`. The rules are in `docs/rules/music.md`. Which recordings there are says `public/music/pieces.json`. **The eight recordings are not in the repo:** David has them as `castle-game-music.zip`, and they go into `public/music`. Without them the game is silent and nothing else changes. **Nobody has heard it in the game yet:** which piece plays when is known from the tests, and the recordings themselves were chosen by what Suno's own listening tool says of them.
+From `claude/game-music`. The rules are in `docs/rules/music.md`. Which recordings there are says `public/music/pieces.json`. **The eight recordings are not in the repo, and stay out of it (David, December 31, 2026), so a clone of it is silent:** David has them as `castle-music.zip`: unpack it in `public/`, so that there is `public/music/home.mp3`. Without them the game is silent and nothing else changes. **Nobody has heard it in the game yet:** which piece plays when is known from the tests, and the recordings themselves were chosen by what Suno's own listening tool says of them.
 
 **How to see what plays:** `__kkmusic.state` in the console: `wanted` is the piece that goes with where you are, `piece` the one that is heard (null while it is quiet), `quietFor` how many seconds of quiet are left.
 
@@ -704,7 +704,7 @@ From `claude/game-music`. The rules are in `docs/rules/music.md`. Which recordin
 
 From `claude/character-voices`. The rules are in `docs/rules/voices.md`.
 
-**How to see it:** the recordings are not in the repository. David has them as `castle-voices.zip`: unpack it in `public/`, so that there is `public/voices/man_old/hello_day.mp3`. Without them the game has to be as it was before. To hear one line at once: `__kkvoices.hear('man_old', 'hello_day')` in the console; `__kkvoices.linesOf('man_old')` names them. Nobody has heard any of it in the game yet, so sound has to be on, and somebody has to listen.
+**How to see it:** the recordings are not in the repository, and stay out of it (David, December 31, 2026). David has them as `castle-voices.zip`: unpack it in `public/`, so that there is `public/voices/man_old/hello_day.mp3`. Without them the game has to be as it was before. To hear one line at once: `__kkvoices.hear('man_old', 'hello_day')` in the console; `__kkvoices.linesOf('man_old')` names them. Nobody has heard any of it in the game yet, so sound has to be on, and somebody has to listen.
 
 **What to check**
 
