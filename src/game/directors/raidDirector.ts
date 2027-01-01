@@ -105,6 +105,9 @@ export function raidDirector(st: GameState, list: EnemyData[], spawn: Spawn, rai
   // left lie beaten or run for the road: they are gone by themselves.
   // Nor does anything end it where the two sides cannot get at each other: guards up on the walls, say, and raiders who keep
   // out of their reach. After so long without the player it is settled as the fight stands (raidSettle.ts), whoever has it.
+  // (What is left of Cedric's men once his siege is over is a raid like any other, if the player is away: they stood about the
+  // homestead until he was back.)
+  if (st.destination && !raidActive.current && majorEventOn() !== 'cedricSiege' && homeRaiders().length) raidActive.current = true;
   raidAway.current = raidActive.current && st.destination ? raidAway.current + 1 : 0;
   if (raidActive.current && st.destination && homeRaiders().some((e) => !e.mob.approaching && !e.mob.fleeing && !isBeaten(e))) {
     if (!garrisonStands(st)) {

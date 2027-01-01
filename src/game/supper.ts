@@ -6,9 +6,14 @@
 // The guards are on their watch and keep out of it, and a settlement feeds itself.
 import { isEvening } from './data/villagers';
 import { worldEnv } from './env';
-import { SEATS_INSIDE, seatsAt } from './seats';
+import { navMade } from './navgrid';
+import { isComeTo, SEATS_INSIDE, seatsAt } from './seats';
+import { solidsIn } from './solids';
+import type { Solid } from './solidGeometry';
 import { isBuilt, isHome, type ItemId, type PlacedBuilding, type Villager } from './types';
 import { villagerMobs } from './villagerMobs';
+import { wayIn } from './wayOut';
+import { memoLast } from '@/lib/memo';
 import { hashId } from '@/lib/rng';
 import { counted, listed } from '@/lib/words';
 
@@ -33,9 +38,11 @@ export const eatsHere = (v: Eater): boolean => isFedHere(v) && !villagerMobs[v.i
 /** the fire at home, which whoever has no seat at a table has it by */
 export const hearth = (buildings: readonly PlacedBuilding[]): PlacedBuilding | null =>
   buildings.find((b) => b.type === 'campfire' && isBuilt(b) && isHome(b)) ?? null;
-/** ...and the tavern there, where they rather have it than anywhere else (tavern.ts) */
-export const tavernAt = (buildings: readonly PlacedBuilding[]): PlacedBuilding | null =>
-  buildings.find((b) => b.type === 'tavern' && isBuilt(b) && isHome(b)) ?? null;
+/** ...and the tavern there, where they rather have it than anywhere else (tavern.ts), if a way leads to its door */
+export const tavernAt = (buildings: readonly PlacedBuilding[]): PlacedBuilding | null => tavernWith(buildings, solidsIn(null), navMade());
+const tavernWith = memoLast((buildings: readonly PlacedBuilding[], solids: readonly Solid[], _ways: object): PlacedBuilding | null => (
+  buildings.find((b) => b.type === 'tavern' && isBuilt(b) && isHome(b) && isComeTo(wayIn(b, solids))) ?? null
+));
 /** Whether there is one of the two or a seat at a table (seats.ts): without, there is no supper. */
 export const isServed = (buildings: readonly PlacedBuilding[]): boolean => !!hearth(buildings) || !!tavernAt(buildings) || seatsAt(buildings).length > 0;
 

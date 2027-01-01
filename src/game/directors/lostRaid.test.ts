@@ -9,6 +9,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import type { CharacterConfig, PlacedBuilding, Villager } from '@/game/types';
 import { MERCHANT_CAMP_STATION } from '@/game/data/trade';
 import { blowAtGuard } from '@/game/enemyAi/blows';
+import { cedricWarState } from '../cedricSiege';
 import { LONGEST_AWAY, raidDirector } from './raidDirector';
 import { raidField } from './raidSettle';
 import { reportSaying } from '@/components/hud/lore/RaidWindow';
@@ -262,6 +263,21 @@ describe('a raid the player falls out of, settled (G-07)', () => {
     expect([raiders().length, raidActive.current, raidLost.current]).toEqual([0, false, false]);
     expect(game().raidReport).toMatchObject({ outcome: 'held', away: true });
     expect(notes.some((note) => note.startsWith("The raid is beaten back!"))).toBe(true);
+  });
+
+  it("what is left of Cedric's men once his siege is over is settled as well, if the player is away by then", () => {
+    startRaid();
+    raidActive.current = false; // (they came with him, and not by this director)
+    for (const e of raiders()) e.mob.approaching = false;
+    tick();
+    expect([raiders().length, raidActive.current]).toEqual([3, false]); // (at home they are the player's to fight)
+    useGameStore.setState({ destination: 'template-01' } as never);
+    cedricWarState.active = true;
+    tick();
+    expect([raiders().length, raidActive.current]).toEqual([3, false]); // (his siege is still on)
+    cedricWarState.active = false;
+    tick();
+    expect([raiders().length, game().raidReport?.away]).toEqual([0, true]);
   });
 
   it('reads the live fight: each defender at the health he has, and a guard posted up', () => {

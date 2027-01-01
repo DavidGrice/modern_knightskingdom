@@ -45,7 +45,7 @@ const openingsFor = memoEach((shape: Solid['shape']) => openingsOf(shape, WALK_L
 
 /** What the player's own people go by (ownWays): the cells that are shut to them, those that are so but for a lane that leads
  *  over them, and by the cell where on its line they are who go over it. */
-interface OwnWays { mask: Uint8Array; walls: Uint8Array; lanes: Map<number, OnLane> }
+interface OwnWays { mask: Uint8Array; walls: Uint8Array; lanes: Map<number, OnLane>; /** which cells one gets between on these (regionOf), once somebody has asked */ of?: Int32Array }
 
 /** Requested 2026-07-30: A* prefers a road cell over open ground by this
  *  fraction of its ordinary step cost — real enough to route someone onto
@@ -852,6 +852,19 @@ export class NavGrid {
     return from !== -1 && from === this.regionBy(gx, gz);
   }
 
+  /** Whether there is any way for one of the player's own people (findOwnWay). From where no open cell is at hand there is no telling, and
+   *  it is taken for one. */
+  ownReachable(sx: number, sz: number, tx: number, tz: number): boolean {
+    if (this.reachable(sx, sz, tx, tz)) return true;
+    if (!this.inBounds(sx, sz) || !this.inBounds(tx, tz)) return false;
+    const ways = this.ownWays(), of = (ways.of ??= this.regionsOf(ways.mask));
+    const [from, to] = [this.cellToGoBy(sx, sz, ways.mask)?.cell, this.cellToGoBy(tx, tz, ways.mask)?.cell].map((cell) => cell && this.regionAt(of, this.idx(cell[0], cell[1])));
+    return to !== undefined && (from === undefined || from === to);
+  }
+
+  /** what the grid was made from: another object each time it is made anew */
+  get made(): object { return this.blocked; }
+
   /** How much ground there is to go about on from a spot: how many cells one gets to. None from a nook that is shut off. */
   landFrom(x: number, z: number): number {
     const region = this.regionBy(x, z), regions = this.regions;
@@ -880,9 +893,12 @@ export class NavGrid {
    */
   private regionOf(): Int32Array {
     if (this.regions && this.regions.from === this.blocked && this.regions.heights === this.heights) return this.regions.of;
-    const dim = this.dim;
-    const blocked = this.blocked;
-    const heights = this.heights;
+    const of = this.regionsOf(this.blocked);
+    this.regions = { from: this.blocked, heights: this.heights, of };
+    return of;
+  }
+  private regionsOf(blocked: Uint8Array): Int32Array {
+    const { dim, heights } = this;
     const of = new Int32Array(dim * dim);
     const join = (a: number, b: number) => {
       if (heights && Math.abs(heights[a] - heights[b]) > this.maxStep) return;
@@ -906,7 +922,6 @@ export class NavGrid {
         if (j < dim - 1 && !blocked[c + 1] && !blocked[c - dim + 1]) join(c, c - dim + 1);
       }
     }
-    this.regions = { from: blocked, heights, of };
     return of;
   }
 

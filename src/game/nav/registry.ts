@@ -155,6 +155,13 @@ export function navReachable(sx: number, sz: number, tx: number, tz: number): bo
   return homeGrid.reachable(sx, sz, tx, tz);
 }
 
+/** ...and for one of the player's own people, to whom his gates and doors are not shut (NavGrid.ownReachable). */
+export function navOwnReachable(sx: number, sz: number, tx: number, tz: number): boolean {
+  return homeGrid.ownReachable(sx, sz, tx, tz);
+}
+/** what the ways at home were made from: another object each time they are made anew */
+export const navMade = (): object => homeGrid.made;
+
 /** Which part of home one gets about in from a spot (NavGrid.regionBy): the same number for all of them, and -1 for none. */
 export function navRegion(x: number, z: number): number {
   return homeGrid.regionBy(x, z);

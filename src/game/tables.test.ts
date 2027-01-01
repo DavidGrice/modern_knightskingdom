@@ -6,6 +6,7 @@ import { BUILDABLE_BY_ID } from './data/buildables';
 import { seatByFire } from './fireside';
 import { useGameStore } from './store/gameStore';
 import { rebuildNav } from './navgrid';
+import { hasSeat, tavernAt } from './supper';
 import { placeAtSupper } from './tables';
 import type { PlacedBuilding, Villager } from './types';
 import { clearAllWorkSignals, setWorkSignal, SHELTER, SUPPER } from './workSignal';
@@ -65,8 +66,29 @@ describe('to supper', () => {
     ]);
     build(TABLE, FIRE, ...round);
     expect(come().map((p) => p!.name)).toEqual(folk.map(() => 'f1'));
+    // and none of them has a seat there that they could speak of, nor one in a tavern that no way leads to
+    expect(folk.map((v) => hasSeat(v, game()))).toEqual(folk.map(() => false));
     build(TABLE, ...round);
     expect(come()).toEqual(folk.map(() => null));
+    const tavern: PlacedBuilding = { id: 'tv', type: 'tavern', x: -24, z: -24, rot: 0, built: 1 };
+    build(tavern);
+    expect(tavernAt(game().buildings)).toBe(tavern);
+    const far = 12, off = Array.from({ length: 2 * far / 2 }, (_, i) => 2 * i - far + 1);
+    build(tavern, ...off.flatMap((a, i) => [[a, -far, 0], [a, far, 0], [-far, a, 1], [far, a, 1]].map(([x, z, rot], k) => wall(`r${i}-${k}`, tavern.x + x, tavern.z + z, rot as 0 | 1))));
+    expect(tavernAt(game().buildings)).toBeNull();
+  });
+
+  it('a gate in the fence round the table is a way to it, be it shut or not', () => {
+    const fence = [[-5, 1], [-3, 1], [3, 1], [5, 1]].map(([off], i) => wall(`s${i}`, TABLE.x + off, TABLE.z + 6, 0))
+      .concat([-5, -3, -1, 1, 3, 5].flatMap((off, i) => [wall(`n${i}`, TABLE.x + off, TABLE.z - 6, 0), wall(`w${i}`, TABLE.x - 6, TABLE.z + off), wall(`e${i}`, TABLE.x + 6, TABLE.z + off)])).map((b) => ({ ...b, type: 'wall' }));
+    const gate: PlacedBuilding = { id: 'g', type: 'gate', x: TABLE.x, z: TABLE.z + 6, rot: 0, built: 1 };
+    for (const open of [true, false]) {
+      clearAllWorkSignals();
+      build(TABLE, FIRE, gate, ...fence);
+      useGameStore.setState({ gateOpen: { g: open } });
+      rebuildNav();
+      expect(come().map((p) => p!.piece), String(open)).toEqual(['t1', 't1', 't1', 't1', 'f1', 'f1']);
+    }
   });
 
   it('there is no place without a table or a fire that is built, at home', () => {

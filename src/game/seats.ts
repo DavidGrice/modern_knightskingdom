@@ -5,8 +5,10 @@ import { memoLast } from '@/lib/memo';
 import { BUILDABLE_BY_ID, spotOnPiece, standsAt } from './data/buildables';
 import { TABLE_SEATS } from './data/farmBuilds';
 import { INTERIORS, pocketFor } from './data/interiors';
+import { HOME_X, HOME_Z } from './data/villagers';
 import { yawTo } from './facing';
 import { isRoomAt } from './fireside';
+import { navMade, navOwnReachable } from './navgrid';
 import { frameOf } from './playerPhysics/body';
 import { roomFor } from './solidGeometry';
 import { solidsBy, solidsIn, standingSolids } from './solids';
@@ -47,15 +49,19 @@ export const tablesAt = (buildings: readonly PlacedBuilding[]): PlacedBuilding[]
   buildings.filter((b) => b.type === 'long_table' && isBuilt(b) && isHome(b))
 );
 
+/** whether those who live at home can come to a spot there, from before their door */
+export const isComeTo = ({ x, z }: Spot): boolean => navOwnReachable(HOME_X, HOME_Z, x, z);
+
 const benchesBy = (x: number, z: number) => solidsBy(null, x, z).filter((s) => s.goneRound);
 /** Every seat there that has room behind it to come to it by, one table after the other: none before a wall or at a ditch, nor back
- *  to back with the bench of another table. (Whether a way leads to it is another question: tables.ts.) */
+ *  to back with the bench of another table; and none that no way leads to, out of a yard that is shut off. */
 const withRoom = memoLast((buildings: readonly PlacedBuilding[], ..._around: unknown[]): { table: PlacedBuilding; nth: number }[] => (
   tablesAt(buildings).flatMap((table) => TABLE_SEATS.flatMap((_, nth) => {
     const { x, z } = seatOf(table, nth).from;
-    return isRoomAt(null, x, z) && roomFor(benchesBy(x, z), [], x, z, { r: AROUND, low: 0, high: TALL }) ? [{ table, nth }] : [];
+    return isRoomAt(null, x, z) && roomFor(benchesBy(x, z), [], x, z, { r: AROUND, low: 0, high: TALL })
+      && isComeTo({ x, z }) ? [{ table, nth }] : [];
   }))
 ));
 export const seatsAt = (buildings: readonly PlacedBuilding[]): ReturnType<typeof withRoom> => (
-  withRoom(buildings, solidsIn(null), standingSolids(null), waterworks.rev)
+  withRoom(buildings, solidsIn(null), standingSolids(null), waterworks.rev, navMade())
 );

@@ -17,7 +17,7 @@ import {
   CAMPAIGN, CAMPAIGN_BEATS, CAMPAIGN_TEXT, CUT_LINES, campaignDone, destinationOpen, isBarkLine, lockReason,
   type CampaignTower, type CampaignTrigger,
 } from './data/campaign';
-import {
+import { COMES_BY_THERE,
   campaignColumn, campaignEnginesToStand, campaignObjective, campaignRun, campaignTower, tickCampaign, type CampaignDeps,
 } from './campaign';
 import {
@@ -831,5 +831,23 @@ describe('on the real voice channel', () => {
     const said = web.started.map((u) => u.split('/').pop()!.replace('.wav', ''));
     expect(said).toEqual(LINES);
     expect(said.filter((l) => l in CUT_LINES)).toEqual([]);
+  });
+});
+
+describe('the way that Cedric\'s tower rolls, and Richard\'s men march', () => {
+  beforeEach(() => {
+    game().newGame(HERO);
+    useGameStore.setState({ destination: IV, buildings: [], campaign: {}, notify: (text: string) => { told.push(text); }, claimedWorlds: { [IV]: { x: O.x - 15, z: O.z - 66, groundY: 0 } }, inventory: { wood: 99, stone: 99, plank: 99 } });
+    told.length = 0;
+  });
+  const told: string[] = [];
+
+  it('is kept clear of buildings as long as the challenge is not passed, and one is told why', () => {
+    const fits = (x: number, z: number) => game().evalPlacement('hut', O.x + x, O.z + z, 0).valid;
+    expect([fits(-15, -66), fits(-15, -79), fits(-8, -66), fits(-24, -66)]).toEqual([false, false, true, true]);
+    expect(game().placeBuilding('hut', O.x - 15, O.z - 66, 0)).toBe(false);
+    expect(told).toEqual([COMES_BY_THERE]);
+    useGameStore.setState({ campaign: { [IV]: 99 } });
+    expect(fits(-15, -66)).toBe(true);
   });
 });

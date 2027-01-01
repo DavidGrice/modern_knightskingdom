@@ -36,5 +36,5 @@ export function eveningAt(id: string, from: Spot, { villagers, buildings, invent
   if (!who || feastCalls() || !eatsHere(who) || !(isSupperTime(id) || waits(who, tavern, villagers))) return null;
   if (seatFor(who, { villagers, buildings }) && !hasSupped(who) && mealsIn(inventory) && worldEnv.rain <= DRY) return null;
   const door = doorOf(tavern, solidsIn(null));
-  return getNavGridOrNull(null)?.reachable(from.x, from.z, door.x, door.z) === false ? null : { tavern, door };
+  return getNavGridOrNull(null)?.ownReachable(from.x, from.z, door.x, door.z) === false ? null : { tavern, door };
 }

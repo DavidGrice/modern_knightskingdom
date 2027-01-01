@@ -23,11 +23,12 @@ import { builtUnderRaid } from '../../barks';
 import { cartLivePos } from '../../carts';
 import { waterworksInRect } from '../../waterworks';
 import { buildChallengeState, BUILD_CHALLENGE_ID, BUILD_CHALLENGE_TARGET } from '../../buildChallenge';
-import { campaignBuildSite, campaignPushedTo, placingCost, PUSHED_THERE } from '../../campaign';
+import { campaignBuildSite, campaignComesBy, campaignPushedTo, COMES_BY_THERE, placingCost, PUSHED_THERE } from '../../campaign';
 import { buildUndo, seq } from '../storeCounters';
 import { keepTurn } from '../../data/keep';
 import { KEEP_SITE_ID, siteById, sitesIn, siteTakes, siteWrite } from '../../sites/sites';
-import { sharedActions } from './shared';
+import { hearBricks, sharedActions } from './shared';
+import type { GameState } from '../gameStore';
 import type { SliceCreator } from './types';
 
 /** what a piece takes up: all evalPlacement asks of one that is standing, or being laid */
@@ -105,6 +106,13 @@ export interface BuildSlice {
    *  `keep:<socket>`: those in `ruin` left ruins, as a raid's blows leave them; those in `raze` gone outright, with no
    *  refund — a keep piece down to its bare socket. Quiet: the raid's report names them. */
   wreckPieces: (ruin: string[], raze: string[]) => void;
+}
+
+/** Says why a piece cannot be laid where Richard's challenge has something else in mind: nobody could see that from the spot. */
+function tellWhyNot(st: GameState, type: string, x: number, z: number, rot: PlacedBuilding['rot']): void {
+  const [wide, deep] = sizeFor(type, rot);
+  if (campaignPushedTo(st.destination, st.campaign, type, x, z)) st.notify(PUSHED_THERE);
+  else if (campaignComesBy(st.destination, st.campaign, x, z, wide / 2, deep / 2)) st.notify(COMES_BY_THERE);
 }
 
 export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
@@ -185,7 +193,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
         } else {
           set({ buildings: stamped, buildingHp: { ...st.buildingHp, [id]: hp }, dirty: true });
         }
-        audio.play('brick_collide', 0.6);
+        hearBricks(b, 0.6, st.interior);
         return;
       }
       const def = BUILDABLE_BY_ID[base];
@@ -224,7 +232,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
           dirty: true,
         });
         if (isHomeBuilding(b)) st.recordEvent('fell', spokenName(def?.name ?? 'building'));
-        audio.play('brick_collide', 0.8);
+        hearBricks(b, 0.8, st.interior);
         st.notify(`${capital(nameOf(base))} ${cause ?? 'was knocked down'} and is a ruin now. You can rebuild it.`, true, 'warn');
         return;
       }
@@ -237,7 +245,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
         back += refund;
       }
       set({ ...withoutBuildings(st, [id]), inventory: inv, dirty: true });
-      audio.play('brick_collide', 0.8);
+      hearBricks(b, 0.8, st.interior);
       // (G-14b: told only where something did come back — not for a piece he was given, nor a challenge's own)
       st.notify(`${capital(nameOf(base))} ${cause ?? 'was knocked down'} and is gone.${back > 0 ? ' You got half its materials back.' : ''}`, true, 'warn');
     },
@@ -317,6 +325,8 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       if (!buildableHere(def, st.destination) || keepAway(type, st.destination)) return invalid;
       // (nor is what is to be pushed to a mark set down on it from above)
       if (campaignPushedTo(st.destination, st.campaign, type, x, z)) return invalid;
+      // (nor anything in the way of who comes by in a challenge)
+      if (!onSite && campaignComesBy(st.destination, st.campaign, x, z, hx, hz)) return invalid;
       if (!onSite) {
         if (x - hx < region.minX || x + hx > region.maxX) return invalid;
         if (z - hz < region.minZ || z + hz > region.maxZ) return invalid;
@@ -373,7 +383,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       }
       const { y, valid } = st.evalPlacement(type, x, z, rot);
       if (!valid) {
-        if (campaignPushedTo(st.destination, st.campaign, type, x, z)) st.notify(PUSHED_THERE);
+        tellWhyNot(st, type, x, z, rot);
         audio.play('brick_collide', 0.5);
         return false;
       }
@@ -660,7 +670,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       }
       const { y, valid } = st.evalPlacement(mv.type, x, z, rot, mv.id);
       if (!valid) {
-        if (campaignPushedTo(st.destination, st.campaign, mv.type, x, z)) st.notify(PUSHED_THERE);
+        tellWhyNot(st, mv.type, x, z, rot);
         audio.play('brick_collide', 0.5);
         return false;
       }

@@ -1,7 +1,7 @@
 // Where each of the homestead's folk has supper (ai/actions/eatSupper.ts): at a long table on their own seat (seats.ts), and on
 // their feet by the fire when there is none for them.
 import { isRoomAt, seatByFire } from './fireside';
-import { navReachable } from './navgrid';
+import { navOwnReachable } from './navgrid';
 import { seatOf, seatsAt } from './seats';
 import type { GameState } from './store/gameStore';
 import { hearth, seatFor } from './supper';
@@ -20,7 +20,7 @@ export function placeAtSupper(who: Villager, now: Spot, st: Pick<GameState, 'bui
   const taken = new Set(Object.entries(workSignals).flatMap(([id, { kind, targetId }]) => (kind === SUPPER && id !== who.id ? [targetId] : [])));
   const sit = ({ table, nth }: ReturnType<typeof seatsAt>[number]): Place | null => {
     const at = seatOf(table, nth).from, name = `${table.id}:${nth}`;
-    return !taken.has(name) && isRoomAt(null, at.x, at.z) && navReachable(now.x, now.z, at.x, at.z) ? { at, about: table, piece: table.id, seat: nth, name } : null;
+    return !taken.has(name) && isRoomAt(null, at.x, at.z) && navOwnReachable(now.x, now.z, at.x, at.z) ? { at, about: table, piece: table.id, seat: nth, name } : null;
   };
   const own = seatFor(who, st), theirs = own && sit(own);
   if (theirs) return theirs;

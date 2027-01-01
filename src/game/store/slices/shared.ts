@@ -28,6 +28,13 @@ import type { StoreGet, StoreSet } from './types';
 const crewToldShort = new Set<string>();
 onSessionReset(() => crewToldShort.clear()); // a save loaded brings its pieces' ids back (seq.build is recomputed from it)
 
+/** The bricks of something that is struck are heard where it stands: by nobody who is far off. Whoever is in a house hears what goes on
+ *  about it, though its room is laid somewhere else. */
+export const hearBricks = ({ x, z }: { x: number; z: number }, volume: number, interior: GameState['interior']): void => {
+  if (interior) audio.play('brick_collide', volume / 2);
+  else audio.playAt('brick_collide', x, z, volume);
+};
+
 /** the very piece that somebody is given out of the Armory, for the same `set` that changes the counts */
 export const given = (st: Pick<GameState, 'pieces'>, who: string, piece?: string): Partial<GameState> => (piece ? { pieces: handed(st.pieces, piece, who) } : {});
 /** what they have of a kind, by its name: "the Forged Sword" */

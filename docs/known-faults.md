@@ -8,8 +8,8 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 ## Raids, guards and raiders
 
-- A seat at a long table counts as somebody's although a yard is so narrow that no way leads to it, and so does a tavern whose door no way leads to. They eat by the fire then, but they speak of their seat or their tavern, the Roster says so too, and they work a hundredth faster for each. (`seats.ts`, `tavernAt` in `supper.ts`)
 - A raid that is settled without you leaves out the raiders' ladders, the time they need to break a wall, your powder charges and your siege engines. (`directors/raidSettle.ts`, `garrisonBalance.ts`)
+- Raiders who come in from the road wade through the water you have dug, if it leaves them no other way to you. (`walkIn` in `enemyAi/movement.ts`)
 - *To be tried in play:* raids on a young settlement may be too hard for a weak player. (`settlementRaid.ts`)
 
 ## Building and walls
@@ -21,6 +21,10 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 ## The siege of an outlaw stronghold
 
 - The shots of your hired crews also smash your own ram when it is left standing at the gate. ([A question for David](../PLAN.md#questions-for-david).) (`siege.ts`)
+
+## Richard's challenges
+
+- What already stood in the way of Cedric's tower or of Richard's soldiers in the fourth challenge, before nothing could be built there any more, they still go straight through. (`game/campaignSiege.ts`)
 
 ## Windows, words and controls
 

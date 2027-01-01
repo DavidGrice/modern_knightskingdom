@@ -25,6 +25,7 @@ import { bossTierScale, BOSS_VICTORY_REWARD, rollBossLegendaryDrop } from '@/gam
 import { ITEMS } from '@/game/data/items';
 import { LIGHTS } from '@/game/data/lights';
 import { livesIn } from '@/game/data/villagers';
+import { onKnockOut } from '@/game/knockOutHooks';
 import { majorEventOn } from '@/game/majorEvents';
 import type { DragonSiegeConfig } from '@/game/dragonSiegeConfig';
 import { FLIES, type Breath } from '@/game/dragonBreath';
@@ -50,6 +51,10 @@ const BLAZE = fireOf([
 const TURNS_ITS_HEAD = 1.1, TURNS = 3;
 /** how far a blaze flares up from its breath (0 to 1): up and down again, after which it burns on until the next */
 const flaring = ({ fireT }: Blaze) => Math.sin(Math.PI * fireT / FLARE_SECONDS);
+
+/** The player is knocked out while a dragon is over their home: they wake at dawn, and it has had its fill long before. */
+const whenYouFall = new Set<() => void>();
+onKnockOut(() => whenYouFall.forEach((fall) => fall()));
 
 function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hitsToRout: number; onDone: (routed: boolean) => void }) {
   const [rig, setRig] = useState<DragonRig | null>(null);
@@ -182,6 +187,7 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
   const endRef = useRef<(routed: boolean) => void>(() => {});
 
   const end = (routed: boolean) => {
+    if (!cfg.air.busy) return; // (it has ended already)
     cfg.air.busy = false;
     cfg.air.hostile = false;
     cfg.air.hit = null;
@@ -208,6 +214,11 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
     if (!st.destination) audio.play('horn', 0.8);
   };
   endRef.current = end;
+  useEffect(() => {
+    const fall = () => endRef.current(false);
+    whenYouFall.add(fall);
+    return () => { whenYouFall.delete(fall); };
+  }, []);
 
   const beginRef = useRef<() => void>(() => {});
   beginRef.current = () => {

@@ -7,6 +7,7 @@ import { swingTimes } from '../../data/derivedStats';
 import { KEEP_PART_BY_ID, keepTurn, maxHpForPart } from '../../data/keep';
 import {
   KEEP_SITE_ID, siteById, siteComplete, siteGate, siteMaxHp, siteSocket, siteSockets, siteWrite,
+  siteSocketWorld,
 } from '../../sites/sites';
 import { BUILDABLE_BY_ID } from '../../data/buildables';
 import { missingText, repairCost } from '../../repair';
@@ -14,7 +15,7 @@ import { audio } from '@/lib/audio';
 import { aName, capital, spokenName, theName } from '@/lib/words';
 import { builtUnderRaid } from '../../barks';
 import { buildUndo, seq } from '../storeCounters';
-import { sharedActions } from './shared';
+import { hearBricks, sharedActions } from './shared';
 import type { SliceCreator } from './types';
 
 /**
@@ -170,11 +171,12 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
       // only a finished piece can be sieged — a bare socket or a construction
       // ghost has nothing standing on it yet to knock down
       if (!part || (site.built[socketId] ?? 0) < 1) return;
-      const max = siteMaxHp(site, socketId);
+      const max = siteMaxHp(site, socketId), at = siteSocketWorld(site, socketId) ?? site;
+      const crashAt = (volume: number) => hearBricks(at, volume, st.interior);
       const hp = (site.hp?.[socketId] ?? max) - amount;
       if (hp > 0) {
         set({ ...siteWrite(st, siteId, { hp: { ...site.hp, [socketId]: hp } }), dirty: true });
-        audio.play('brick_collide', 0.6);
+        crashAt(0.6);
         return;
       }
       // G-05 · battered down to a ruin: the part stays on its socket, built back to 0 so nothing reads it as standing
@@ -189,7 +191,7 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
         dirty: true,
       });
       if (byFoes && siteId === KEEP_SITE_ID) st.recordEvent('fell', spokenName(part.name));
-      audio.play('brick_collide', 0.8);
+      crashAt(0.8);
       // (G-15b · a band's stronghold's is the band's to rebuild, not his)
       st.notify(`The ${part.name} ${cause ?? 'was knocked down'} and is a ruin now.${siteId === KEEP_SITE_ID ? ' You can rebuild it.' : ''}`, true, 'warn');
     },

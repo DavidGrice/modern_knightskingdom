@@ -20,7 +20,7 @@ import { applyLocalAvoidance, navSteer, setLiveAgents } from './nav/steering';
 // registry nav/registry.ts, what stands in the way of a shot or a look nav/lineOfSight.ts, and steering + local avoidance
 // nav/steering.ts. Everything this module ever exported is re-exported below, so no importer changed.
 export { NavGrid, SLIM, WALK_HIGH, WALK_LOW } from './nav/grid';
-export { findPath, findPathIn, getNavGrid, getNavGridOrNull, navBlocked, navLand, navOpen, navReachable, navReachableIn, navRegion, navShutAway, rebuildNav, HOME_NAV_CELLS } from './nav/registry';
+export { findPath, findPathIn, getNavGrid, getNavGridOrNull, navBlocked, navLand, navMade, navOpen, navOwnReachable, navReachable, navReachableIn, navRegion, navShutAway, rebuildNav, HOME_NAV_CELLS } from './nav/registry';
 export { firstInTheWay, GROUND_LOS_Y, hasLineOfSight, inSight } from './nav/lineOfSight';
 export { headFor, navSteer, setLiveAgents, steerRound, straightTo } from './nav/steering';
 export type { NavAgent } from './nav/steering';

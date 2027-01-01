@@ -30,6 +30,7 @@ import { towerState } from './campaignSiege';
 import { asideOf, MARCH_FROM, marchState } from './campaignMarch';
 import { BUILDABLE_BY_ID, footprintsMeet, isRichards, sizeFor } from './data/buildables';
 import type { JailPaint } from './data/jailSet';
+import { halvesOf } from './data/fronts';
 import { trialRunning } from './trials';
 import { SET_PLANS, setStepCount } from '@/lib/setBuild';
 import { theName } from '@/lib/words';
@@ -260,6 +261,25 @@ export function campaignPushedTo(destination: string | null, campaign: Progress,
   return cursorAt(destination, campaign) !== null && CAMPAIGN[destination!].steps.some(({ trigger: t }) => (
     !!t && 'place' in t && t.place === type && onSite(t.site, destination!, x, z)
   ));
+}
+
+export const COMES_BY_THERE = "Richard's challenge needs this way clear. Build it farther off.";
+
+/** how much room those who march up the road need to either side (metres) */
+const FILE_WIDTH = 0.6;
+/** Whether something that reaches `hx` and `hz` to either side of (x, z) would be in the way of what the ground's challenge has rolling or
+ *  marching by: Cedric's tower, or a file of soldiers. Neither goes round anything. */
+export function campaignComesBy(destination: string | null, campaign: Progress, x: number, z: number, hx: number, hz: number): boolean {
+  if (!campaignRunning(destination, campaign)) return false;
+  const { tower, column } = CAMPAIGN[destination!], { origin } = WORLD_DESTINATION_BY_ID[destination!];
+  const isOn = ({ from, to }: { from: { x: number; z: number }; to: { x: number; z: number } }, along: number, across: number): boolean => {
+    const dx = to.x - from.x, dz = to.z - from.z, len = Math.hypot(dx, dz), [ux, uz] = [dx / len, dz / len];
+    const ox = x - origin.x - (from.x + to.x) / 2, oz = z - origin.z - (from.z + to.z) / 2;
+    return Math.abs(ox * ux + oz * uz) < len / 2 + along + hx * Math.abs(ux) + hz * Math.abs(uz)
+      && Math.abs(ox * uz - oz * ux) < across + hx * Math.abs(uz) + hz * Math.abs(ux);
+  };
+  const box = tower && halvesOf(tower.type);
+  return (!!box && isOn(tower, box.along, box.across)) || (!!column && isOn(column, FILE_WIDTH, FILE_WIDTH));
 }
 
 /** G-14b · where a `type` is Richard's gift to raise — the site his challenge marks for it, if the materials are his —
