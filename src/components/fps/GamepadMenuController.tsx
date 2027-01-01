@@ -13,7 +13,8 @@ import { holdOffer, letOfferGo } from '@/game/offers';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore, type PanelId } from '@/game/store/gameStore';
 import { padButtonsDown } from './input/padInHand';
-import { goAlong, padPresses, pressable, usePads } from './padPresses';
+import { padInHand } from './input/padInHand';
+import { goAlong, padPresses, pressable, takeUp, usePads } from './padPresses';
 
 /** LB / Back-Select / Left-stick-click — matches KEYBIND_GROUPS' own
  *  "Panels" ordering (Inventory, Crafting, Quests are its first three). Only
@@ -93,8 +94,13 @@ export function menuPads(held?: ReadonlySet<number>): () => void {
       if (menu !== 'none' && menu !== 'meeting') {
         requestAnimationFrame(() => {
           const s = useGameStore.getState();
-          // (a window made of the kit has taken the focus itself: hud/GameWindow.tsx)
-          if ((s.paused ? 'pause' : s.panel) === menu && !open()?.contains(document.activeElement)) pressable(open())[0]?.focus();
+          // (a window made of the kit has taken the focus itself, hud/GameWindow.tsx; and a talk, so that none of its answers is at hand
+          // before one has chosen, hud/talk/TalkFrame.tsx)
+          const has = document.activeElement;
+          if ((s.paused ? 'pause' : s.panel) !== menu || open()?.contains(has) || has?.matches('.talk')) return;
+          const first = pressable(open())[0];
+          if (padInHand()) takeUp(first);
+          else first?.focus();
         });
       }
     } else if (card || menu !== 'none') along(presses, open);

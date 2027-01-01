@@ -43,12 +43,14 @@ onArrival(({ x, z, yaw, place }) => {
   const agent = spawned && agentManager.get(COMPANION_ID);
   if (!agent) return;
   agent.region = lastDestination = place;
-  // (a step behind them, out of what they look at first)
-  const [ahead, left] = [{ x: -Math.sin(yaw), z: -Math.cos(yaw) }, { x: -Math.cos(yaw), z: Math.sin(yaw) }];
-  putDown(agent, x - ahead.x * 1.4 + left.x, z - ahead.z * 1.4 + left.z);
+  putBehind(agent, x, z, yaw);
 });
-/** (on this side of him: at a knighting the camera stands on the other, cameraRig.ts's CEREMONY_ASIDE, and Tam between it and the King) */
-const putBeside = (agent: Agent, x: number, z: number): void => putDown(agent, x - 1.2, z + 1.2);
+/** A step behind whoever stands at (x, z) and looks along `yaw`, out of what they look at first. And to the right of them: at a knighting
+ *  the camera stands on the left (cameraRig.ts's CEREMONY_ASIDE), and Tam would be between it and the King. */
+function putBehind(agent: Agent, x: number, z: number, yaw: number): void {
+  const [ahead, right] = [{ x: -Math.sin(yaw), z: -Math.cos(yaw) }, { x: Math.cos(yaw), z: -Math.sin(yaw) }];
+  putDown(agent, x - ahead.x * 1.4 + right.x, z - ahead.z * 1.4 + right.z);
+}
 function putDown(agent: Agent, x: number, z: number): void {
   agent.position.set(x, 0, z);
   // Drop whatever MOVE_TO/FACE he was last holding — it names a point in the world he just left, which means nothing in the one he just
@@ -84,8 +86,8 @@ export function syncCompanionAgent(recruited: boolean, destination: string | nul
       // (E on "Return home", a knighting the challenge's runner begins, a blow that knocks him out), and Tam was then put
       // down beside the place just left — kilometres off, ten minutes' run behind him (ROADMAP.md, "Tam was left behind")
       const out = combatState.teleportTo;
-      const { x, z } = playerState.pendingTeleport ?? (out ? { x: out[0], z: out[1] } : playerState);
-      putBeside(agent, x, z);
+      const { x, z, yaw = playerState.yaw } = playerState.pendingTeleport ?? (out ? { x: out[0], z: out[1], yaw: undefined } : playerState);
+      putBehind(agent, x, z, yaw);
     }
   }
 }

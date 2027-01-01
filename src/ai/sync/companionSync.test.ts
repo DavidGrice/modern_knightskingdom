@@ -32,7 +32,7 @@ describe('Tam, the player changing place', () => {
     expect(at()).toEqual([11.2, 21.2, null]);
     Object.assign(playerState, { x: -2250, z: -4287 });
     syncCompanionAgent(true, 'challenge-4');
-    expect(at()).toEqual([-2251.2, -4285.8, 'challenge-4']);
+    expect(at()).toEqual([-2249, -4285.6, 'challenge-4']);
   });
 
   it('comes along on a journey: behind whoever arrives, whichever way they look', () => {
@@ -42,6 +42,17 @@ describe('Tam, the player changing place', () => {
       expect(region).toBe('template-02');
       expect(-Math.sin(yaw) * dx - Math.cos(yaw) * dz).toBeLessThan(-1); // (so far ahead)
       expect(Math.hypot(dx, dz)).toBeLessThan(2);
+    }
+  });
+
+  it('and so he is wherever one comes by a gate, a raven or a fall: to the right, for at a knighting the camera stands on the left', () => {
+    for (const yaw of [0, Math.PI / 2, Math.PI, -2]) {
+      syncCompanionAgent(true, null);
+      playerState.pendingTeleport = { x: 300, z: -40, yaw };
+      syncCompanionAgent(true, 'challenge-1');
+      const { x, z } = agentManager.get(COMPANION_ID)!.position, [dx, dz] = [x - 300, z + 40];
+      expect(-Math.sin(yaw) * dx - Math.cos(yaw) * dz).toBeCloseTo(-1.4);
+      expect(Math.cos(yaw) * dx - Math.sin(yaw) * dz).toBeCloseTo(1);
     }
   });
 
@@ -60,7 +71,7 @@ describe('Tam, the player changing place', () => {
     syncCompanionAgent(true, 'challenge-4');
     playerState.pendingTeleport = { x: 4, z: 7, yaw: 0 };
     syncCompanionAgent(true, null);
-    expect(at()).toEqual([2.8, 8.2, null]);
+    expect(at()).toEqual([5, 8.4, null]);
     // and left to himself after: the relocation applied, no second put-down
     agentManager.get(COMPANION_ID)!.position.set(6, 0, 9);
     Object.assign(playerState, { x: 4, z: 7, pendingTeleport: null });
@@ -73,6 +84,6 @@ describe('Tam, the player changing place', () => {
     syncCompanionAgent(true, 'challenge-4');
     combatState.teleportTo = [0, 26]; // playerDamage.ts's own way to move him
     syncCompanionAgent(true, null);
-    expect(at()).toEqual([-1.2, 27.2, null]);
+    expect(at()).toEqual([1, 27.4, null]);
   });
 });

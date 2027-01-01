@@ -13,6 +13,10 @@ const FOCUSABLE_SELECTOR = 'button:not(:disabled), input:is([type="radio"], [typ
 
 export const pressable = (root: Element | null): HTMLElement[] => Array.from(root?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []);
 
+/** Puts a control at hand, and shows which: a browser rings the one that is reached by a key, and not, once a mouse has been used,
+ *  the one that a script goes to. A player with a pad would not see where they are then. */
+export const takeUp = (it: HTMLElement | undefined): void => it?.focus({ focusVisible: true } as FocusOptions);
+
 /** One look at the pad: `edge` says whether a button went down since the last, `isDown` whether it is down, `released` whether it came up. */
 export interface Presses { edge: (button: number) => boolean; isDown: (button: number) => boolean; released: (button: number) => boolean }
 
@@ -62,10 +66,10 @@ export function goAlong() {
     if (up || down || confirm) {
       const items = pressable(open()), at = items.indexOf(document.activeElement as HTMLElement), way = down ? 1 : -1;
       if (!items.length) return;
-      if (at === -1 && (up || down || screen)) (screen?.begin(items) ?? items[0]).focus();
+      if (at === -1 && (up || down || screen)) takeUp(screen?.begin(items) ?? items[0]);
       else if (up || down) {
         const next = at + way, isRound = next < 0 || next === items.length, box = items[at].matches('[role="group"]') ? items[at] : null;
-        if (!readOn(box, way) && !(isRound && readOn(screen?.page() ?? null, way))) items[(next + items.length) % items.length].focus();
+        if (!readOn(box, way) && !(isRound && readOn(screen?.page() ?? null, way))) takeUp(items[(next + items.length) % items.length]);
       }
       // `confirm` (default A) activates whatever's currently focused — a
       // real DOM `.click()`, so it fires the exact same onClick a mouse

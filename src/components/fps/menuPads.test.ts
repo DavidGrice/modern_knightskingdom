@@ -9,14 +9,14 @@ import { useGameStore } from '@/game/store/gameStore';
 const button = () => useAppStore.getState().settings.gamepadButtons;
 const UP = 12, DOWN = 13;
 const pad = { down: new Set<number>() };
-const page = { roots: {} as Record<string, { id: string; clicks: number }[]>, focused: null as null | { id: string; clicks: number } };
+const page = { shown: undefined as object | undefined, roots: {} as Record<string, { id: string; clicks: number }[]>, focused: null as null | { id: string; clicks: number } };
 let later: (() => void)[] = [];
 const game = () => useGameStore.getState();
 
 /** a poll with these buttons held */
 const poll = (tick: () => void, ...held: number[]) => { pad.down = new Set(held); tick(); };
 const items = (...ids: string[]) => ids.map((id) => {
-  const el = { id, clicks: 0, focus: () => { page.focused = el; }, click: () => { el.clicks++; }, matches: () => false };
+  const el = { id, clicks: 0, focus: (how?: object) => { page.focused = el; page.shown = how; }, click: () => { el.clicks++; }, matches: () => false };
   return el;
 });
 
@@ -98,7 +98,7 @@ describe("the controller's menu buttons", () => {
   it('walks a menu by the d-pad and presses what it stands on: a talk, a window, and the pause menu', () => {
     for (const [root, open] of [['.talk .ui-page', { panel: 'dialogue' }], ['.game-window', { panel: 'skills' }], ['.pause-overlay', { panel: 'none', paused: true }]] as const) {
       useGameStore.setState({ paused: false, panel: 'none' });
-      Object.assign(page, { roots: {}, focused: null });
+      Object.assign(page, { roots: {}, focused: null, shown: undefined });
       const [first, second, third] = page.roots[root] = items('first', 'second', 'third');
       const tick = menuPads();
       useGameStore.setState(open as never);
@@ -107,6 +107,8 @@ describe("the controller's menu buttons", () => {
       expect(page.focused, root).toBe(first);
       poll(tick, DOWN);
       expect(page.focused, root).toBe(second);
+      // (and it is seen to stand there, also when a mouse was used before)
+      expect(page.shown, root).toEqual({ focusVisible: true });
       poll(tick);
       poll(tick, UP);
       poll(tick);
@@ -116,6 +118,20 @@ describe("the controller's menu buttons", () => {
       poll(tick, button().confirm);
       expect([first.clicks, second.clicks, third.clicks], root).toEqual([0, 0, 1]);
     }
+  });
+
+  // (without this the first thing in every talk stood in a frame, for whoever has never seen a controller too)
+  it('leaves a talk that has taken the focus itself as it is, until the d-pad goes down to its first', () => {
+    const [first] = page.roots['.talk .ui-page'] = items('first', 'second'), [window_] = items('the talk');
+    window_.matches = () => true;
+    page.focused = window_;
+    const tick = menuPads();
+    useGameStore.setState({ panel: 'dialogue' });
+    poll(tick);
+    later.splice(0).forEach((cb) => cb());
+    expect(page.focused).toBe(window_);
+    poll(tick, DOWN);
+    expect(page.focused).toBe(first);
   });
 
   it('reads a box of words to its end, and back to its beginning, before it goes on from it', () => {

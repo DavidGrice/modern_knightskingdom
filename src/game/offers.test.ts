@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { plate } from '@/testing/ground';
 import { jousting } from '@/testing/joust';
 import { ownToWorld } from '@/lib/math';
+import { assaultState } from './assault';
 import { battle } from './battleGoal';
 import { buildChallengeState } from './buildChallenge';
 import { defendChallengeState, gatherChallengeState, joustChallengeState } from './challengeModes';
@@ -15,6 +16,7 @@ import { mountGround, unmountGround } from './ground';
 import { dropKeys, pressKey, releaseKey } from './hotkeys';
 import { HOLD_MS, holdOffer, letOfferGo, offerHeld, offerOf } from './offers';
 import { playerState, resetPlayerState } from './playerState';
+import { siegeState } from './siegeCamp';
 import { useGameStore } from './store/gameStore';
 import { useLists } from './tilt/now';
 import type { FigureLook } from './types';
@@ -74,7 +76,13 @@ describe('what a place offers', () => {
     try { expect(offerOf(game())).toBeNull(); } finally { castleSiege.on = null; }
     battle.now = { title: '', words: '', have: 0, need: 1 };
     try { expect(offerOf(game())).toBeNull(); } finally { battle.now = null; }
-    expect(offerOf(game())!.words).toBe('Claim the Rival Castle');
+    siegeState.on = { destination: 'template-05', stage: 'camp' } as never;
+    try { expect(offerOf(game())).toBeNull(); } finally { siegeState.on = null; }
+    assaultState.on = { world: 'template-05' } as never;
+    try { expect(offerOf(game())).toBeNull(); } finally { assaultState.on = null; }
+    // (one that goes on elsewhere is nothing to this place)
+    siegeState.on = { destination: 'template-06', stage: 'camp' } as never;
+    try { expect(offerOf(game())!.words).toBe('Claim the Rival Castle'); } finally { siegeState.on = null; }
   });
 
   it('is the ground of a world only where people could live: down in its valley, not on the hills beyond it', () => {

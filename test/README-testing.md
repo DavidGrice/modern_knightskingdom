@@ -837,3 +837,18 @@ In the night of January 1, 2027, the same way, in "Glass" unless it says otherwi
 
 **Not mended:** at the camp of a settlement one of the settlers stood on top of a tent for a while. (After a ceremony one still saw oneself from behind: that is mended since, in section 32.)
 
+### The third round, on commit `2e6e4454`
+
+Later in the same night, in "Glass", and with the sound off. All by the console's helpers, and the browser's window was minimized for most of it, so nothing is said here of its speed but one figure.
+
+**Seen and in order:** all eight pieces of music and all 226 spoken lines are there, can be read, and belong to where they are asked for: the music changes with the title, home, night, a market, a feast, a battle and a dark place. Nobody has listened to them. Of the second round: the last battle to its end and the King after it, the city's bridges, the Ember Isle in summer, the paved roads, the people of the chessboard from afar, the news beside a talk, Tam after a ride; a full city at night took 14 to 16 milliseconds a frame. Of section 32: a save with a damaged piece; the spot one loads at, twice without loading the page again; villagers through an open gate, round the walls, and out again where they are walled in; the ram on its way to the gate; a raid and a dragon that one leaves behind; raiders while one is in the keep; waking at home; lifting a wall out from under another, two walls crosswise, the Grand Keep turned, with its gate and its hall; a stronghold stormed, its gatehouse rubble, and the player's ram at its gate unharmed by two hired crews; the title, the pause, options, deeds and help with a controller (a made-up one).
+
+**Mended:**
+
+- [ ] Whoever took up a controller after using a mouse did not see which button it stood on. There is a ring round it.
+- [ ] Every talk opened with a dark frame round its first line, "1 of 4", with a mouse and keyboard too. It has none until the d-pad goes there.
+- [ ] One was offered the ground to build on at the siege of a stronghold, and while its camp was stormed.
+- [ ] Tam stood right before one's eyes at a challenge ground and wherever else one comes by a gate, a raven or a fall. He is a step behind, to the right.
+- [ ] The siege camp before the Rival Castle could still stand among Cedric's horses: what had been in its way once counted for good. It is looked for anew each second.
+
+**Not looked at:** the camera after a knighting, a villager who wants to walk through a shut gate, a raider on a ladder over the battlements, doors among the original's bricks, the third and the fourth challenge, a real controller.

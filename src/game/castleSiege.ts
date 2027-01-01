@@ -18,6 +18,7 @@ import type { AssaultWords } from './assault';
 import { battle } from './battleGoal';
 import { CASTLE_QUEST, castleSiege, castleSiegeAt, DOOR } from './castleState';
 import { useEnemyStore } from './combat';
+import { gameClock } from './clock';
 import { CASTLE_AT } from './data/castles';
 import { KIND_FIGURE, type EnemyKind } from './data/enemies';
 import { CEDRIC_GROUND, CEDRIC_WORLD } from './data/world';
@@ -31,6 +32,7 @@ import type { Target } from './interaction/types';
 import { onKnockOut } from './knockOutHooks';
 import { majorEventOn } from './majorEvents';
 import { activeQuestOf, useGameStore, type GameState } from './store/gameStore';
+import { onSessionReset } from './store/sessionHooks';
 import { bakeFloor, bakeWalkable, BUSY, deployFrom, packUp, placesAbout, setUpOffer, SIEGE_HOLD, standRam, type Front, type SiegeTarget } from './strongholdSiege';
 import { sideOf } from './war';
 
@@ -68,15 +70,22 @@ const isAsked = (st: Pick<GameState, 'completedQuests'>) => activeQuestOf(st.com
 /** what the gate can still take today */
 const doorLeft = (): number => (castleSiege.door.day === worldEnv.dayCount ? castleSiege.door.left : DOOR);
 
-let marker: { x: number; y: number; z: number } | null = null;
-function markerNow(): typeof marker {
-  if (marker || getMountedRegion() !== CEDRIC_WORLD) return marker;
+/** the first of them that is free; looked for again after so long (ms), for what stood there may have gone on (a cart, a horse) */
+let marker: { at: { x: number; y: number; z: number } | null; t: number } | null = null;
+const LOOKED = 1000;
+onSessionReset(() => { marker = null; });
+function markerNow(): { x: number; y: number; z: number } | null {
+  if (getMountedRegion() !== CEDRIC_WORLD) return null;
+  const t = gameClock.now();
+  if (marker && t - marker.t < LOOKED) return marker.at;
   const floorAt = bakeFloor(CEDRIC_WORLD), walkable = bakeWalkable(CEDRIC_WORLD);
+  let at: { x: number; y: number; z: number } | null = null;
   for (const [u, v] of MARKERS) {
     const { x, z } = spot(u, v), y = floorAt(x, z);
-    if (y !== undefined && walkable(x, z)) return (marker = { x, y, z });
+    if (y !== undefined && walkable(x, z)) { at = { x, y, z }; break; }
   }
-  return null;
+  marker = { at, t };
+  return at;
 }
 
 export function raiseCastleCamp(): boolean {

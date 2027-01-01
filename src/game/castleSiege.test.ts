@@ -3,6 +3,7 @@ import { battle } from './battleGoal';
 import { castleStandsOpen, tendCastle } from './castleGates';
 import { castleAct, castleTargets, castleWords, endCastleSiege, raiseCastleCamp, tickCastleSiege } from './castleSiege';
 import { castleSiege, DOOR } from './castleState';
+import { gameClock } from './clock';
 import { useEnemyStore } from './combat';
 import { CASTLE_AT } from './data/castles';
 import { CEDRIC_WORLD } from './data/world';
@@ -20,7 +21,8 @@ vi.mock('./plotRaiders', async () => {
   const at = { x: 0, z: 0 };
   return { plotSpot: () => at, sendPlotRaider: (kind: never, world: string) => { foes.getState().spawn(kind, 0, 0, false, undefined, false, false, 1, false, world); return true; } };
 });
-vi.mock('./strongholdSiege', async (real) => ({ ...await real<object>(), bakeWalkable: () => () => true }));
+const taken = vi.hoisted(() => ({ at: [] as { x: number; z: number }[] }));
+vi.mock('./strongholdSiege', async (real) => ({ ...await real<object>(), bakeWalkable: () => (px: number, pz: number) => !taken.at.some((one) => Math.hypot(one.x - px, one.z - pz) < 1) }));
 
 const game = () => useGameStore.getState(), foes = () => useEnemyStore.getState().enemies;
 const { x, z } = CASTLE_AT[CEDRIC_WORLD];
@@ -48,6 +50,23 @@ describe('the siege of the Rival Castle', () => {
     expect(castleSiege.on?.stage).toBe('camp');
     expect(game().buildings.filter(({ siegeOf }) => siegeOf === CEDRIC_WORLD).map(({ type }) => type)).toEqual(['warcart']);
     expect(castleWords(CEDRIC_WORLD)).toMatchObject({ share: 1 });
+  });
+
+  // (where it was found first it stayed for good, however long ago what had been in its way was gone)
+  it('looks anew for where its camp can stand, once what stood in the way has gone on', () => {
+    let now = 5_000_000;
+    vi.spyOn(gameClock, 'now').mockImplementation(() => now);
+    const at = () => { const [{ x: mx, z: mz }] = castleTargets(game()); return { x: mx, z: mz }; };
+    const first = at();
+    taken.at = [first];
+    now += 2000;
+    const second = at();
+    expect(Math.hypot(second.x - first.x, second.z - first.z)).toBeGreaterThan(3);
+    taken.at = [];
+    expect(at()).toEqual(second); // (not at every glance)
+    now += 2000;
+    expect(at()).toEqual(first);
+    vi.restoreAllMocks();
   });
 
   it('finds the castle shut, whoever has let the player in before', () => {
