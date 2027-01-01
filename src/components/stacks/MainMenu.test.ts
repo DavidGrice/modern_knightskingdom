@@ -133,6 +133,17 @@ describe('whoever has one', () => {
     await button(GO_ON);
   });
 
+  it('is told if something in it was damaged and had to be left out, by the server or here', async () => {
+    const save = saved();
+    for (const body of [{ save, damaged: true }, { save: { ...save, buildings: [null] } }]) {
+      answer = { body };
+      signedIn(true);
+      open();
+      expect(await screen.findByText(/^Some of it was damaged/)).toBeTruthy();
+      cleanup();
+    }
+  });
+
   it('finds the one that only this browser has yet, and the server is told of it (F-08b)', async () => {
     localStorage.setItem('kk_shadow_u1', JSON.stringify(saved({ dayCount: 20 })));
     signedIn(false);

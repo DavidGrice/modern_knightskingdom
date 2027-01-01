@@ -64,7 +64,7 @@ describe('writing the save (F-08a)', () => {
 
 // a save the schema passes (lib/saveSchema.ts), taken at `savedAt`
 const at = (savedAt: number | undefined, more: object = {}) => ({
-  version: SAVE_VERSION, savedAt, character: {}, inventory: {}, unlocks: [], completedQuests: [], questProgress: {}, buildings: [], ...more,
+  version: SAVE_VERSION, savedAt, character: { name: 'Rowan' }, inventory: {}, unlocks: [], completedQuests: [], questProgress: {}, buildings: [], ...more,
 }) as unknown as SaveGame;
 
 function browser(keys: Record<string, string> = {}) {

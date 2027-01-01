@@ -16,7 +16,7 @@ vi.mock('three/examples/jsm/loaders/MTLLoader.js', async (original) => {
   return {
     MTLLoader: class extends MTLLoader {
       override loadAsync = async () => {
-        if (NEXT.files === 'no-mtl') throw new Error('404');
+        if (NEXT.files === 'no-mtl') throw Object.assign(new Error('404'), { response: { status: 404 } });
         return this.parse('', '');
       };
     },
@@ -27,7 +27,7 @@ vi.mock('three/examples/jsm/loaders/OBJLoader.js', () => ({
     setMaterials() { return this; }
     setPath() { return this; }
     async loadAsync() {
-      if (NEXT.files === 'no-obj') throw new Error('404');
+      if (NEXT.files === 'no-obj') throw Object.assign(new Error('404'), { response: { status: 404 } });
       const group = new THREE.Group();
       if (NEXT.files === 'flag') {
         // as the exporter leaves a model: up is -Y. A pole five units tall, and above it — further down -Y — a

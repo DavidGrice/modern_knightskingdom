@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { meshesOf } from './meshesOf';
 import { loadObjOptionalMtl } from './obj/load';
+import { loadedOnce } from './loadCache';
 import { castAndCatchShadows } from './shadows';
 import plans from '@/game/data/setPlans.measured.json';
 import { JAIL_PLAN, JAIL_SET } from '@/game/data/jailSet';
@@ -57,8 +58,6 @@ export const SET_PLANS: Record<string, SetPlan> = { ...plans, [JAIL_SET]: JAIL_P
  *  the scale of the world (lib/scale.ts); what a step costs goes by its parts' volume at this height */
 export const MODULE_HEIGHT = 2;
 
-const cache = new Map<string, Promise<Map<string, THREE.Object3D> | null>>();
-
 /**
  * One module's OBJ, each of its meshes by its name.
  *
@@ -67,47 +66,39 @@ const cache = new Map<string, Promise<Map<string, THREE.Object3D> | null>>();
  * finished model has to be the same object the world already renders. (G-14a · a
  * module with a `stud` scale is flipped and scaled alone: its origin stays.)
  */
-function loadMeshes(asset: string, stud?: number): Promise<Map<string, THREE.Object3D> | null> {
-  const hit = cache.get(asset);
-  if (hit) return hit;
+const loadMeshes = loadedOnce(async ({ asset, stud }: { asset: string; stud?: number }): Promise<Map<string, THREE.Object3D> | null> => {
+  const root = await loadObjOptionalMtl(`${OBJ_BASE}/`, asset);
+  if (!root) return null;
 
-  const job = (async () => {
-    const root = await loadObjOptionalMtl(`${OBJ_BASE}/`, asset);
-    if (!root) return null;
-
-    // upright and scaled, exactly as PropModel does it
-    const holder = new THREE.Group();
-    root.rotation.x = Math.PI;
-    holder.add(root);
+  // upright and scaled, exactly as PropModel does it
+  const holder = new THREE.Group();
+  root.rotation.x = Math.PI;
+  holder.add(root);
+  holder.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(holder);
+  const size = box.getSize(new THREE.Vector3());
+  const s = stud ? stud / 8 : MODULE_HEIGHT / (size.y || 1);
+  holder.scale.setScalar(s);
+  holder.updateMatrixWorld(true);
+  if (!stud) {
+    const box2 = new THREE.Box3().setFromObject(holder);
+    const centre = box2.getCenter(new THREE.Vector3());
+    root.position.set(
+      root.position.x - centre.x / s,
+      root.position.y - box2.min.y / s,
+      root.position.z - centre.z / s,
+    );
     holder.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(holder);
-    const size = box.getSize(new THREE.Vector3());
-    const s = stud ? stud / 8 : MODULE_HEIGHT / (size.y || 1);
-    holder.scale.setScalar(s);
-    holder.updateMatrixWorld(true);
-    if (!stud) {
-      const box2 = new THREE.Box3().setFromObject(holder);
-      const centre = box2.getCenter(new THREE.Vector3());
-      root.position.set(
-        root.position.x - centre.x / s,
-        root.position.y - box2.min.y / s,
-        root.position.z - centre.z / s,
-      );
-      holder.updateMatrixWorld(true);
-    }
+  }
 
-    const byName = new Map<string, THREE.Object3D>();
-    for (const mesh of meshesOf(root)) {
-      castAndCatchShadows(mesh);
-      if (mesh.name) byName.set(mesh.name, mesh);
-    }
+  const byName = new Map<string, THREE.Object3D>();
+  for (const mesh of meshesOf(root)) {
+    castAndCatchShadows(mesh);
+    if (mesh.name) byName.set(mesh.name, mesh);
+  }
 
-    return byName;
-  })();
-
-  cache.set(asset, job);
-  return job;
-}
+  return byName;
+}, ({ asset }) => asset);
 
 /**
  * Load one module and return its parts IN BUILD ORDER — the module the first set with that asset has, unless one is
@@ -121,7 +112,7 @@ export async function loadModuleParts(
   plan = Object.values(SET_PLANS).flatMap((set) => set.modules).find((m) => m.asset === asset),
 ): Promise<BuildPart[] | null> {
   // the plan holds the order; the OBJ holds the geometry
-  const byName = plan ? await loadMeshes(asset, plan.stud) : null;
+  const byName = plan ? await loadMeshes({ asset, stud: plan.stud }).catch(() => null) : null; // (one that would not come now is asked for again the next time)
   if (!plan || !byName) return null;
   const parts: BuildPart[] = [];
   for (const step of plan.steps) {

@@ -50,7 +50,7 @@ export interface SaveGame {
   /** the schema version (lib/saveSchema.ts's SAVE_VERSION when it was written): a newer one is refused, an older one
    *  brought up through SAVE_MIGRATIONS. Absent is taken as the first. */
   version: number;
-  /** F-08b · when toSave() took it (ms since the epoch): which of two copies of one player's save is the newer — the
+  /** F-08b · when toSave() took it, by the server's clock (ms since the epoch; lib/serverClock.ts): which of two copies of one player's save is the newer — the
    *  server's and the shadow the tab-close flush left in the browser, or the main save and the recovery slot. Absent on
    *  saves written before it, which are taken as the oldest. */
   savedAt?: number;
@@ -68,9 +68,10 @@ export interface SaveGame {
   /** how large each type of piece among them was when the save was written: a load puts what stood on one back on top of it,
    *  should its size have changed since (game/stacks.ts). Absent on saves from before it, which SAVE_MIGRATIONS gives it */
   sizes?: Record<string, Size>;
-  /** legacy, and optional for good: no toSave has ever written it and no load reads it — a game starts and loads at
-   *  the spawn point (playerState.ts's resetPlayerState). Kept so a save that carries one still type-checks. */
-  playerPos?: [number, number, number];
+  /** where at the homestead the player stood, and which way they looked (radians): there the game goes on when it is loaded, if there
+   *  is still room (store/slices/sessionSlice.ts). Absent while they are anywhere else, or in a building, and on saves from before it:
+   *  then it goes on where every game begins. */
+  stoodAt?: { x: number; z: number; yaw: number };
   timeOfDay?: number;
   /** full in-game days elapsed (Phase 15 seasons), absent = 0 */
   dayCount?: number;

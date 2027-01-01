@@ -47,8 +47,9 @@ const RIDER = { r: 1.2, low: 0.3, high: 2.6 };
 const isFreeAt = (at: string, x: number, z: number): boolean => roomFor(within(solidsIn(at), x, z, 2 * RIDER.r), standingSolids(at), x, z, RIDER);
 
 /** what is offered to the player where they are, or null */
-export function offerOf(st: Pick<GameState, 'destination' | 'claimedWorlds' | 'claimWorld' | 'notify' | 'buildings' | 'chronicle' | 'inventory' | 'interior'>): Offer | null {
+export function offerOf(st: Pick<GameState, 'destination' | 'claimedWorlds' | 'claimWorld' | 'notify' | 'buildings' | 'chronicle' | 'inventory' | 'interior'> & Partial<Pick<GameState, 'ceremony'>>): Offer | null {
   const at = st.destination;
+  if (st.ceremony) return null; // (nobody claims the King's own land while he is knighted on it)
   if (joustNow()) return null; // (nothing else may come of a key pressed in the lists)
   if (!at) return feastOffer(st);
   if (isNobodys(at)) return null;

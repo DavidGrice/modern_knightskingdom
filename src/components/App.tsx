@@ -8,6 +8,7 @@ import { installErrorLog } from '@/lib/errorLog';
 import type { ScreenName } from '@/game/types';
 import type { Stands } from '@/skins/view';
 import AuthStack from './stacks/AuthStack';
+import { restoreSession } from './stacks/restoreSession';
 import MainMenu from './stacks/MainMenu';
 import OptionsStack from './stacks/options/OptionsStack';
 import CreditsStack from './stacks/CreditsStack';
@@ -24,25 +25,12 @@ import Dressed from '@/skins/Dressed';
 export default function App() {
   const screen = useAppStore(currentScreen), stands = AT_THE_DOOR[screen];
   const playing = useAppStore((s) => s.screens.includes('game'));
-  const setUser = useAppStore((s) => s.setUser);
-  const resetTo = useAppStore((s) => s.resetTo);
   const settings = useAppStore((s) => s.settings);
 
   // F-06 · from now on every error that reaches the window is kept, with its stack (window.__kkerrors)
   useEffect(() => installErrorLog(), []);
 
-  // restore an existing session on startup
-  useEffect(() => {
-    fetch('/api/auth/me')
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.user) {
-          setUser(d.user, d.hasSave);
-          resetTo('menu');
-        }
-      })
-      .catch(() => {});
-  }, [setUser, resetTo]);
+  useEffect(() => { void restoreSession(); }, []);
 
   useEffect(() => {
     audio.setVolumes(settings.masterVolume, settings.sfxVolume, settings.musicVolume);

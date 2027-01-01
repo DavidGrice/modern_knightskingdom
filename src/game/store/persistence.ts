@@ -2,7 +2,9 @@
 //
 // Adding a persisted field is now: (1) add it to `SaveGame` (types/save.ts,
 // with its doc comment), (2) add ONE row to PERSISTED_FIELDS below, in the
-// position you want it on the wire. `tsc` fails until both exist; nothing in
+// position you want it on the wire, and (3) say in lib/saveParts.ts what it must
+// have for the game to be able to use it (a test holds that). `tsc` fails until
+// the first two exist; nothing in
 // gameStore.ts needs to change (GameState inherits the field from
 // PersistedState, and the initial state, newGame/new-game-plus, loadFromSave
 // and toSave are all derived from this table).
@@ -50,10 +52,9 @@ export const ZERO_STATS: LifetimeStats = {
  *  read back only to stand them on each other again (stacks.ts);
  *  `stabled`/`mounts` are written by buildSave from the riding.ts leaf module
  *  and read back into it by loadFromSave (OD-17: the store's copies were never
- *  read, and are gone); `playerPos` is legacy —
- *  never written by any toSave, never read by any load (see playerState.ts).
- *  Kept on SaveGame, optional, for old saves. */
-export const UNPERSISTED_SAVE_KEYS = ['version', 'savedAt', 'playerPos', 'sizes', 'stabled', 'mounts'] as const satisfies readonly (keyof SaveGame)[];
+ *  read, and are gone); `stoodAt` is
+ *  taken from playerState by toSave(), and read back by loadFromSave. */
+export const UNPERSISTED_SAVE_KEYS = ['version', 'savedAt', 'stoodAt', 'sizes', 'stabled', 'mounts'] as const satisfies readonly (keyof SaveGame)[];
 type UnpersistedKey = (typeof UNPERSISTED_SAVE_KEYS)[number];
 
 /** Every SaveGame key that has a same-named live store field. */

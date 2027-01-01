@@ -6,6 +6,7 @@
 // wrote a new game over it.
 import type { SaveGame } from '@/game/types';
 import SIZES_V4 from './pieceSizes.v4.json';
+import { usable } from './saveParts';
 
 /** The version toSave() stamps (persistence.ts's buildSave). A save from a newer game is refused rather than loaded by
  *  an older one and written back without whatever it did not know. */
@@ -263,9 +264,9 @@ export const REQUIRED_SAVE_FIELDS = {
   buildings: 'list',
 } as const;
 
-/** A save that can be loaded, or why it cannot — `problem` reads after "could not be read: "; `newer` marks one that is
+/** A save that can be loaded (`damaged`: without some of what was in it, which could not be used: saveParts.ts), or why it cannot — `problem` reads after "could not be read: "; `newer` marks one that is
  *  whole but from a newer game, which nothing may fall back past, or overwrite without keeping. */
-export type SaveCheck = { ok: true; save: SaveGame } | { ok: false; problem: string; newer?: true };
+export type SaveCheck = { ok: true; save: SaveGame; damaged?: true } | { ok: false; problem: string; newer?: true };
 
 export function checkSave(raw: unknown): SaveCheck {
   if (!isRecord(raw)) return { ok: false, problem: 'it is not a save at all' };
@@ -280,11 +281,16 @@ export function checkSave(raw: unknown): SaveCheck {
     return { ok: false, problem: `it was made by a newer version of the game (save version ${raw.version})`, newer: true };
   }
   // an older save is checked as this game will load it
-  const v = migrateSave(raw);
+  let v: Record<string, unknown>, lost: number;
+  try {
+    ({ save: v, lost } = usable(migrateSave(raw)));
+  } catch {
+    return { ok: false, problem: 'it is too damaged to be read' };
+  }
   for (const [k, kind] of Object.entries(REQUIRED_SAVE_FIELDS)) {
     if (kind === 'list' ? !Array.isArray(v[k]) : !isRecord(v[k])) return { ok: false, problem: `its ${k} is missing or damaged` };
   }
-  return { ok: true, save: v as unknown as SaveGame };
+  return { ok: true, save: v as unknown as SaveGame, ...(lost > 0 && { damaged: true as const }) };
 }
 
 /** A save's JSON text, parsed and checked. */

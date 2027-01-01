@@ -2,6 +2,7 @@
 // Save persistence: signed-in users save to the Node backend, guests to localStorage.
 import type { SaveGame } from '@/game/types';
 import { checkSave, parseSave } from './saveSchema';
+import { hearTime } from './serverClock';
 
 const GUEST_KEY = 'kk_guest_save';
 
@@ -29,6 +30,7 @@ export async function persistSave(save: SaveGame, guest: boolean): Promise<SaveO
     body: text,
   }).catch(() => null);
   if (!res) return { ok: false, problem: 'the server could not be reached' };
+  hearTime(res);
   if (res.ok) return { ok: true };
   if (res.status === 401) return { ok: false, problem: 'you are no longer signed in' };
   if (res.status === 413) return { ok: false, problem: 'the save is too large for the server to take' };
@@ -36,10 +38,11 @@ export async function persistSave(save: SaveGame, guest: boolean): Promise<SaveO
 }
 
 /** What reading the save came to (CLN-09) — kept apart, because each asks something different of the menu: a save to
- *  load (`restored` when the server fell back to the one before it, the latest being unreadable), none to load, a save
+ *  load (`restored` when the server fell back to the one before it, the latest being unreadable; `damaged` when some of
+ *  it could not be used and was left out), none to load, a save
  *  that could not be fetched just now (try again; nothing was changed), or one that is there but cannot be read. */
 export type SaveResult =
-  | { status: 'ok'; save: SaveGame; restored: boolean }
+  | { status: 'ok'; save: SaveGame; restored: boolean; damaged?: true }
   | { status: 'none' }
   | { status: 'error'; problem: string }
   | { status: 'corrupt'; problem: string };
@@ -56,7 +59,7 @@ export async function fetchSave(guest: boolean, account: string | null): Promise
     }
     if (!raw) return { status: 'none' };
     const r = parseSave(raw);
-    return r.ok ? { status: 'ok', save: r.save, restored: false } : { status: 'corrupt', problem: r.problem };
+    return r.ok ? { status: 'ok', save: r.save, restored: false, ...(r.damaged && { damaged: true }) } : { status: 'corrupt', problem: r.problem };
   }
   const r = await fetchServerSave();
   return account === null ? r : reconcile(r, account);
@@ -65,6 +68,7 @@ export async function fetchSave(guest: boolean, account: string | null): Promise
 async function fetchServerSave(): Promise<SaveResult> {
   const res = await fetch('/api/save').catch(() => null);
   if (!res) return { status: 'error', problem: 'the server could not be reached' };
+  hearTime(res);
   if (res.status === 401) return { status: 'error', problem: 'you are no longer signed in' };
   if (!res.ok) {
     const why = await res.json().then((d) => d?.error).catch(() => null);
@@ -75,7 +79,7 @@ async function fetchServerSave(): Promise<SaveResult> {
   if (typeof data.problem === 'string') return { status: 'corrupt', problem: data.problem };
   if (data.save == null) return { status: 'none' };
   const r = checkSave(data.save);
-  return r.ok ? { status: 'ok', save: r.save, restored: data.restored === true } : { status: 'corrupt', problem: r.problem };
+  return r.ok ? { status: 'ok', save: r.save, restored: data.restored === true, ...((r.damaged || data.damaged === true) && { damaged: true }) } : { status: 'corrupt', problem: r.problem };
 }
 
 // F-08b · the tab-close flush, the shadow copy it leaves a signed-in player, and the recovery slot. Each is a key of

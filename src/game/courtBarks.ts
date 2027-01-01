@@ -12,6 +12,7 @@ import { foesIn } from '@/game/combat/enemyStore';
 import { worldEnv } from '@/game/env';
 import { audio } from '@/lib/audio';
 import { bark } from './barks';
+import { onSessionReset } from './store/sessionHooks';
 
 /** metres between the player and a figure that are a walk into them (the player's body and theirs) */
 export const BUMP = 1.1;
@@ -69,3 +70,4 @@ export function resetCourtBarks(): void {
   touching.clear();
   Object.assign(still, { t: 0, x: NaN, z: NaN });
 }
+onSessionReset(resetCourtBarks);

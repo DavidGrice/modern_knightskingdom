@@ -1,5 +1,6 @@
 'use client';
 // In-game overlay panel dispatcher: one file per panel, this switch picks the one the store's `panel` field names.
+import { useState } from 'react';
 import { useGameStore, type PanelId } from '@/game/store/gameStore';
 import { crashIfArmed } from '@/game/crashTest';
 import ErrorBoundary from '../ui/ErrorBoundary';
@@ -32,10 +33,14 @@ import Meeting from '../encounters/Meeting';
 export default function Panels() {
   const panel = useGameStore((s) => s.panel);
   // F-06 · a panel that throws is closed with a notice, and the game goes on; the boundary is keyed by the panel, so
-  // the next one opened starts afresh
+  // the next one opened starts afresh. One that throws as it is shut has no boundary of its own any more: the outer one
+  // catches it, and is made anew with whatever is open by then
+  const [fallen, setFallen] = useState(0);
   return (
-    <ErrorBoundary key={panel} name="panel" fallback={null} onError={closeBrokenPanel}>
-      <Panel panel={panel} />
+    <ErrorBoundary key={fallen} name="panel, as it was shut" fallback={null} onError={() => setFallen(fallen + 1)}>
+      <ErrorBoundary key={panel} name="panel" fallback={null} onError={closeBrokenPanel}>
+        <Panel panel={panel} />
+      </ErrorBoundary>
     </ErrorBoundary>
   );
 }

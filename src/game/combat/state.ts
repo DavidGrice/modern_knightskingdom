@@ -83,3 +83,10 @@ export const combatState = {
   /** gameClock.now() the current combo chain lapses if no swing lands first */
   comboWindowUntil: 0,
 };
+
+/** What the player is in the middle of (all but how well they are, and what they fight with), as it is while they are in the middle of
+ *  nothing: a new game begins with it. */
+const { hp, maxHp, stamina, maxStamina, weapon, rangedWeapon, meleeWeapon, ...AT_REST } = combatState;
+export function comeToRest(): void {
+  Object.assign(combatState, AT_REST);
+}

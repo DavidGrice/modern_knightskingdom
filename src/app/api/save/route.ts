@@ -6,7 +6,8 @@ import { textUpTo, withStore } from '@/lib/server/respond';
 import { sameOrigin } from '@/lib/server/sameOrigin';
 
 // `{ save }` with the save, or null when there is none; `problem` instead when there is one that cannot be read
-// (lib/save.ts's fetchSave tells the three apart), and `restored` when the one sent is the save before the latest.
+// (lib/save.ts's fetchSave tells the three apart), `restored` when the one sent is the save before the latest,
+// and `damaged` when some of it could not be used and is not in it.
 // A save that could not be opened just now is a 503: the menu offers to try again.
 export const GET = withStore(async () => {
   const userId = await getSessionUserId();
@@ -15,7 +16,8 @@ export const GET = withStore(async () => {
   if (stored.status === 'unavailable') return NextResponse.json({ error: stored.problem }, { status: 503 });
   if (stored.status === 'corrupt') return NextResponse.json({ save: null, problem: stored.problem });
   if (stored.status === 'none') return NextResponse.json({ save: null });
-  return NextResponse.json(stored.restored ? { save: stored.save, restored: true } : { save: stored.save });
+  const { save, restored, damaged } = stored;
+  return NextResponse.json({ save, ...(restored && { restored }), ...(damaged && { damaged }) });
 });
 
 export const PUT = withStore(async (req: Request) => {

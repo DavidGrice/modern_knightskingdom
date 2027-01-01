@@ -34,8 +34,8 @@ export const overGround = (): number => playerState.y - playerState.groundY;
 
 /** Put the player back at the spawn point. PlayerController resumes from
  *  this module on mount (it is unmounted and remounted every time build mode
- *  opens), so starting or loading a game must clear it explicitly — nothing
- *  else does, and `SaveGame.playerPos` has never actually been written. */
+ *  opens), so starting or loading a game must clear it explicitly: nothing
+ *  else does. (A game that is loaded puts them where they stood after that: slices/sessionSlice.ts) */
 export function resetPlayerState() {
   playerState.x = SPAWN[0];
   playerState.y = 0;

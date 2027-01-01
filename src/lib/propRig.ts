@@ -10,8 +10,10 @@
 // It is stood in the world as PropModel stands its models (obj/standUpright.ts), so that a rigged prop takes the place of
 // the still one exactly.
 import * as THREE from 'three';
+import { loadedOnce } from './loadCache';
 import { loadObjMtl } from './obj/load';
 import { standUpright } from './obj/standUpright';
+import { mayYetCome } from './persist';
 import { partRolesFor, loadPartRoles } from './rigParts';
 import { castAndCatchShadows } from './shadows';
 
@@ -58,8 +60,6 @@ function splitDisjoint(meshes: THREE.Mesh[]): THREE.Mesh[][] {
   return clusters.map((cl) => cl.meshes);
 }
 
-const cache = new Map<string, Promise<RiggedProp | null>>();
-
 function loadObj(id: string): Promise<THREE.Group> {
   return loadObjMtl(BASE, id);
 }
@@ -89,85 +89,84 @@ function noRig(id: string, why: string): null {
  * Load a prop, life size, as role-grouped, individually pivotable parts.
  * Each part group is pivoted at its own geometric centre so a renderer can
  * rotate it (a wheel about its axle) without the mesh flying off across the
- * model. Resolves `null` when there is no rig to load (see noRig).
+ * model. Resolves `null` when there is no rig to load (see noRig), and when it would not come now: then it is asked for
+ * anew the next time.
  */
-export function loadRiggedProp(id: string): Promise<RiggedProp | null> {
-  let p = cache.get(id);
-  if (!p) {
-    p = (async () => {
-      await loadPartRoles();
-      const roles = partRolesFor(id);
-      if (!roles) return noRig(id, 'the rig lab charted no parts for it (/assets/rigs/part_roles.json)');
-      let src: THREE.Group;
-      // (the MTL is asked for first, and the OBJ only once that has come)
-      try { src = await loadObj(id); } catch { return noRig(id, `its MTL or its OBJ did not load (${BASE}${id}.mtl, .obj)`); }
+export const loadRiggedProp = (id: string): Promise<RiggedProp | null> => rigs(id).catch((e: unknown) => noRig(id, `it did not come: ${(e as Error).message}`));
 
-      // bucket meshes by role, in raw OBJ space
-      const byRole = new Map<string, THREE.Mesh[]>();
-      src.traverse((c) => {
-        const m = c as THREE.Mesh;
-        if (!m.isMesh) return;
-        const role = (roleForMesh(m.name || '', roles) ?? 'body').replace('wheel_inner_', 'wheel_'); // (a wheel and its hub)
-        byRole.set(role, [...(byRole.get(role) ?? []), m]);
-      });
-      if (!byRole.size) return noRig(id, 'its OBJ holds no mesh');
-
-      const inner = new THREE.Group();
-      const parts: Record<string, THREE.Group> = {};
-      // A rig can name the SAME role on several disjoint parts — a horse has
-      // four legs and the lab calls all four uppers `leg_upper`. Bucketing
-      // them together would swing the whole set as one lump, so any role that
-      // repeats is split into spatially-separated clusters and re-keyed
-      // `role#0`, `role#1`, … ordered front-to-back then left-to-right, which
-      // is what lets a renderer phase a diagonal gait.
-      for (const [role, meshes] of [...byRole]) {
-        if (meshes.length < 2 || !SPLIT_ROLE_RE.test(role)) continue;
-        const clusters = splitDisjoint(meshes);
-        if (clusters.length < 2) continue;
-        byRole.delete(role);
-        clusters.forEach((cluster, i) => byRole.set(`${role}#${i}`, cluster));
-      }
-
-      for (const [role, meshes] of byRole) {
-        const g = new THREE.Group();
-        // pivot at the role cluster's own centre so rotations look hinged
-        const box = new THREE.Box3();
-        for (const m of meshes) {
-          m.geometry.computeBoundingBox();
-          box.union(m.geometry.boundingBox!);
-        }
-        const c = box.getCenter(new THREE.Vector3());
-        for (const m of meshes) {
-          const clone = m.clone();
-          const geo = clone.geometry.clone();
-          if (!geo.getAttribute('normal')) geo.computeVertexNormals();
-          geo.translate(-c.x, -c.y, -c.z);
-          clone.geometry = geo;
-          castAndCatchShadows(clone);
-          clone.position.set(0, 0, 0);
-          g.add(clone);
-        }
-        g.position.copy(c);
-        g.userData.role = role;
-        // A wheel is a thin disc, and it must turn about its AXLE — which is
-        // whichever of its own axes it is thinnest along, not a fixed X.
-        // Spinning a Z-axled wheel about X is what made the raiders' cart
-        // wobble instead of roll.
-        const size = box.getSize(new THREE.Vector3());
-        const min = Math.min(size.x, size.y, size.z);
-        g.userData.axle = (min === size.x ? new THREE.Vector3(1, 0, 0)
-          : min === size.y ? new THREE.Vector3(0, 1, 0)
-          : new THREE.Vector3(0, 0, 1));
-        g.userData.radius = Math.max(size.x, size.y, size.z) / 2;
-        inner.add(g);
-        parts[role] = g;
-      }
-
-      const stood = standUpright(id, inner);
-      for (const g of Object.values(parts)) g.userData.radius *= stood.scale.x;
-      return { group: new THREE.Group().add(stood), parts };
-    })();
-    cache.set(id, p);
+const rigs = loadedOnce(async (id: string): Promise<RiggedProp | null> => {
+  await loadPartRoles();
+  const roles = partRolesFor(id);
+  if (!roles) return noRig(id, 'the rig lab charted no parts for it (/assets/rigs/part_roles.json)');
+  let src: THREE.Group;
+  // (the MTL is asked for first, and the OBJ only once that has come)
+  try { src = await loadObj(id); } catch (e) {
+    if (mayYetCome(e)) throw e;
+    return noRig(id, `its MTL or its OBJ did not load (${BASE}${id}.mtl, .obj)`);
   }
-  return p;
-}
+
+  // bucket meshes by role, in raw OBJ space
+  const byRole = new Map<string, THREE.Mesh[]>();
+  src.traverse((c) => {
+    const m = c as THREE.Mesh;
+    if (!m.isMesh) return;
+    const role = (roleForMesh(m.name || '', roles) ?? 'body').replace('wheel_inner_', 'wheel_'); // (a wheel and its hub)
+    byRole.set(role, [...(byRole.get(role) ?? []), m]);
+  });
+  if (!byRole.size) return noRig(id, 'its OBJ holds no mesh');
+
+  const inner = new THREE.Group();
+  const parts: Record<string, THREE.Group> = {};
+  // A rig can name the SAME role on several disjoint parts — a horse has
+  // four legs and the lab calls all four uppers `leg_upper`. Bucketing
+  // them together would swing the whole set as one lump, so any role that
+  // repeats is split into spatially-separated clusters and re-keyed
+  // `role#0`, `role#1`, … ordered front-to-back then left-to-right, which
+  // is what lets a renderer phase a diagonal gait.
+  for (const [role, meshes] of [...byRole]) {
+    if (meshes.length < 2 || !SPLIT_ROLE_RE.test(role)) continue;
+    const clusters = splitDisjoint(meshes);
+    if (clusters.length < 2) continue;
+    byRole.delete(role);
+    clusters.forEach((cluster, i) => byRole.set(`${role}#${i}`, cluster));
+  }
+
+  for (const [role, meshes] of byRole) {
+    const g = new THREE.Group();
+    // pivot at the role cluster's own centre so rotations look hinged
+    const box = new THREE.Box3();
+    for (const m of meshes) {
+      m.geometry.computeBoundingBox();
+      box.union(m.geometry.boundingBox!);
+    }
+    const c = box.getCenter(new THREE.Vector3());
+    for (const m of meshes) {
+      const clone = m.clone();
+      const geo = clone.geometry.clone();
+      if (!geo.getAttribute('normal')) geo.computeVertexNormals();
+      geo.translate(-c.x, -c.y, -c.z);
+      clone.geometry = geo;
+      castAndCatchShadows(clone);
+      clone.position.set(0, 0, 0);
+      g.add(clone);
+    }
+    g.position.copy(c);
+    g.userData.role = role;
+    // A wheel is a thin disc, and it must turn about its AXLE — which is
+    // whichever of its own axes it is thinnest along, not a fixed X.
+    // Spinning a Z-axled wheel about X is what made the raiders' cart
+    // wobble instead of roll.
+    const size = box.getSize(new THREE.Vector3());
+    const min = Math.min(size.x, size.y, size.z);
+    g.userData.axle = (min === size.x ? new THREE.Vector3(1, 0, 0)
+      : min === size.y ? new THREE.Vector3(0, 1, 0)
+      : new THREE.Vector3(0, 0, 1));
+    g.userData.radius = Math.max(size.x, size.y, size.z) / 2;
+    inner.add(g);
+    parts[role] = g;
+  }
+
+  const stood = standUpright(id, inner);
+  for (const g of Object.values(parts)) g.userData.radius *= stood.scale.x;
+  return { group: new THREE.Group().add(stood), parts };
+});

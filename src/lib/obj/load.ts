@@ -11,6 +11,7 @@ import { lightFlames } from '@/lib/flames';
 import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { colourObj, ownColours } from '@/lib/modelColours';
 import { putObjRight } from '@/lib/modelPoses';
+import { mayYetCome, persist } from '@/lib/persist';
 import { PLASTIC } from '@/lib/plastic';
 import { smooth } from '@/lib/smooth';
 
@@ -21,10 +22,11 @@ export async function loadObjMtl(base: string, file: string): Promise<THREE.Grou
 }
 
 /** The workshop's lenient form (lib/setBuild.ts): without its MTL a model comes without colours, and without its OBJ
- *  there is none. */
+ *  there is none. One that may be there, and only would not come now, rejects. */
 export async function loadObjOptionalMtl(base: string, file: string): Promise<THREE.Group | null> {
-  const materials = await readMtl(base, file).catch(() => null);
-  const group = await readObj(base, file, materials).catch(() => null);
+  const isMissing = (error: unknown): null => { if (mayYetCome(error)) throw error; return null; };
+  const materials = await readMtl(base, file).catch(isMissing);
+  const group = await readObj(base, file, materials).catch(isMissing);
   return group && finished(file, group);
 }
 
@@ -35,7 +37,7 @@ interface Materials {
 }
 
 async function readMtl(base: string, file: string): Promise<Materials> {
-  const creator = await new MTLLoader().setPath(base).loadAsync(`${file}.mtl`);
+  const creator = await persist(() => new MTLLoader().setPath(base).loadAsync(`${file}.mtl`));
   // three hands out its materials before their pictures have come, and does not say when they do
   const pictures: Promise<void>[] = [], load = creator.loadTexture.bind(creator);
   creator.loadTexture = (url, mapping) => {
@@ -50,7 +52,7 @@ async function readMtl(base: string, file: string): Promise<Materials> {
 async function readObj(base: string, file: string, materials: Materials | null): Promise<THREE.Group> {
   const loader = new OBJLoader().setPath(base);
   if (materials) loader.setMaterials(materials.creator);
-  const model = await loader.loadAsync(`${file}.obj`);
+  const model = await persist(() => loader.loadAsync(`${file}.obj`));
   await materials?.pictures;
   return model;
 }

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  autosaveState,
   AUTOSAVE_MS, RETRY_FIRST_MS, RETRY_MAX_MS, UNMADE, autosaveDelay, flushOnLeave, resetAutosave, saveAndLeave, startAutosave,
 } from './autosave';
 import { runSessionResetHooks } from './store/sessionHooks';
@@ -66,6 +67,16 @@ describe('the autosave (F-08a)', () => {
     await vi.advanceTimersByTimeAsync(3 * AUTOSAVE_MS);
     expect(save).toHaveBeenCalledTimes(3);
     expect(problems).toEqual([]);
+  });
+
+  it('lets go of a failure once all has been saved by another way', async () => {
+    const problems: (string | null)[] = [];
+    let isDirty = true;
+    startAutosave(async () => (isDirty ? DOWN : null), (p) => problems.push(p));
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+    isDirty = false;
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+    expect([problems.length, problems.at(-1), autosaveState]).toEqual([2, null, { failures: 0, problem: null }]);
   });
 
   it('stops for good, even with a try in flight (F-06: a failed world never writes over the last good save)', async () => {

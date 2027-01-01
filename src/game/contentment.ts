@@ -41,7 +41,7 @@ const AT_HOME: readonly (MajorEvent | null)[] = ['raid', 'cedricSiege', 'cedricF
 const contentments = memoLast((villagers: Realm['villagers'], buildings: Realm['buildings'], chronicle: Realm['chronicle'], day: number, isAttacked: boolean, _seats: unknown) => {
   const beds = buildings.filter(isBed), fires = new Set(buildings.flatMap((b) => (b.type === 'campfire' && isBuilt(b) ? [b.world ?? null] : [])));
   // (what a newer game than this one has written into the save is nothing to them)
-  const shaken = chronicle.filter((h) => day - h.day <= (HAPPENINGS[h.kind]?.unrest ?? -1));
+  const shaken = chronicle.filter((h) => day - h.day <= (HAPPENINGS[h.kind]?.unrest ?? -Infinity));
   const isQuiet = (world: string | null) => !(world === null && isAttacked) && !shaken.some(({ kind, name }) => (
     world === null ? !HAPPENINGS[kind].settlement : HAPPENINGS[kind].settlement && name === inSentence(WORLD_DESTINATION_BY_ID[world]?.name ?? '')
   ));

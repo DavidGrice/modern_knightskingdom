@@ -7,9 +7,14 @@ import { stabledHorses } from '../../riding';
 import { resetSessionModules } from '../sessionReset';
 import { ZERO_XP, applySave, buildSave, freshPersisted } from '../persistence';
 import { worldEnv, seasonOf } from '../../env';
-import { setWaterworks, waterworks } from '../../waterworks';
 import { buildUndo, saveEdits, seq } from '../storeCounters';
 import { standingHauls } from '../../plunder';
+import { crewState } from '../../crew';
+import { playerState } from '../../playerState';
+import { roomFor, within } from '../../solidGeometry';
+import { solidsIn, standingSolids } from '../../solids';
+import { setWaterworks, waterAt, waterworks } from '../../waterworks';
+import { serverNow } from '@/lib/serverClock';
 import type { GameState } from '../gameStore';
 import type { SliceCreator } from './types';
 
@@ -24,12 +29,11 @@ import type { SliceCreator } from './types';
  *  (renewed by the half-second sweep, whenever a crafting panel opens, and as
  *  the buildings change under one),
  *  `emote`/`npcGreet*` (one-shot triggers), `keepSocket`/`menuBuilding`
- *  (read only while their panel is open, and `panel` resets to 'none'),
- *  `ceremony` (its own timer ends it). */
+ *  (read only while their panel is open, and `panel` resets to 'none'). */
 function ephemeralState(): Partial<GameState> {
   return {
     panel: 'none', paused: false, buildMode: false,
-    notifications: [], prompt: null, actionProgress: null,
+    notifications: [], prompt: null, actionProgress: null, ceremony: null,
     dialogueNpc: null, equippingVillagerId: null, activeStation: null,
     villagerProgress: {}, interior: null, enteredInteriorPos: null,
     // the build view: setBuildMode(false) already clears most of it, but not
@@ -38,6 +42,24 @@ function ephemeralState(): Partial<GameState> {
     buildSelection: null, blueprintSelection: null, movingBuilding: null,
     buildTool: 'build', freeformBuild: false, demolishRect: null, digRect: null,
   };
+}
+
+/** how far from the middle of the homestead a game may go on (metres): beyond that lies the open country */
+const ABOUT_HOME = 200;
+/** the room somebody needs to be set down */
+const ON_FOOT = { r: 0.4, low: 0.3, high: 1.8 };
+
+/** where the player stands at home, for the save (SaveGame.stoodAt) */
+function whereTheyStand({ destination, interior }: Pick<GameState, 'destination' | 'interior'>): Pick<SaveGame, 'stoodAt'> {
+  const { x, z } = playerState.photoFrom ?? crewState.from ?? playerState;
+  return destination || interior || Math.hypot(x, z) > ABOUT_HOME ? {} : { stoodAt: { x, z, yaw: playerState.yaw } };
+}
+/** ...and back there, unless something stands on that spot by now, or they stood up on something */
+function standAgain(at: SaveGame['stoodAt']): void {
+  if (!at || Math.hypot(at.x, at.z) > ABOUT_HOME || waterAt(at.x, at.z, ON_FOOT.r)) return;
+  if (!roomFor(within(solidsIn(null), at.x, at.z, 2), standingSolids(null), at.x, at.z, ON_FOOT)) return;
+  Object.assign(playerState, at);
+  playerState.pendingTeleport = at;
 }
 
 export interface SessionSlice {
@@ -154,6 +176,7 @@ export const createSessionSlice: SliceCreator<SessionSlice> = (set, get) => {
         waterworks: persisted.waterworks, time: persisted.timeOfDay, dayCount: persisted.dayCount,
         ids: s,
       });
+      standAgain(s.stoodAt);
     },
 
     toSave: () => ({
@@ -166,7 +189,8 @@ export const createSessionSlice: SliceCreator<SessionSlice> = (set, get) => {
         cameDown: buildUndo.cameDown,
         carriedPlunder: standingHauls.read(),
       }),
-      savedAt: Date.now(),
+      ...whereTheyStand(get()),
+      savedAt: serverNow(),
     }),
 
     setCharacter: (character) => set({ character, dirty: true }),

@@ -11,7 +11,7 @@ const { FILES, asked } = vi.hoisted(() => ({ FILES: new Map<string, string>(), a
 const fetched = vi.hoisted(() => async (url: string): Promise<string> => {
   asked.push(url);
   const text = FILES.get(url);
-  if (text === undefined) throw new Error(`404 ${url}`);
+  if (text === undefined) throw Object.assign(new Error(`404 ${url}`), { response: { status: 404 } });
   return text;
 });
 vi.mock('three/examples/jsm/loaders/MTLLoader.js', async (original) => {

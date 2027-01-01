@@ -28,7 +28,7 @@ export default function MainMenu() {
   const resetTo = useAppStore((s) => s.resetTo);
   const setUser = useAppStore((s) => s.setUser);
   const loadFromSave = useGameStore((s) => s.loadFromSave);
-  const { save, trouble, checked, reading, canGoOn, onRecord, fetchNow, tryAgain, recovered, dropRecovered } = useSavedGame();
+  const { save, damaged, trouble, checked, reading, canGoOn, onRecord, fetchNow, tryAgain, recovered, dropRecovered } = useSavedGame();
   useKnightAtTheDoor(useMemo(() => (save ? knightOf(save) : checked ? RICHARD : null), [save, checked]));
 
   /** Does what can take a second with an older save, whose shield has to be laid first (mosaic/old.ts): the browser gets a
@@ -110,14 +110,14 @@ export default function MainMenu() {
           <Button kind="quiet" onClick={signOut}>{user ? 'Sign out' : 'Back to the gates'}</Button>
         </nav>
       </div>
-      {save && <SaveCard save={save} guest={guest} restored={trouble?.kind === 'restored'} />}
+      {save && <SaveCard save={save} guest={guest} restored={trouble?.kind === 'restored'} damaged={damaged} />}
       {trouble && trouble.kind !== 'restored' && <TroubleCard trouble={trouble} onAgain={tryAgain} />}
     </>
   );
 }
 
 /** What is in the saved game. */
-function SaveCard({ save, guest, restored }: { save: SaveGame; guest: boolean; restored: boolean }) {
+function SaveCard({ save, guest, restored, damaged }: { save: SaveGame; guest: boolean; restored: boolean; damaged: boolean }) {
   const done = save.completedQuests ?? [];
   const next = QUESTS.findIndex(({ id }) => !done.includes(id)); // (-1 when there is none left)
   const counts = [
@@ -130,6 +130,7 @@ function SaveCard({ save, guest, restored }: { save: SaveGame; guest: boolean; r
       <Bar of="renown" value={next < 0 ? 1 : next / QUESTS.length} />
       <dl>{counts.map(([what, many]) => <div key={what}><dt>{what}</dt><dd>{many}</dd></div>)}</dl>
       {restored && <small>The latest save could not be read, so this is the one before it.</small>}
+      {damaged && <small>Some of it was damaged and had to be left out. The rest is as you left it.</small>}
       {guest && <small>Kept in this browser only. Sign in to carry it from machine to machine.</small>}
     </Card>
   );

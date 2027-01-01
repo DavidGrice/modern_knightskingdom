@@ -17,6 +17,7 @@ export function useSavedGame() {
   const hasSave = useAppStore((s) => s.hasSave);
   const setHasSave = useAppStore((s) => s.setHasSave);
   const [save, setSave] = useState<SaveGame | null>(null);
+  const [damaged, setDamaged] = useState(false);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
   const [checked, setChecked] = useState(false);
   const [reading, setReading] = useState(false);
@@ -27,6 +28,7 @@ export function useSavedGame() {
   const take = useCallback((r: SaveResult) => {
     if (r.status === 'ok') {
       setSave(r.save);
+      setDamaged(!!r.damaged);
       setTrouble(r.restored ? { kind: 'restored' } : null);
       // F-08b · it may be a shadow copy the server had not heard of (fetchSave's reconcile): there is one now
       if (!guest) setHasSave(true);
@@ -65,6 +67,8 @@ export function useSavedGame() {
   const newer = !!crashed && (crashed.savedAt ?? 0) > (save?.savedAt ?? 0);
   return {
     save,
+    /** some of it could not be used, and is not in it */
+    damaged,
     trouble,
     /** it has been looked for */
     checked,

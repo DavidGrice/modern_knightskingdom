@@ -56,7 +56,13 @@ export interface ProgressionSlice {
 /** G-14b · the ceremony waiting for the one under way to end: a rank crossed while a title is bestowed, or a title won
  *  while a rank is (a rank crossed during another rank's is not announced again, as it never was) */
 let waiting: (() => void) | null = null;
-onSessionReset(() => { waiting = null; });
+/** what is still to come of the one under way */
+let toCome: ReturnType<typeof setTimeout>[] = [];
+onSessionReset(() => {
+  waiting = null;
+  toCome.forEach(clearTimeout);
+  toCome = [];
+});
 
 export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get) => {
   const { announceRankChange, bumpQuestCounters, tellErrandDone } = sharedActions(set, get);
@@ -94,16 +100,18 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
     set({ ceremony, panel: 'none', cameraMode: 'third', npcGreetId: null });
     playerState.pendingTeleport = inFrontOf(NPC_KING);
     audio.play('horn', 0.9);
-    setTimeout(() => get().pokeNpc('king', 'anim_r_gesturepullsword'), 600);
-    setTimeout(() => get().pokeNpc('king', 'anim_r_congratulate'), 2600);
-    setTimeout(() => get().playEmote('anim_r_regalwave'), 2700);
-    setTimeout(() => {
-      set({ ceremony: null });
-      get().notify(said, true);
-      const next = waiting;
-      waiting = null;
-      next?.();
-    }, 5200);
+    toCome = [
+      setTimeout(() => get().pokeNpc('king', 'anim_r_gesturepullsword'), 600),
+      setTimeout(() => get().pokeNpc('king', 'anim_r_congratulate'), 2600),
+      setTimeout(() => get().playEmote('anim_r_regalwave'), 2700),
+      setTimeout(() => {
+        set({ ceremony: null });
+        get().notify(said, true);
+        const next = waiting;
+        waiting = null;
+        next?.();
+      }, 5200),
+    ];
   }
 
   return {

@@ -30,19 +30,8 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - Any number of sounds can play at once, which makes a wall of noise in a big fight. (`lib/audio.ts`)
 - If you put the Collection Book on the same key as the emotes, it moves back to O at the next start. (`data/keybinds.ts`)
 - On a phone held sideways a notice of two lines covers the name of whoever is speaking. (`hud/hud.css`)
-- During a knighting the offer to claim land can still show, and be accepted. If the game is closed then, you keep the rank but never see the ceremony again. (`inPlay.ts`, `slices/progressionSlice.ts`)
+- If the game is closed during a knighting, you keep the rank but never see the ceremony again. (`slices/progressionSlice.ts`)
 - If the small figure in a window fails to draw, the picture freezes and nothing is said. (`hud/shared/View.tsx`)
-- If a window fails at the very moment you close it, the whole game is replaced by the error page. (`hud/Panels.tsx`)
-
-## Saving and starting again
-
-- If a download fails once, some engines, workshop bricks, the dragon or the menu's marks stay missing until the page is loaded again. (`lib/propRig.ts`, `lib/rigParts.ts`, `lib/setBuild.ts`, `world/DragonOmen.tsx`, `ui/KkIcon.tsx`)
-- A save that is damaged inside one of its lists is accepted and then crashes the game. (`lib/saveSchema.ts`)
-- On a slow connection, a late answer about your login can throw you back to the menu out of a game you just started. (`App.tsx`)
-- With two computers whose clocks disagree, the older of two saves can be loaded. (`lib/save.ts`)
-- "Not saved" can stay up after the game has been saved. (`autosave.ts`)
-- If you load a second save without reloading the page, story lines heard in the first are skipped, an arrow in the air flies on, and the last words of a ceremony can appear in the wrong game. (`barks.ts`, `combat/session.ts`, `slices/progressionSlice.ts`)
-- A loaded game always begins at the same spot. The save has a place for where you stood, but nothing fills it. (`types/save.ts`)
 
 ## People and the world
 

@@ -63,6 +63,10 @@ export function startAutosave(save: () => Promise<SaveOutcome | null>, onProblem
       at.failures = r.ok ? 0 : at.failures + 1;
       const now = r.ok ? null : r.problem;
       if (now !== at.problem) onProblem((at.problem = now));
+    } else if (at.problem !== null) {
+      // nothing is left to write: it has been saved by another way since (Save & Quit, or as the tab went out of sight)
+      resetAutosave();
+      onProblem(null);
     }
     arm();
   }

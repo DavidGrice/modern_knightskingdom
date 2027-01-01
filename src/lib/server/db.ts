@@ -99,10 +99,11 @@ export async function verifyUser(username: string, password: string): Promise<Us
 // CLN-09 · a save is written so that no crash part-way can leave it torn, and the one it replaces is kept beside it
 // (`<id>.json.bak`) for a load to fall back on when the latest is damaged.
 
-/** What is on disk for a player: a save to load (`restored` when it is the `.bak`), none, one that cannot be read
+/** What is on disk for a player: a save to load (`restored` when it is the `.bak`, `damaged` when some of it could not be
+ *  used and is left out), none, one that cannot be read
  *  (`newer` when it is whole but from a newer game), or one that could not be opened just now. */
 export type StoredSave =
-  | { status: 'ok'; save: SaveGame; restored: boolean }
+  | { status: 'ok'; save: SaveGame; restored: boolean; damaged?: true }
   | { status: 'none' }
   | { status: 'corrupt'; problem: string; newer?: true }
   | { status: 'unavailable'; problem: string };
@@ -118,7 +119,7 @@ function readSaveFile(file: string): StoredSave {
   }
   if (text === null) return { status: 'none' };
   const r = parseSave(text);
-  return r.ok ? { status: 'ok', save: r.save, restored: false } : { status: 'corrupt', problem: r.problem, newer: r.newer };
+  return r.ok ? { status: 'ok', save: r.save, restored: false, ...(r.damaged && { damaged: true }) } : { status: 'corrupt', problem: r.problem, newer: r.newer };
 }
 
 /** The player's save — or, when the latest is damaged, the one before it, marked `restored`. Never the one before a

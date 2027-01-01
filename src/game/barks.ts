@@ -4,12 +4,13 @@
 // the court mutters and protests (courtBarks.ts). Each line has a cooldown of its own and each speaker a gap, a raid
 // never hears a line twice, and nothing fires on every frame or every blow. The 'mute barks' option silences all of it
 // (audio.barksMuted), and a muted bark spends no cooldown. Only the five challenge lines the manifest gives to barks
-// are used (audioCatalog's BARK_VOICES); every other one is the campaign's. A leaf: it imports the audio manager alone,
+// are used (audioCatalog's BARK_VOICES); every other one is the campaign's. A leaf: it imports next to nothing but the audio manager,
 // and the game tells it what it needs (raidWatch) — the store's slices call it.
 import { audio } from '@/lib/audio';
 import type { BARK_VOICES, BarkLine } from '@/lib/audioCatalog';
 import { exposeDebug } from '@/lib/debugHooks';
 import { gameClock } from './clock';
+import { onSessionReset } from './store/sessionHooks';
 import type { FigureLook } from './types';
 
 export type BarkEvent =
@@ -176,6 +177,7 @@ export function resetBarks(): void {
   raidHeard.clear();
   barked.clear();
 }
+onSessionReset(resetBarks); // (what was heard in one game has not been heard in another)
 
 // test hook (window.__kkbarks): the session's record of lines barked, and the table
 exposeDebug('__kkbarks', { barked, BARKS });

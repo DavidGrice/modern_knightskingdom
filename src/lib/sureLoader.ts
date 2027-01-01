@@ -5,16 +5,8 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { logError } from './errorLog';
 import { ModelLoader } from './modelLoader';
 import { modelName } from './modelName';
+import { AGAIN_AFTER, mayYetCome } from './persist';
 import { standIn } from './standIn';
-
-/** how long it is waited until a file is asked for once more (milliseconds): a connection can be lost for a moment */
-export const AGAIN_AFTER: readonly number[] = [500, 2000];
-
-/** whether a file might come the next time: not if the server says that it has none */
-function mayYetCome(error: unknown): boolean {
-  const status = (error as { response?: Response } | null)?.response?.status;
-  return !status || status >= 500 || status === 408 || status === 429;
-}
 
 export class SureLoader extends ModelLoader {
   override load(url: string, onLoad: (model: GLTF) => void, onProgress?: (event: ProgressEvent) => void): void {
