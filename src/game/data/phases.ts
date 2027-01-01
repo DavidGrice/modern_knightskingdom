@@ -7,7 +7,7 @@ import { SETTLEMENT_FOUNDING } from './settlements';
 import { townHouse } from './townBuilds';
 
 /** what one has to have found out elsewhere first: how to build such a thing */
-export type Drawing = 'fort' | 'harbor';
+export type Drawing = 'fort' | 'harbor' | 'castle';
 
 export interface Phase {
   /** what such a place is called, with its article */
@@ -23,17 +23,21 @@ export interface Phase {
   makes: number;
   /** raiders who lie around it have it after so many days */
   holds: number;
+  /** behind what stands round it its guards stand so many times as much, when they fight without the player */
+  walls: number;
 }
 
 /** As far as they are built. (The first errand after the founding brings a settlement to the second by itself: data/settlements.ts.) */
 export const PHASES: readonly Phase[] = [
-  { name: 'a camp', brings: '', needs: { folk: 0, goods: {} }, folk: 6, guards: 4, makes: 0, holds: 2 },
-  { name: 'a farmstead', brings: 'huts, a field, a well and a paddock', needs: { folk: 0, goods: {} }, folk: 6, guards: 4, makes: 0, holds: 2 },
-  { name: 'a hamlet', brings: 'cottages, a windmill, a stable and a pond, and a wall of stakes round it all', needs: { folk: 6, goods: { plank: 40, stone: 20 } }, folk: 8, guards: 5, makes: 2, holds: 2 },
-  { name: 'a village', brings: 'a tavern, a smithy, a market stall, an infirmary and a chapel, and more cottages', needs: { folk: 8, goods: { plank: 60, stone: 60 }, building: 3 }, folk: 10, guards: 6, makes: 4, holds: 3 },
-  { name: 'a fort', brings: 'walls of stone with the Lion Gate in them, a weapons tower, a jail and two crossbow stations, and the first houses before the walls', needs: { folk: 10, goods: { plank: 40, stone: 160, iron_bar: 10 }, drawing: 'fort' }, folk: 12, guards: 7, makes: 6, holds: 3 },
-  { name: 'a market town', brings: "a fountain, three more market stalls, a storehouse, a scribe's house, lanterns and more houses", needs: { folk: 12, goods: { plank: 120, stone: 120 }, building: 5 }, folk: 14, guards: 8, makes: 8, holds: 3 },
-  { name: 'a river port', brings: "a river with a quay, a trader's ship and three bridges, a water mill, a lighthouse, a ravens' tower and the houses of the harbor", needs: { folk: 14, goods: { plank: 160, stone: 80, iron_bar: 20 }, drawing: 'harbor' }, folk: 16, guards: 9, makes: 10, holds: 4 },
+  { name: 'a camp', brings: '', needs: { folk: 0, goods: {} }, folk: 6, guards: 4, makes: 0, holds: 2, walls: 1 },
+  { name: 'a farmstead', brings: 'huts, a field, a well and a paddock', needs: { folk: 0, goods: {} }, folk: 6, guards: 4, makes: 0, holds: 2, walls: 1 },
+  { name: 'a hamlet', brings: 'cottages, a windmill, a stable and a pond, and a wall of stakes round it all', needs: { folk: 6, goods: { plank: 40, stone: 20 } }, folk: 8, guards: 5, makes: 2, holds: 2, walls: 1.1 },
+  { name: 'a village', brings: 'a tavern, a smithy, a market stall, an infirmary and a chapel, and more cottages', needs: { folk: 8, goods: { plank: 60, stone: 60 }, building: 3 }, folk: 10, guards: 6, makes: 4, holds: 3, walls: 1.1 },
+  { name: 'a fort', brings: 'walls of stone with the Lion Gate in them, a weapons tower, a jail and two crossbow stations, and the first houses before the walls', needs: { folk: 10, goods: { plank: 40, stone: 160, iron_bar: 10 }, drawing: 'fort' }, folk: 12, guards: 7, makes: 6, holds: 3, walls: 1.25 },
+  { name: 'a market town', brings: "a fountain, three more market stalls, a storehouse, a scribe's house, lanterns and more houses", needs: { folk: 12, goods: { plank: 120, stone: 120 }, building: 5 }, folk: 14, guards: 8, makes: 8, holds: 3, walls: 1.25 },
+  { name: 'a river port', brings: "a river with a quay, a trader's ship and three bridges, a water mill, a lighthouse, a ravens' tower and the houses of the harbor", needs: { folk: 14, goods: { plank: 160, stone: 80, iron_bar: 20 }, drawing: 'harbor' }, folk: 16, guards: 9, makes: 10, holds: 4, walls: 1.25 },
+  { name: 'a walled city', brings: 'high walls with spired turrets on every side but that of the river, a moat, two cannons and more houses', needs: { folk: 16, goods: { plank: 80, stone: 320, iron_bar: 40 }, building: 7 }, folk: 18, guards: 10, makes: 12, holds: 4, walls: 1.5 },
+  { name: 'a castle town', brings: 'a castle on a hill of its own, with a jewel tower, a jail tower and a yard for tournaments', needs: { folk: 18, goods: { plank: 120, stone: 400, iron_bar: 60 }, drawing: 'castle' }, folk: 21, guards: 11, makes: 14, holds: 5, walls: 1.7 },
 ];
 
 /** what each settlement makes of its own, once it makes anything */
@@ -43,6 +47,10 @@ export const GOODS: Readonly<Record<string, ItemId>> = { 'template-08': 'wheat',
 export const grows = (world: string): boolean => world in SETTLEMENT_FOUNDING;
 /** what holds for a settlement now; for one that does not grow, what holds for a camp */
 export const phaseOf = (world: string, tier = 0): Phase => PHASES[grows(world) ? Math.min(tier, PHASES.length - 1) : 0];
+
+/** From the castle town on there is a tournament every seventh day, and the place pays twice as much then. */
+const CASTLE_TOWN = 8, EVERY = 7;
+export const tourneyOn = (world: string, s: Pick<Settlement, 'growthTier'>, day: number): boolean => grows(world) && (s.growthTier ?? 0) >= CASTLE_TOWN && day % EVERY === 0;
 
 /** its stores hold what it makes in so many days */
 export const STORED = 5;
@@ -66,6 +74,8 @@ export interface Planned {
   sunk?: true;
   /** the ends of what is beside it are in it */
   joins?: true;
+  /** it stands on the hill of the castle, so high over its foot (metres) */
+  up?: number;
 }
 
 /** how far out the wall of stakes is, and how many lengths of it are on a side, 4 m each: the last ones cross at the corners */
@@ -95,12 +105,49 @@ const fort: Planned[] = [
   { type: 'gate', x: 0, z: -FORT.z, rot: 2, fixed: true }, { type: 'lion_gate', x: 0, z: FORT.z, rot: 0, fixed: true },
 ];
 
+const upToSeven = [0, 1, 2, 3, 4, 5, 6];
 /** how far to the right the middle of the river is: out past the houses on that side */
 const RIVER = 33;
 /** the phase in which it comes, and the line on that side that whatever is built before it does not go over */
 export const AFLOAT = 6, QUAYSIDE = 25;
 /** ...and the lines on the other sides, where the walls of a city will be one day */
 export const CITY = { left: -25.6, back: -25.4, front: 31.2 };
+
+/** The walls of a city: round all of it but where the river is. Lengths of 8 m, plain and with windows by turns, between turrets; the Lion
+ *  Gate once more in front, and a smaller gate at the back. */
+const RING = { left: -27, back: -27, front: 33, right: 26.4 };
+const along = (z: number, rot: 0 | 2): Planned[] => [-21, -9, 9, 21].map((x, i): Planned => ({ type: i % 3 ? 'mc006' : 'mc008', x, z, rot, out: true, ...stone }));
+const turret = (x: number, z: number): Planned => ({ type: 'mc003', x, z, rot: 0, out: true, ...stone, joins: true });
+const city: Planned[] = [
+  ...along(RING.front, 0), ...along(RING.back, 2), ...[-21, -13, -1, 7, 19, 27].map((z, i): Planned => ({ type: i % 2 ? 'mc006' : 'mc008', x: RING.left, z, rot: 3, out: true, ...stone })),
+  ...[-15, 15].flatMap((x) => [turret(x, RING.front), turret(x, RING.back)]), ...[-4, 4].map((x) => turret(x, RING.back)), turret(RING.left, -7), turret(RING.left, 13),
+  ...[RING.front, RING.back].flatMap((z) => [turret(RING.left, z), turret(RING.right, z)]),
+  { type: 'lion_gate', x: 0, z: RING.front, rot: 0, out: true, fixed: true }, { type: 'gate', x: 0, z: RING.back, rot: 2, out: true, fixed: true },
+  // before them a moat, as far as the ground is level, with a bridge to the gate
+  ...[-16.8, -8.4, 0, 8.4, 16.8].map((x): Planned => ({ type: 'moat', x, z: RING.front + 6, rot: 1, out: true, fixed: true })),
+  ...upToSeven.map((i): Planned => ({ type: 'moat', x: RING.left - 5.5, z: -21 + 8.4 * i, rot: 0, out: true, fixed: true })),
+  { type: 'oc6096b5', x: 0, z: RING.front + 6.2, rot: 0, out: true, fixed: true },
+];
+
+/** A castle as the original builds it: a hill behind a drawbridge, the keep on top of it and a tower on each of its corners; and beside it a
+ *  jewel tower and a jail, and a yard for tournaments before it. `at`: where the middle of the hill is; `side`: by how many quarters its
+ *  front is turned. */
+const HILL = 2.56;
+const castle = (at: { x: number; z: number }, side: 0 | 1 | 2 | 3): Planned[] => {
+  const put = (type: string, x: number, z: number, rot: 0 | 1 | 2 | 3, more: Partial<Planned> = {}): Planned => {
+    const spot = side === 0 ? { x, z } : side === 1 ? { x: z, z: -x } : side === 2 ? { x: -x, z: -z } : { x: -z, z: x };
+    return { type, x: at.x + spot.x, z: at.z + spot.z, rot: ((rot + side) % 4) as 0 | 1 | 2 | 3, out: true, fixed: true, ...more };
+  };
+  return [
+    put(CASTLE_HILL, 0, 0, 0, { sunk: true }),
+    put('oc6098b2', 0.3, 0.47, 0, { up: HILL }), put('oc6098-3', -6.4, -3.65, 0, { up: HILL }), put('oc6098-4', 6.4, -3.28, 0, { up: HILL }), put('oc6098-5', -6.4, 2.96, 0, { up: HILL }), put('oc6098-6', 6.4, 2.72, 0, { up: HILL }),
+    put('oc6098b3', -11.6, -3, 0), put('oc6094b5', 12.4, -3, 0), put('oc6095-1', 12.4, 4.4, 0), put('oc6096-4', -11.6, 3.6, 0),
+    // the yard
+    put('gen_oc6095b4', -6.4, 10.4, 0), put('gen_oc6095b5', 6.4, 12.4, 0), put('quintain', 0, 14.6, 0), ...[-11.4, 11.4].map((x) => put('banner', x, 9.4, 0)),
+  ];
+};
+/** the base that it stands on */
+export const CASTLE_HILL = 'oc6098-1';
 
 /** What is built for each phase, in the order in which it goes up. Houses stand along the wall with their doors to the middle, where
  *  the fire is, the flag, and whoever founded it. */
@@ -151,6 +198,21 @@ export const PLANS: readonly (readonly Planned[])[] = [
     { type: 'watermill', x: RIVER - 5.2, z: -7.8, rot: 3, out: true, fixed: true }, { type: 'lighthouse', x: 25.6, z: 28.6, rot: 0, out: true },
     { type: 'harbor_house', x: 27, z: -14, rot: 1, out: true }, { type: 'harbor_house', x: 27, z: -19, rot: 1, out: true }, { type: 'raven_tower', x: -21.5, z: 15.4, rot: 0, out: true },
   ],
+  [
+    ...city, ...[-8, 8].map((x): Planned => ({ type: 'cannon', x, z: 28.6, rot: 0, out: true })),
+    { type: townHouse('Blue'), x: 10.4, z: -21, rot: 2, out: true }, { type: townHouse('Green'), x: 16, z: -21, rot: 2, out: true }, { type: townHouse('Gray'), x: -16.4, z: -21, rot: 2, out: true }, { type: townHouse('White'), x: -14, z: 27.4, rot: 2, out: true },
+  ],
+  [],
 ];
+/** What only one of the places builds: a castle stands where there is room for it there. */
+const OWN: Readonly<Record<string, Readonly<Record<number, readonly Planned[]>>>> = {
+  'template-08': { 8: castle({ x: 5, z: -50 }, 0) },
+  'template-07': { 8: castle({ x: -52, z: -20 }, 1) },
+  'template-04': { 8: castle({ x: 54, z: -8 }, 3) },
+};
+/** what stands on the hill of a castle */
+export const ON_THE_HILL: ReadonlySet<string> = new Set(castle({ x: 0, z: 0 }, 0).filter(({ up }) => up).map(({ type }) => type));
+/** all that is built in a place for a phase */
+export const planFor = (world: string, tier: number): readonly Planned[] => [...PLANS[tier], ...(OWN[world]?.[tier] ?? [])];
 /** what the later phases need no more, by the phase in which it goes: people live in houses then */
 export const GONE: Readonly<Record<number, readonly string[]>> = { 3: ['tent'], 4: ['palisade', 'stake_gate', 'hut'] };

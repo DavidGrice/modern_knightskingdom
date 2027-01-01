@@ -4,11 +4,11 @@ import { clashes, falling } from '@/testing/bricks';
 import { trapsIn } from '@/testing/traps';
 import { layOut, type Build } from './builds';
 import { BUILDABLE_BY_ID, sizeFor } from './buildables';
-import { BEACON, FLOWS, LIGHTHOUSE, MAST, QUAY, RIVER, RIVER_END, ROWBOAT, TRADE_SHIP, WHEEL, WHEEL_WIDE } from './harborBuilds';
+import { BEACON, FLOWS, LIGHTHOUSE, MAST, MOAT, QUAY, RIVER, RIVER_END, ROWBOAT, TRADE_SHIP, WHEEL, WHEEL_WIDE } from './harborBuilds';
 import { shapeOf } from './shapes';
 import { HARBOR_HOUSE, WATERMILL, WHEEL_AT } from './townBuilds';
 
-const PIECES: Record<string, Build> = { river: RIVER, river_end: RIVER_END, quay: QUAY, trade_ship: TRADE_SHIP, rowboat: ROWBOAT, lighthouse: LIGHTHOUSE, harbor_house: HARBOR_HOUSE, watermill: WATERMILL };
+const PIECES: Record<string, Build> = { river: RIVER, river_end: RIVER_END, moat: MOAT, quay: QUAY, trade_ship: TRADE_SHIP, rowboat: ROWBOAT, lighthouse: LIGHTHOUSE, harbor_house: HARBOR_HOUSE, watermill: WATERMILL };
 
 describe('what a settlement lays by the water', () => {
   it.each(Object.entries({ ...PIECES, wheel: WHEEL }))('%s is laid as bricks are: none is in another, none hangs in the air, and each has its color', (_, build) => {

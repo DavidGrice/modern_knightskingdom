@@ -14,7 +14,7 @@ import { leaderOf } from './captains';
 import { courageOf } from './contentment';
 import { comesThrough, guardWields } from './crafting/allies';
 import { contestedPressure } from './data/allegiance';
-import { PHASES } from './data/phases';
+import { PHASES, phaseOf } from './data/phases';
 import { SETTLEMENT_FOUNDING } from './data/settlements';
 import { placesIn } from './data/worlds';
 import { onDayRollover, rollDay } from './dayRollover';
@@ -74,7 +74,9 @@ export function fightAway(st: Realm, world: string, source: RaidSource, day: num
   const band = source.band && hideoutOf(st.hideouts, source.band), rank = band ? leaderOf(band).rank : 1;
   const many = Math.round(FEWEST + (STRONGEST - FEWEST) * pressOf(st)), guards = garrisonOf(st.villagers, world);
   if (!guards.length) return 'lost' as const;
-  return garrisonFight(guards.map((v) => guardFighter(v, st, day)), raidFighters(many, threat, source.house === 'leo' ? 'royal' : 'captain', rank)).outcome;
+  // (what stands round the place takes its part of every blow)
+  const { walls } = phaseOf(world, st.settlements[world]?.growthTier);
+  return garrisonFight(guards.map((v) => guardFighter(v, st, day)).map((g) => ({ ...g, hp: g.hp * walls })), raidFighters(many, threat, source.house === 'leo' ? 'royal' : 'captain', rank)).outcome;
 }
 
 /** What a new day brings the settlements that the player is not in. */

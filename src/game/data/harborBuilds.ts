@@ -26,6 +26,16 @@ export const RIVER: Build = { unit: UNIT, of: river(LENGTH, 71, (x) => x >= bank
 const round = (x: number, z: number, less: number): number => Math.hypot((x + 0.5 - ACROSS / 2) / (ACROSS / 2 - less), (END - z - 0.5) / (END - less));
 /** ...and where it ends, or comes out of the ground: round, and open to the front */
 export const RIVER_END: Build = { unit: UNIT, of: river(END, 72, (x, z) => round(x, z, bank) < 1, (x, z) => round(x, z, 0) < 1) };
+/** A length of a moat, narrower than a river, with a bank all round it. */
+const DITCH = { wide: 14, bank: 1 };
+export const MOAT: Build = { unit: UNIT, of: (() => {
+  const { wide, bank: rim } = DITCH, rnd = mulberry32(78), all: Area = { x: 0, z: 0, w: wide, d: LENGTH }, isWet = (x: number, z: number) => Math.min(x, z, wide - 1 - x, LENGTH - 1 - z) >= rim;
+  return [
+    ...fill(small(PLATES, 48), all, 0, BED, rnd, isWet), ...fill(small(PLATES, 8), all, 0, BANK, rnd, (x, z) => !isWet(x, z)), ...fill(small(PLATES, 6), all, 1, BANK, rnd, (x, z) => !isWet(x, z), true),
+  ];
+})() };
+/** the water in it (metres) */
+export const DITCH_WATER = { wide: (DITCH.wide - 2 * DITCH.bank) * STUD, long: (LENGTH - 2 * DITCH.bank) * STUD };
 /** the water in them: how high it stands, and how wide and long it is (metres) */
 export const FLOWS = { y: 1.65 * PLATE, wide: (ACROSS - 2 * bank) * STUD, long: LENGTH * STUD, end: (END - bank) * STUD };
 

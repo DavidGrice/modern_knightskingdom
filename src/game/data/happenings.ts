@@ -323,6 +323,14 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
     road: (h) => `They have been building at ${there(h)}, I hear. When I first came by, there was nothing there but grass and one man who talked to it.`,
     settlement: true,
   },
+  tourney: {
+    chronicle: (h) => `A tournament was held at ${there(h)}.`,
+    village: [
+      () => saying('The tournament! I shouted for the one in blue until I had no voice. Then I learned that they were both in blue.', 'So your side won.', 'Twice!', 'swords'),
+    ],
+    road: (h) => `I am on my way home from the tournament at ${there(h)}. I fell off nothing at all, and I was only watching.`,
+    settlement: true,
+  },
   founded: {
     chronicle: (h) => `You founded a settlement at ${there(h)}.`,
     village: [

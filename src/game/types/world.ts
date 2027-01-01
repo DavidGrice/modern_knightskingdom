@@ -358,6 +358,8 @@ export interface Settlement {
   growing?: { to: number; day: number; sites?: string[] };
   /** what it has made of its own was last fetched on this day (absent: on none yet) */
   fetched?: number;
+  /** What raiders have broken of its walls, by the piece and what it was: mended from the day on which it is free again (slices/growthSlice.ts). */
+  broken?: Record<string, string>;
   /** the day of its last raid while the player was elsewhere, or else the one on which it was first looked at (game/garrisons.ts) */
   raidedOn?: number;
   /** Raiders lie around it, since that day: it pays nothing meanwhile (since `at`, in epoch ms), and is lost if nobody drives them
@@ -385,7 +387,7 @@ export interface War {
 }
 
 /** what a raven can bring word of: how each is told is in data/ravens.ts */
-export type RavenKind = 'coming' | 'relieved' | 'grown' | 'placeWon' | 'placeLost' | 'settler' | 'caravan' | 'held' | 'pressed' | 'besieged' | 'lastDay' | 'fallen' | 'outlawsGrow' | 'outlawsRam';
+export type RavenKind = 'coming' | 'tourney' | 'relieved' | 'grown' | 'placeWon' | 'placeLost' | 'settler' | 'caravan' | 'held' | 'pressed' | 'besieged' | 'lastDay' | 'fallen' | 'outlawsGrow' | 'outlawsRam';
 /** Word that a raven has brought from somewhere the player was not (game/data/ravens.ts): SaveGame.ravens */
 export interface Raven {
   kind: RavenKind;
@@ -530,7 +532,7 @@ export type HappeningKind =
   | 'cedricRouted' | 'cedricLeft' | 'cedricTaken' | 'cedricFree'
   | 'campBurned' | 'captainFell' | 'captainTaken' | 'captainFree' | 'lockedUp'
   | 'ransomed' | 'toLeo' | 'toCedric' | 'wonOver' | 'brokeOut' | 'joined' | 'newcomer' | 'founded' | 'kingFound' | 'chessWon' | 'riddlesSolved' | 'feast' | 'joust'
-  | 'settlementFallen' | 'settlementRetaken' | 'grown' | 'placeWon' | 'placeLost' | 'castleTaken' | 'warWon';
+  | 'settlementFallen' | 'settlementRetaken' | 'grown' | 'tourney' | 'placeWon' | 'placeLost' | 'castleTaken' | 'warWon';
 
 /** Something that happened (game/chronicle.ts): SaveGame.chronicle */
 export interface Happening {

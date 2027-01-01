@@ -1,6 +1,6 @@
 'use client';
 // A length of a river, or the end of one, with its water.
-import { FLOWS } from '@/game/data/harborBuilds';
+import { DITCH_WATER, FLOWS } from '@/game/data/harborBuilds';
 import { sizeFor } from '@/game/data/buildables';
 import Water from '../places/Water';
 import Piece from './Piece';
@@ -16,6 +16,11 @@ export default function River({ end = false }: { end?: boolean }) {
         : <Water at={[0, y, 0]} w={wide} d={long} />}
     </>
   );
+}
+
+/** a length of a moat */
+export function Moat() {
+  return <><Piece type="moat" /><Water at={[0, FLOWS.y, 0]} w={DITCH_WATER.wide} d={DITCH_WATER.long} /></>;
 }
 
 /** the round end, as steps of a plank's width: each as wide as the round is there */

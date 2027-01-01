@@ -5,7 +5,7 @@ import { begin, game } from '@/testing/session';
 import { isBed } from './beds';
 import { BUILDABLE_BY_ID, crossing, footprintsMeet, sizeFor } from './data/buildables';
 import { INTERIORS } from './data/interiors';
-import { FORTIFIED, GONE, GOODS, grows, madeIn, PHASES, PLANS, phaseOf, STORED } from './data/phases';
+import { CASTLE_HILL, FORTIFIED, GONE, GOODS, grows, ON_THE_HILL, madeIn, PHASES, planFor, PLANS, phaseOf, STORED } from './data/phases';
 import { RAVENS } from './data/ravens';
 import { SETTLEMENT_FOUNDING, SETTLEMENT_NODES } from './data/settlements';
 import { placesIn } from './data/worlds';
@@ -26,13 +26,13 @@ const site = (world: string, more: Partial<Site> = {}): Site => {
   const at = placesIn(world), claim = { x: at.plot.x, z: at.plot.z, groundY: 2 } as Site['claim'];
   begin({ destination: world });
   expect(game().nodes.filter((n) => n.world === world), 'its trees and rocks').toHaveLength(SETTLEMENT_NODES[world]?.length ?? 0);
-  return { claim, gate: gateSide(claim, at.arrival), pieces: [], standing: standingIn(world, game().nodes), heightAt: () => 2, holds: () => true, ...more };
+  return { world, claim, gate: gateSide(claim, at.arrival), pieces: [], standing: standingIn(world, game().nodes), heightAt: () => 2, holds: () => true, ...more };
 };
 /** ...in which a tree in the way of the walls is moved, once there are any */
 const fortified = (world: string, tier: number, pieces: readonly Lot[]): Site => {
   const it = site(world, { pieces });
   if (tier < FORTIFIED) return it;
-  useGameStore.setState({ nodes: clearedOf(game().nodes.filter((n) => n.world === world), it) });
+  useGameStore.setState({ nodes: clearedOf(game().nodes.filter((n) => n.world === world), it, tier) });
   return { ...it, standing: standingIn(world, game().nodes) };
 };
 /** all that a settlement has, phase by phase, the later ones in between the earlier */
@@ -59,7 +59,7 @@ describe('the phases', () => {
     expect(PLANS).toHaveLength(PHASES.length);
     for (const { type } of PLANS.flat()) expect(BUILDABLE_BY_ID[type], type).toBeDefined();
     expect(Object.keys(GOODS).sort()).toEqual([...WORLDS].sort());
-    for (const key of ['folk', 'guards', 'makes', 'holds'] as const) {
+    for (const key of ['folk', 'guards', 'makes', 'holds', 'walls'] as const) {
       const all = PHASES.map((p) => p[key]);
       expect(all, key).toEqual([...all].sort((a, b) => a - b));
     }
@@ -80,7 +80,7 @@ describe('the phases', () => {
 });
 
 /** the lengths of a wall, and the ways through it */
-const WALLS = ['palisade', 'mc001', 'mc004', 'mc005'], GATES = ['stake_gate', 'lion_gate'];
+const WALLS = ['palisade', 'mc003', 'mc004', 'mc005', 'mc006', 'mc008'], GATES = ['stake_gate', 'lion_gate'];
 const VILLAGE = 3, houses = (lots: readonly Lot[]) => lots.filter(({ type }) => INTERIORS[type]?.door);
 
 describe.each(WORLDS.flatMap((world) => [VILLAGE, PLANS.length - 1].map((tier) => ({ world, tier, name: PHASES[tier].name }))))('$name in $world', ({ world, tier }) => {
@@ -88,7 +88,7 @@ describe.each(WORLDS.flatMap((world) => [VILLAGE, PLANS.length - 1].map((tier) =
   const gone = new Set(Object.entries(GONE).flatMap(([from, types]) => (Number(from) <= tier ? types : [])));
 
   it('has room for all but the lengths of the wall where a tree or a rock is', () => {
-    const planned = tally(PLANS.slice(0, tier + 1).flat().filter(({ type }) => !gone.has(type))), has = tally(all), lengths = (of: Record<string, number>) => WALLS.reduce((n, type) => n + (of[type] ?? 0), 0);
+    const planned = tally(PLANS.slice(0, tier + 1).flatMap((_, i) => planFor(world, i)).filter(({ type }) => !gone.has(type))), has = tally(all), lengths = (of: Record<string, number>) => WALLS.reduce((n, type) => n + (of[type] ?? 0), 0);
     const others = (of: Record<string, number>) => Object.fromEntries(Object.entries(of).filter(([type]) => !WALLS.includes(type)).sort());
     expect(others(has)).toEqual(others(planned));
     expect(lengths(has)).toBeGreaterThanOrEqual(lengths(planned) - (tier < FORTIFIED ? (SETTLEMENT_NODES[world]?.length ?? 0) + 2 : 0));
@@ -98,6 +98,8 @@ describe.each(WORLDS.flatMap((world) => [VILLAGE, PLANS.length - 1].map((tier) =
     all.forEach((a, i) => all.slice(i + 1).forEach((b) => {
       // (the towers beside the back gate take in the ends of its wall)
       if (WALLS.includes(a.type) && WALLS.includes(b.type) && tier > VILLAGE) return;
+      // (and the towers of a castle lean on its keep, on top of its hill)
+      if ([a, b].every(({ type }) => type === CASTLE_HILL || ON_THE_HILL.has(type))) return;
       expect(crossing(a, b) || !footprintsMeet(a, sizeFor(a.type, a.rot), b, sizeFor(b.type, b.rot)), `${a.type} at ${a.x}, ${a.z} and ${b.type}`).toBe(true);
     }));
     for (const s of fortified(world, tier, all).standing) {
@@ -243,6 +245,36 @@ describe('growing', () => {
     game().growSettlement(RUINS);
     game().setOutTown(RUINS, [], 2);
     expect(here()).toMatchObject({ growthTier: 2, laid: 2 });
+  });
+
+  it('has walls breached when it is lost, and mended once it is free again', () => {
+    const walls = Array.from({ length: 10 }, (_, i) => ({ id: `w${i}`, type: i % 2 ? 'mc006' : 'mc005', x: 8 * i, z: 0, rot: 0 as const, y: 2, world: RUINS, built: 1, ...(i < 9 && { gift: true as const }) }));
+    stands({ growthTier: 7, laid: 7 }, { buildings: walls });
+    game().breakTown(RUINS);
+    const broken = () => game().buildings.filter((b) => ['mc009', 'mc010'].includes(b.type));
+    expect([broken().length, game().buildings.find(({ id }) => id === 'w9')?.type]).toEqual([4, 'mc006']); // (one of the player's own stands)
+    useGameStore.setState({ settlements: { [RUINS]: { ...here(), lost: { day: 9, at: 0, house: 'leo', band: null } } } });
+    rollDay();
+    expect(broken()).toHaveLength(4);
+    game().resolveSettlementRaid(RUINS, true, 1);
+    expect(game().buildings.map(({ type }) => type)).toEqual(walls.map(({ type }) => type));
+    expect(game().buildings.filter((b) => b.built !== 1)).toHaveLength(4);
+    rollDay();
+    expect([game().buildings.every((b) => b.built === 1), here().broken]).toEqual([true, undefined]);
+  });
+
+  it('holds a tournament every seventh day once it has a castle, and pays twice as much then', () => {
+    stands({ growthTier: 8, laid: 8 }, { inventory: {} });
+    worldEnv.dayCount = 13;
+    useGameStore.setState({ destination: null });
+    rollDay();
+    expect([game().ravens.at(-1)?.kind, game().chronicle.at(-1)?.kind]).toEqual(['tourney', 'tourney']);
+    game().collectSettlementYield(RUINS);
+    const then = game().inventory.gold!;
+    stands({ growthTier: 8, laid: 8 }, { inventory: {} });
+    worldEnv.dayCount = 15;
+    game().collectSettlementYield(RUINS);
+    expect(then).toBe(2 * game().inventory.gold!);
   });
 
   it('brings its goods with its gold', () => {

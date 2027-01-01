@@ -90,6 +90,7 @@ export const createGarrisonSlice: SliceCreator<GarrisonSlice> = (set, get) => {
       }
       for (const world of it.fallen) {
         st.recordEvent('settlementFallen', nameOfPlace(world));
+        st.breakTown(world);
         st.swayPlace(world, 'fell', it.settlements[world]?.lost?.house ?? 'own');
       }
       for (const raven of it.ravens) st.sendRaven(raven);

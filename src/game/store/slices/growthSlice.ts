@@ -2,7 +2,7 @@
 // that it has grown.
 import { audio } from '@/lib/audio';
 import { capital, inSentence } from '@/lib/words';
-import { GONE, grows, PHASES } from '../../data/phases';
+import { GONE, grows, PHASES, tourneyOn } from '../../data/phases';
 import { WORLD_DESTINATION_BY_ID } from '../../data/worlds';
 import { onDayRollover } from '../../dayRollover';
 import { worldEnv } from '../../env';
@@ -22,7 +22,14 @@ export interface GrowthSlice {
   setOutTown: (world: string, lots: readonly Lot[], tier: number) => void;
   /** Whether all that a settlement was building stands (or was taken away) is looked at: it has grown then. */
   hasItGrown: (world: string) => void;
+  /** raiders have taken it: some of its walls of stone are breached... */
+  breakTown: (world: string) => void;
+  /** ...and once it is the player's again these are building sites, finished as all others of the place are */
+  mendTown: (world: string) => void;
 }
+
+/** the walls that can be broken, and how: into one of the original's that is breached, and one in ruins, by turns */
+const BREAKS: ReadonlySet<string> = new Set(['mc005', 'mc006', 'mc008']), BROKEN = ['mc009', 'mc010'], SO_MANY = 4;
 
 const nameOf = (world: string) => inSentence(WORLD_DESTINATION_BY_ID[world]?.name ?? 'the settlement');
 
@@ -32,8 +39,19 @@ export const createGrowthSlice: SliceCreator<GrowthSlice> = (set, get) => {
     const st = get();
     if (!st.character) return;
     for (const [world, s] of Object.entries(st.settlements)) {
-      if (!s.growing?.sites || day <= s.growing.day || !isFree(s)) continue;
-      const sites = new Set(s.growing.sites);
+      if (!isFree(s)) continue;
+      if (tourneyOn(world, s, day)) {
+        st.recordEvent('tourney', nameOf(world));
+        if (world !== st.destination) st.sendRaven({ kind: 'tourney', world });
+      }
+      // (what raiders had broken is mended with the rest)
+      const sites = new Set([...(s.growing && day > s.growing.day ? s.growing.sites ?? [] : []), ...Object.keys(s.broken ?? {})]);
+      if (!sites.size) continue;
+      if (s.broken) {
+        get().mendTown(world);
+        const { broken: _, ...whole } = get().settlements[world];
+        set({ settlements: { ...get().settlements, [world]: whole } });
+      }
       set({ buildings: get().buildings.map((b) => (sites.has(b.id) && !isBuilt(b) ? { ...b, built: 1 } : b)), dirty: true });
       get().hasItGrown(world);
     }
@@ -64,6 +82,23 @@ export const createGrowthSlice: SliceCreator<GrowthSlice> = (set, get) => {
       });
       set({ buildings: [...get().buildings, ...sites] });
       get().hasItGrown(world);
+    },
+
+    breakTown: (world) => {
+      const st = get(), s = st.settlements[world], walls = st.buildings.filter((b) => b.world === world && b.gift && isBuilt(b) && BREAKS.has(b.type));
+      if (!s || !walls.length) return;
+      // (not side by side: one out of every so many)
+      const every = Math.max(1, Math.floor(walls.length / SO_MANY)), broken = Object.fromEntries(walls.filter((_, i) => i % every === 0).slice(0, SO_MANY).map(({ id, type }) => [id, type]));
+      const turns = Object.keys(broken);
+      set({
+        buildings: st.buildings.map((b) => (broken[b.id] ? { ...b, type: BROKEN[turns.indexOf(b.id) % BROKEN.length] } : b)),
+        settlements: { ...st.settlements, [world]: { ...s, broken: { ...broken, ...s.broken } } }, dirty: true,
+      });
+    },
+
+    mendTown: (world) => {
+      const { buildings, settlements } = get(), broken = settlements[world]?.broken;
+      if (broken) set({ buildings: buildings.map((b) => (broken[b.id] && BROKEN.includes(b.type) ? { ...b, type: broken[b.id], built: 0.4 } : b)), dirty: true });
     },
 
     hasItGrown: (world) => {

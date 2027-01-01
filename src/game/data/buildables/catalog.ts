@@ -17,7 +17,7 @@ import { GATE, GATEHOUSE, just, layOut, type Build } from '../builds';
 import { CAMPFIRE, ridgeTent } from '../campBuilds';
 import { HUT, INFIRMARY, LONG_TABLE, PALISADE, STABLE, STOCKPILE, STOREHOUSE, TAVERN } from '../farmBuilds';
 import { BED, railOf } from '../hallBuilds';
-import { LIGHTHOUSE, QUAY, RIVER, RIVER_END, ROWBOAT, TRADE_SHIP } from '../harborBuilds';
+import { LIGHTHOUSE, MOAT, QUAY, RIVER, RIVER_END, ROWBOAT, TRADE_SHIP } from '../harborBuilds';
 import { CHAPEL, LION_GATE, RAVEN_TOWER, SCRIBES_HOUSE, WINDMILL } from '../landmarkBuilds';
 import { COTTAGE, FOUNTAIN, HARBOR_HOUSE, LANTERN, PADDOCK, STAKE_GATE, STONE_COTTAGE, SWAN_POND, townHouse, TOWN_HOUSES, WATERMILL, WELL } from '../townBuilds';
 import { fieldAt, MARKET_STALL, SMITHY } from '../workBuilds';
@@ -367,6 +367,9 @@ const PREFABS: Buildable[] = [
   { id: 'river_end', name: 'River End', mark: 'waves', ...built(RIVER_END), flows: true, goneRound: true,
     category: 'decor', snap: GRID, stackable: false,
     cost: { stone: 14 }, buildXp: 20, requiresUnlock: 'mining' },
+  { id: 'moat', name: 'Moat', mark: 'waves', ...built(MOAT), flows: true, goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 14 }, buildXp: 22, requiresUnlock: 'mining' },
   { id: 'quay', name: 'Quay', mark: 'waves', ...built(QUAY), goneRound: true,
     category: 'decor', snap: GRID, stackable: false,
     cost: { stone: 16, plank: 4, iron_bar: 1 }, buildXp: 30, requiresUnlock: 'mining' },

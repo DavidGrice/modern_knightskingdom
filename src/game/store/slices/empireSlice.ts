@@ -11,7 +11,7 @@ import { SETTLEMENT_RAID_YIELD_PENALTY_MS } from '../../settlementRaid';
 import { hideoutPressure } from '../../hideouts';
 import { freed, isFree } from '../../garrisons';
 import { PEACE_TIMES } from '../../data/endings';
-import { GOODS, madeIn } from '../../data/phases';
+import { GOODS, madeIn, tourneyOn } from '../../data/phases';
 import { worldEnv } from '../../env';
 import { worthIn } from '../../war';
 import { amountOf } from '../../data/items';
@@ -178,7 +178,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       // has had — each tier earned by closing that settlement's own
       // defend->expand quest link (SETTLEMENT_GROWTH_QUEST_DEST, in
       // questSlice.ts's turnInSideQuest), a permanent yield bump paid off every collection.
-      const amount = Math.round((6 + residentCount * 5 + (settlement.growthTier ?? 0) * 10) * st.gifts.settlementTimes * (st.war.ending ? PEACE_TIMES : 1));
+      const amount = Math.round((6 + residentCount * 5 + (settlement.growthTier ?? 0) * 10) * st.gifts.settlementTimes * (st.war.ending ? PEACE_TIMES : 1) * (tourneyOn(destId, settlement, worldEnv.dayCount) ? 2 : 1));
       const made = madeIn(destId, settlement, worldEnv.dayCount);
       set({ settlements: { ...st.settlements, [destId]: { ...settlement, lastCollectedAt: now, ...(made && { fetched: worldEnv.dayCount }) } }, dirty: true });
       st.addItems({ gold: amount, ...(made && { [GOODS[destId]]: made }) }, 'grant');
@@ -303,6 +303,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       if (!isFree(settlement)) {
         if (won) {
           set({ settlements: { ...st.settlements, [destId]: { ...freed(settlement, worldEnv.dayCount, now), lastRaidAt: now } }, dirty: true });
+          st.mendTown(destId);
           st.recordEvent(settlement.lost ? 'settlementRetaken' : 'settlementWon', inSentence(destName));
           st.swayPlace(destId, settlement.lost ? 'freed' : 'held');
           st.addXp('combat', settlement.lost ? 90 : 60);
