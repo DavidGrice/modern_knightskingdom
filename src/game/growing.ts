@@ -5,8 +5,8 @@
 // is: whatever a phase would bring and is there already is not built again, and what has no room where the plan has it goes next to that.
 //
 // Pure, but for `layTown` at the end, which looks at the ground that is there now.
-import { crossing, footprintsMeet, sizeFor } from './data/buildables';
-import { FORTIFIED, GONE, grows, OUTER, PHASES, phaseOf, PLANS, type Drawing, type Phase } from './data/phases';
+import { BUILDABLE_BY_ID, crossing, footprintsMeet, sizeFor } from './data/buildables';
+import { AFLOAT, CITY, FORTIFIED, GONE, grows, OUTER, PHASES, phaseOf, PLANS, QUAYSIDE, type Drawing, type Phase } from './data/phases';
 import { livesIn } from './data/villagers';
 import { levelFromXp } from './data/ranks';
 import { placesIn } from './data/worlds';
@@ -14,6 +14,7 @@ import { isLaid, visitedGroundAt, visitedValley } from './ground';
 import { standingIn, type Standing } from './claims';
 import { useGameStore, type GameState } from './store/gameStore';
 import { RIDDLES } from './wilds/field/riddles';
+import { TRADED } from './wilds/harbor/trade';
 import type { ClaimedPlot, PlacedBuilding, Settlement } from './types';
 
 type Rot = 0 | 1 | 2 | 3;
@@ -33,7 +34,10 @@ export const hasFor = (world: string, st: Pick<GameState, 'villagers' | 'xp'>) =
   folk: st.villagers.filter((v) => livesIn(v) === world).length, building: levelFromXp(st.xp.building ?? 0),
 });
 /** whether the player has found out how such a thing is built */
-export const knows = (_: Drawing, { places }: Pick<GameState, 'places'>): boolean => places.riddles.length >= RIDDLES.length;
+export const knows = (drawing: Drawing, { places }: Pick<GameState, 'places'>): boolean => (
+  // (whoever has traded with the captain in the Lantern Harbor once has asked her about her river ports as well)
+  drawing === 'fort' ? places.riddles.length >= RIDDLES.length : Object.keys(places.taken).some((key) => key.startsWith(TRADED))
+);
 /** whether all is there that it takes */
 export function canGrow(world: string, st: Pick<GameState, 'villagers' | 'xp' | 'settlements' | 'canAfford' | 'places'>): boolean {
   const s = st.settlements[world], next = s && nextPhase(world, s);
@@ -75,6 +79,9 @@ export interface Site {
   goes?: ReadonlySet<string>;
 }
 
+/** whether the plan has it by the river, and only there: a ship, a mill, a bridge */
+const joinsRiver = (type: string): boolean => !!BUILDABLE_BY_ID[type]?.afloat;
+
 /** the spots round one, the nearest first */
 const around = (far: number): { x: number; z: number }[] => {
   const all: { x: number; z: number }[] = [], n = Math.floor(far / STEP);
@@ -115,10 +122,15 @@ export function lotsFor(tier: number, { claim, gate, pieces, standing, heightAt,
       if (!fixed && (Math.hypot(Math.max(0, Math.abs(x - claim.x) - wide / 2), Math.max(0, Math.abs(z - claim.z) - deep / 2)) < MIDDLE || onTheWay(x, z, wide, deep))) continue;
       // (what lies out before the walls leaves them room, whether they stand already or not)
       if (out && Math.abs(x - middle.x) < OUTER + wide / 2 && Math.abs(z - middle.z) < OUTER + deep / 2) continue;
+      // (nor does anything stand where the river and its quay will be: `right` of it is how far it is to their side; nor where the walls of a city will be)
+      const right = [x - middle.x, middle.z - z, middle.x - x, z - middle.z][gate], front = [z - middle.z, x - middle.x, middle.z - z, middle.x - x][gate];
+      const half = { side: (gate % 2 ? deep : wide) / 2, fore: (gate % 2 ? wide : deep) / 2 };
+      if (out && !fixed && ((tier < AFLOAT && right + half.side > QUAYSIDE) || right - half.side < CITY.left || front - half.fore < CITY.back || front + half.fore > CITY.front)) continue;
       const isFree = [...pieces, ...lots].every((b) => (
         (joins && b.type.startsWith('mc')) || crossing(own, b) || !footprintsMeet(b, sizeFor(b.type, b.rot), { x, z }, [wide + 2 * apart, deep + 2 * apart])
       )) && standing.every((s) => Math.hypot(Math.max(Math.abs(s.x - x) - wide / 2, 0), Math.max(Math.abs(s.z - z) - deep / 2, 0)) >= (fixed ? s.r / 2 : s.r));
       if (!isFree) continue;
+      if (joinsRiver(type) && ![...pieces, ...lots].some((b) => BUILDABLE_BY_ID[b.type]?.flows && footprintsMeet(b, sizeFor(b.type, b.rot), own, [0.1 + wide, 0.1 + deep]))) continue;
       const y = heightOf(x, z);
       if (y === null) continue;
       lots.push({ ...own, y });

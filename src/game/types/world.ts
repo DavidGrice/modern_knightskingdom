@@ -104,6 +104,9 @@ export interface Buildable {
   /** So thin that another such piece may run through it, as two of them do at a corner (buildables/footprints.ts's
    *  crossing). */
   crosses?: true;
+  /** it is water that something can be on or over, and this is such a thing (a ship, a bridge, a mill): they stand in one place */
+  flows?: true;
+  afloat?: true;
   /** It closes a gap in a ring of walls though it is none itself: walls meet it, and raiders who are shut out batter it
    *  (walls.ts's isRampart). */
   seals?: true;

@@ -67,6 +67,11 @@ const TOWN: Readonly<Record<string, Looks>> = {
 export const TOWN_HOUSES: Readonly<Record<string, Build>> = Object.fromEntries(Object.entries(TOWN).map(([color, looks]) => [color, cottage(looks, 2)]));
 /** what each of them is called in the catalogue, by its color */
 export const townHouse = (color: string): string => `town_house_${color.toLowerCase()}`;
+/** A house of the harbor, of tarred boards, and the mill on the river, whose wheel is behind it (components/world/Watermill.tsx). */
+export const HARBOR_HOUSE = cottage({ foot: [STONE[2], STONE[1]], wall: ['#4d5a58', '#566562'], frame: '#d8c9a0', roof: '#7e3528', door: ['#a3352b', '#b03a30'], panes: '#e8e4d8' }, 2);
+export const WATERMILL = cottage({ foot: [STONE[1], STONE[2]], wall: ['#d9c9a3', '#cfbd94'], frame: WOOD[1], roof: '#4a5a52', door: [WOOD[0], WOOD[2]], panes: WOOD[2] }, 2);
+/** where the axle of that wheel comes out of the wall (metres, from the middle of the mill) */
+export const WHEEL_AT = { x: -0.4, y: 2.25, z: -layOut(WATERMILL).size[2] / 2 - 0.1 };
 /** their doors, in the face of the wall, at half a man's height */
 export const COTTAGE_DOOR = (() => {
   const [wide, , deep] = layOut(COTTAGE).size, stud = STUD_UNITS * UNIT;

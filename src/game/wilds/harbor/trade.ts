@@ -22,7 +22,9 @@ export const cargo = memoLast((day: number): { wares: readonly Ware[]; wants: It
   const wanted = WANTED.filter((item) => !wares.some((ware) => ware.item === item)), wants = wanted[Math.floor(rnd() * wanted.length)];
   return { wares, wants, pays: SELL_PRICES[wants]! * 1.5 };
 });
-export const wareKey = ({ item }: Ware): string => `ware ${item}`;
-export const WANTS_KEY = 'ware wanted';
+/** what every key begins with under which a trade with her is kept (PlacesMemory.taken) */
+export const TRADED = 'ware ';
+export const wareKey = ({ item }: Ware): string => `${TRADED}${item}`;
+export const WANTS_KEY = `${TRADED}wanted`;
 /** those of them that are still to be had */
 export const waresLeft = (places: Pick<PlacesMemory, 'taken'>, today: number): Ware[] => cargo(today).wares.filter((ware) => isThere(wareKey(ware), 1, places, today));

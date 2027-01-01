@@ -152,6 +152,8 @@ export const INTERIORS: Record<string, InteriorDef> = {
   },
   cottage: cottage('cottage', 'the cottage', 'the Cottage'),
   stone_cottage: cottage('stone_cottage', 'the stone cottage', 'the Cottage'),
+  harbor_house: cottage('harbor_house', 'the harbor house', 'the Harbor House'),
+  watermill: { ...cottage('watermill', 'the water mill', 'the Water Mill'), shelter: undefined },
   ...Object.fromEntries(Object.keys(TOWN_HOUSES).map((color) => [townHouse(color), cottage(townHouse(color), `the ${color.toLowerCase()} town house`, 'the Town House')])),
   // where the village has its supper and spends the evening (game/tavern.ts), at two long tables. The hearth is on the side that
   // the chimney is on
@@ -322,7 +324,7 @@ export const INTERIORS: Record<string, InteriorDef> = {
 };
 
 /** what somebody's own home is called */
-export const NAMED: Readonly<Record<string, string>> = { hut: 'Hut', cottage: 'Cottage', stone_cottage: 'Cottage', ...Object.fromEntries(Object.keys(TOWN_HOUSES).map((color) => [townHouse(color), 'House'])) };
+export const NAMED: Readonly<Record<string, string>> = { hut: 'Hut', cottage: 'Cottage', stone_cottage: 'Cottage', harbor_house: 'House', ...Object.fromEntries(Object.keys(TOWN_HOUSES).map((color) => [townHouse(color), 'House'])) };
 
 /** what the door of a building is called: by whoever lives there, if somebody does */
 export function doorLabelOf({ type, owner }: PlacedBuilding, villagers: readonly Villager[]): string {

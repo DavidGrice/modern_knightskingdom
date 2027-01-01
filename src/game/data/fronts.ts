@@ -27,6 +27,8 @@ const FRONTS: Readonly<Record<string, number>> = {
   hut: 0,
   cottage: 0,
   stone_cottage: 0,
+  harbor_house: 0,
+  watermill: 0,
   ...Object.fromEntries(Object.keys(TOWN_HOUSES).map((color) => [townHouse(color), 0])),
   tent: 0,
   paddock: 0,

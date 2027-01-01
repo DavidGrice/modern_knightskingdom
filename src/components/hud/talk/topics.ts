@@ -140,7 +140,7 @@ function welcome(id: string, name: string, st: GameState): Topic[] {
 }
 
 /** where one finds out how such a thing is built */
-const DRAWN: Readonly<Record<Drawing, string>> = { fort: "The First Builders' riddles solved, which tell how a wall stands for good" };
+const DRAWN: Readonly<Record<Drawing, string>> = { fort: "The First Builders' riddles solved, which tell how a wall stands for good", harbor: "A trade with the captain in the Lantern Harbor, who knows how a quay is built" };
 /** How the settlement can grow: what the next phase brings, and what it takes. */
 function growth(world: string, st: GameState): Topic[] {
   const s = st.settlements[world], next = nextPhase(world, s);

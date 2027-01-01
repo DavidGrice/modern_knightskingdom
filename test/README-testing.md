@@ -646,9 +646,9 @@ const s = __kk.getState(); __kk.setState({ unlocks: [...new Set([...s.unlocks, '
 - [ ] Nothing in it stands in anything else, and one walks in between the two torches at the front, round the quintain and over the bridge.
 - [ ] Undo takes all 21 away at once and gives the materials back.
 
-## 29. Settlements that grow: from a camp to a market town
+## 29. Settlements that grow: from a camp to a river port
 
-From `claude/settlement-phases`, the first two of five parts of your plan "From a camp to a city". The rules are in `docs/rules/settlements.md`. **Nobody has seen it in the game yet:** the houses are known from drawings, the places of the houses from plans on level ground. Whether the real ground round each settlement has room for the fields, the mill, the pond and the chapel is the first thing to find out.
+From `claude/settlement-phases`, the first three of five parts of your plan "From a camp to a city". The rules are in `docs/rules/settlements.md`. **Nobody has seen it in the game yet:** the houses are known from drawings, the places of the houses from plans on level ground. The ground was measured in the game on January 1, 2027 (an older version of it): all three places are level for 40 m and more to most sides. Whether every piece really finds its place there is the first thing to find out.
 
 **How to see it:** go to the Old Ruins (`template-08`), the Frozen Pass (`template-07`) or the siege camp (`template-04`), with a save that has a settlement there. Without one, stand there and type `__kksettlements.found('template-08')` in the console: it is founded for nothing, with the people who come with it. `__kksettlements.grow('template-08')` takes it one phase further for nothing, and `__kksettlements.nextDay()` finishes what is being built.
 
@@ -658,18 +658,23 @@ From `claude/settlement-phases`, the first two of five parts of your plan "From 
 - [ ] **A village:** 8 people, 60 planks, 60 stone and level 3 in building. A tavern, a smithy, a market stall, an infirmary, a chapel, six trees and three more cottages. The tents are gone.
 - [ ] **A fort:** 10 people, 40 planks, 160 stone, 10 iron bars, and all riddles of the First Builders' Field solved (the founder says so). The stakes come down and walls of stone go up a little further out: a corner tower at each end, the Lion Gate in front, and a smaller gate between two towers at the back. The huts make room for a weapons tower, a jail and two houses with two floors; four more such houses and two crossbow stations stand before the walls.
 - [ ] **A market town:** 12 people, 120 planks, 120 stone and level 5 in building. A fountain with water in it, lanterns that burn, three more market stalls before the gate, a storehouse, a scribe's house and three more houses.
+- [ ] **A river port:** 14 people, 160 planks, 80 stone, 20 iron bars, and a trade with the captain in the Lantern Harbor. None of the places has water, so a river of about 47 m is laid beside the town, to the right as one looks out of the gate: a quay with cranes, a trader's ship, a rowboat, three bridges with torches, a water mill, a lighthouse with a fire, a ravens' tower and two harbor houses.
+- [ ] The river: its water drifts and lies within its banks, its ends are round, and the lengths join without a gap. One wades through it, and walks and rides over the bridges. The villagers go round it.
+- [ ] The ship sits in the water and not on it, and sways a little. Three gulls fly round its mast by day, and none by night or in the rain. (They are the original's parrot in white: do they pass for gulls?)
+- [ ] The wheel of the water mill stands over the water, turns, and turns faster while it rains.
+- [ ] At home a river can be laid by lengths with an end at either side, and ship, rowboat, mill and bridge can be set down on it.
 - [ ] The town houses come in six colorings, and all of it can be built at home too: six town houses, fountain, lantern, cottages, well, tent, pond, paddock and the gateway for a palisade. Inside, a town house has one room.
 - [ ] The walls of stone are closed all round, stand on the ground everywhere, and both gates open, shut and let people and riders through. At the Frozen Pass the trees and rocks that were in their way stand further out.
 - [ ] The wall of stakes is closed all round, but for where a tree or a rock stands in it (the Frozen Pass has some there). One gets out through its gateway on foot and on horseback, and its people do too. (It cannot be shut. The fort gets a gate that can.)
 - [ ] Nothing hangs in the air or sinks into the ground out before the wall, and nothing stands on the road, in water or in a rock.
 - [ ] The people who live there sleep in the tents, huts and cottages. Inside a cottage there is a fireplace, a bed, a chest and a table.
 - [ ] The swans swim round the pond, look where they swim, and rest now and then.
-- [ ] A hamlet has room for 8 people and 5 guards, a village for 10 and 6, a fort for 12 and 7, a market town for 14 and 8. From the village on they hold out for three days against raiders, smaller ones for two.
-- [ ] A hamlet makes 2 of its own goods a day, a village 4, a fort 6, a market town 8: wheat at the ruins, iron ore at the pass, planks at the camp. They come with its gold, for five days at the most.
+- [ ] A hamlet has room for 8 people and 5 guards, a village for 10 and 6, a fort for 12 and 7, a market town for 14 and 8, a river port for 16 and 9. From the village on they hold out for three days against raiders, smaller ones for two, a river port for four.
+- [ ] A hamlet makes 2 of its own goods a day, a village 4, a fort 6, a market town 8, a river port 10: wheat at the ruins, iron ore at the pass, planks at the camp. They come with its gold, for five days at the most.
 - [ ] The lore's page "The realm" says what each settlement is and what comes next. The chronicle, the villagers, people on the road and, if you are elsewhere, a raven tell that it has grown.
-- [ ] Frames a second in a market town with everything in view, by day and at night: tell us, before the walls of the city are built.
+- [ ] Frames a second in a river port with everything in view, by day and at night: tell us, before the walls of the city are built.
 
-**Not in it yet:** the bridge with torches, which the plan had in the village. It comes with the river port, where there is water for it to cross.
+**Another place than in the plan:** the bridge with torches, which it had in the village, came with the river.
 
 ## Mended while testing
 

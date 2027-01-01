@@ -43,6 +43,8 @@ const STYLES: Readonly<Record<string, Style>> = {
   hut: { floor: { boards: WOOD }, walls: onStone(DAUB), ceiling: ['#cfa73a', '#c59b30'], beams: WOOD[2] },
   cottage: { floor: { boards: WOOD }, walls: onStone(['#e6d5a4', '#dcc68c']), ceiling: WOOD, beams: WOOD[2] },
   stone_cottage: { floor: { flags: ['#8f8f8f', '#a3a29a'] }, walls: onStone(['#b9b4a6', '#c4bfb1', '#a9a497']), ceiling: WOOD, beams: WOOD[2] },
+  harbor_house: { floor: { boards: WOOD }, walls: onStone(['#8a8f88', '#7d837c'], 3), ceiling: WOOD, beams: WOOD[2] },
+  watermill: { floor: { boards: WOOD }, walls: onStone(['#d9c9a3', '#cfbd94'], 3), ceiling: WOOD, beams: WOOD[2] },
   ...Object.fromEntries(Object.keys(TOWN_HOUSES).map((color): [string, Style] => [townHouse(color), { floor: { boards: WOOD }, walls: onStone(['#efe6cf', '#e4d9bf'], 3), ceiling: WOOD, beams: WOOD[2] }])),
   tavern: { floor: { boards: WOOD }, walls: onStone(DAUB, 3), ceiling: WOOD, beams: WOOD[2] },
   infirmary: { floor: { boards: WOOD }, walls: onStone(['#e8e4d8', '#dfdacb']), ceiling: WOOD, beams: WOOD[2] },

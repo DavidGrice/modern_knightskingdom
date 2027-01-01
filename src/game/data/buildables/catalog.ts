@@ -17,8 +17,9 @@ import { GATE, GATEHOUSE, just, layOut, type Build } from '../builds';
 import { CAMPFIRE, ridgeTent } from '../campBuilds';
 import { HUT, INFIRMARY, LONG_TABLE, PALISADE, STABLE, STOCKPILE, STOREHOUSE, TAVERN } from '../farmBuilds';
 import { BED, railOf } from '../hallBuilds';
+import { LIGHTHOUSE, QUAY, RIVER, RIVER_END, ROWBOAT, TRADE_SHIP } from '../harborBuilds';
 import { CHAPEL, LION_GATE, RAVEN_TOWER, SCRIBES_HOUSE, WINDMILL } from '../landmarkBuilds';
-import { COTTAGE, FOUNTAIN, LANTERN, PADDOCK, STAKE_GATE, STONE_COTTAGE, SWAN_POND, townHouse, TOWN_HOUSES, WELL } from '../townBuilds';
+import { COTTAGE, FOUNTAIN, HARBOR_HOUSE, LANTERN, PADDOCK, STAKE_GATE, STONE_COTTAGE, SWAN_POND, townHouse, TOWN_HOUSES, WATERMILL, WELL } from '../townBuilds';
 import { fieldAt, MARKET_STALL, SMITHY } from '../workBuilds';
 import { drawnAt, fileOf, pictureOf, urlOf, type ModelFile } from '../modelSizes';
 import { GRID, STUD } from './region';
@@ -333,6 +334,15 @@ const PREFABS: Buildable[] = [
     id: townHouse(color), name: `${color} Town House`, mark: 'keep', ...built(house), sleeps: true,
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 6, plank: 22, stone: 14 }, buildXp: 60, requiresUnlock: 'mining' })),
+  { id: 'harbor_house', name: 'Harbor House', mark: 'keep', ...built(HARBOR_HOUSE), sleeps: true,
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 10, plank: 24, stone: 12 }, buildXp: 60, requiresUnlock: 'mining' },
+  { id: 'watermill', name: 'Water Mill', mark: 'waves', ...built(WATERMILL), afloat: true,
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 16, plank: 24, stone: 14 }, buildXp: 70, requiresUnlock: 'mining' },
+  { id: 'lighthouse', name: 'River Lighthouse', mark: 'sun', ...built(LIGHTHOUSE),
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 40, plank: 6, iron_bar: 2 }, buildXp: 80, requiresUnlock: 'mining' },
   // one lies in it on the ground, as in the open but out of the rain
   { id: 'tent', name: 'Tent', mark: 'moon', ...built(ridgeTent()), sleeps: true,
     category: 'essentials', snap: GRID, stackable: false,
@@ -350,6 +360,22 @@ const PREFABS: Buildable[] = [
   { id: 'lantern', name: 'Lantern', mark: 'sun', ...built(LANTERN),
     category: 'essentials', snap: 1, stackable: false,
     cost: { stone: 2, iron_bar: 1 }, buildXp: 10, requiresUnlock: 'smithing' },
+  // a river is laid by lengths, and what floats on it stands over those
+  { id: 'river', name: 'River', mark: 'waves', ...built(RIVER), flows: true, goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 20 }, buildXp: 30, requiresUnlock: 'mining' },
+  { id: 'river_end', name: 'River End', mark: 'waves', ...built(RIVER_END), flows: true, goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 14 }, buildXp: 20, requiresUnlock: 'mining' },
+  { id: 'quay', name: 'Quay', mark: 'waves', ...built(QUAY), goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 16, plank: 4, iron_bar: 1 }, buildXp: 30, requiresUnlock: 'mining' },
+  { id: 'trade_ship', name: 'Trading Ship', mark: 'waves', ...built(TRADE_SHIP), afloat: true, goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { wood: 20, plank: 60, flowers: 4 }, buildXp: 90, requiresUnlock: 'mining' },
+  { id: 'rowboat', name: 'Rowboat', mark: 'waves', ...built(ROWBOAT), afloat: true, goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { wood: 2, plank: 8 }, buildXp: 15 },
   { id: 'paddock', name: 'Paddock', mark: 'horse', ...built(PADDOCK), goneRound: true,
     category: 'decor', snap: GRID, stackable: false,
     cost: { wood: 4, plank: 14 }, buildXp: 25 },
@@ -429,7 +455,7 @@ const PREFABS: Buildable[] = [
   { id: 'oc6095-1', name: 'Skeleton Display', ...castle('buildings/oc6095-1'),
     category: 'prefab', snap: GRID, stackable: false,
     cost: { stone: 6, wood: 2 }, buildXp: 25, requiresUnlock: 'building2' },
-  { id: 'oc6096b5', name: 'Springboard', ...castle('buildings/oc6096b5'),
+  { id: 'oc6096b5', name: 'Springboard', ...castle('buildings/oc6096b5'), afloat: true,
     category: 'prefab', snap: GRID, stackable: false,
     cost: { wood: 10, plank: 4 }, buildXp: 35, requiresUnlock: 'building2' },
   // the tallest of the original's arches, with a portcullis in it: a castle's gatehouse...
