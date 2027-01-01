@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(audio, 'play').mockImplementation((() => null) as never);
   flames = [];
-  vi.spyOn(audio, 'playAt').mockImplementation(((...args: unknown[]) => { flames.push(args); return null; }) as never);
+  vi.spyOn(audio, 'playAt').mockImplementation(((...args: unknown[]) => { if (args[0] === 'flame') flames.push(args); return null; }) as never);
   roll = 0.1; // under the spread chance; picks the first of a short list
   vi.spyOn(Math, 'random').mockImplementation(() => roll);
   game().newGame(HERO as never);

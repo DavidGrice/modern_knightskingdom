@@ -51,7 +51,7 @@ let now = 900_000;
 beforeEach(() => {
   vi.spyOn(gameClock, 'now').mockImplementation(() => now);
   vi.spyOn(audio, 'play').mockImplementation(((name: string) => { sounds.push(name); return null; }) as never);
-  vi.spyOn(audio, 'playAt').mockImplementation((() => null) as never);
+  vi.spyOn(audio, 'playAt').mockImplementation(((name: string) => { if (name === 'brick_collide') sounds.push(name); return null; }) as never); // (bricks fall where they stood)
   game().newGame(HERO);
   useGameStore.setState({ notify: (m: string) => { notes.push(m); }, nodes: [] } as never);
   game().addItems({ stone: 400, plank: 100, wood: 100, iron_bar: 10 });

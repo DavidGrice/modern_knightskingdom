@@ -725,6 +725,66 @@ From `claude/character-voices`. The rules are in `docs/rules/voices.md`.
 
 **Not in it:** new voices for Marit, Captain Yrsa and Mistress Hawise, two lines of the captains who are women, and the children.
 
+## 32. More than sixty known faults, mended
+
+From `claude/known-faults`. What was wrong is no longer on the list in `docs/known-faults.md`; what is left there is still wrong. **Nobody has seen any of it in the running game:** each was mended from the code and is held by a test. So look above all for what a mend may have broken beside it.
+
+**How to see it:** a grown homestead with walls, a gate, a stable, guards and a few villagers, best a copy of an old save. `__kkdirectors.raidForce.current = true` in the evening brings a raid, `__kkSiege.begin()` the dragon, `__kkDamagePlayer(999)` knocks you out, `__kksiege` is the siege of a stronghold and `__kkcampaign` what runs in Richard's challenges.
+
+**Saves, and going on where one was**
+
+- [ ] An old save loads with everything in it. Save, leave and load: you stand where you stood at home (up to 200 meters from its middle), not at the old spot, and not inside anything you have built there.
+- [ ] A save that is damaged in one entry is loaded without that entry, and the menu says that something was left out. (Make a copy, and give one building `"x": "abc"` in it.)
+- [ ] Load a second game without loading the page again: its story lines are said, no arrow of the first game flies on, no words of a ceremony from before.
+- [ ] "Not saved" goes away as soon as the game has been saved. Play time stands still in a hidden tab.
+- [ ] A villager is where they had got to when you come home from elsewhere, and a merchant has earned meanwhile.
+- [ ] Gold you pay for land or a shield does not go down in "earned in all". Pushing against a wall makes no distance.
+
+**Windows and the controller**
+
+- [ ] With a controller only: the title, signing in as a guest, making a knight, the options, a pause, the deeds, the help, and back. B goes one step back. A button that is held as a window opens presses nothing in it. With two controllers plugged in, the one you used last counts.
+- [ ] Open the options, the deeds and the help from the pause in the middle of a raid: the world is still there behind them, and at once again when you close them.
+- [ ] Take one model away from `public/assets/`: only that thing is missing, and the rest of the world stands.
+- [ ] After a ceremony the camera is back where it was before (the second round still found it behind you). No offer of land shows during it.
+
+**Your own people and walls**
+
+- [ ] Villagers, the merchant and settlers go through gates and doors, and round walls. At a gate that is shut they pass all the same. Wall somebody in: they wait three seconds, and are let through then.
+- [ ] In narrow places (between trees, a rock beside a table, the gap between hall and castle wall) nobody stays stuck, and nobody trembles on the spot.
+- [ ] A yard is said to be closed where nobody can walk in, also with walls turned freely and away from the middle, and not where there is a gap one fits through.
+- [ ] A table or a tavern that no way leads to is nobody's in the Roster, and they eat by the fire.
+
+**Raids, guards, the dragon and Cedric**
+
+- [ ] The raiders' ram makes for the gate that bars their way and not for a garden door. It strikes a wall wherever its head is.
+- [ ] A raider on a ladder climbs over the battlements. None wanders about lost on the far side, and a skeleton from afar comes round to the open gate.
+- [ ] While you are in a house, raiders and skeletons wait at its door; none is in the room with you.
+- [ ] Stand in a stall of the stable: they come in at its open front.
+- [ ] Get knocked out far from home: the foes there are gone, those in other places are not. A dragon over the homestead is gone as you wake.
+- [ ] Leave home in the middle of a dragon's attack or a raid. The attack goes on there and ends, and is not there from the beginning when you come back. A raid that neither side can win is settled after four minutes, and so are the men whom Cedric leaves behind.
+- [ ] The dragon comes with the horn alone, without Cedric's war cry, and whoever screams lives at home. Each of the great attacks comes at most once in a night.
+- [ ] Two guards at one tower and three at one long wall stand beside each other. A rally point called at a house lands before it. A guard who takes up another trade gives the weapon back to the Armory.
+- [ ] Villagers who fight turn to the next foe at once, and strike nobody up on a wall from its foot.
+
+**Building**
+
+- [ ] Take away a lower piece: what stood on it comes to rest on what is below, or on the ground. Put the piece back, and everything is on it as it was. (What already hung in the air in an old save stays there.)
+- [ ] The Grand Keep can be turned as it is laid and as it is moved, and its walls, its gate, the guards' posts and the way out of its hall go round with it.
+- [ ] In the build list no large piece is called "Castle Piece" for 6 stone that the workshop should give. What was built of them before still stands.
+- [ ] Two castle walls laid crosswise both stand on the ground. The doors and windows among the original's bricks open and shut.
+- [ ] The build view looks down at the same angle over hills.
+- [ ] Builders pass over a ruin that the stores cannot pay for, and go on.
+- [ ] The castle's taxes count the people of the homestead alone.
+
+**Siege camps and Richard's challenges**
+
+- [ ] A stronghold: the camp offers the engine that it then sets up, says when there is no room, and does not stand in what you built. A gatehouse that is battered down is rubble. No building and no claim within the band's walls.
+- [ ] Shots and people are stopped by the engine of an enemy crew, and it stands on when its man has fallen.
+- [ ] At a challenge ground the way home takes a key that is held, a second and a half.
+- [ ] The third: the cannon cannot be built on its own mark. The fourth: nobody walks or shoots through Cedric's tower, nothing can be built in its way or the soldiers' until the challenge is passed, and one is told why. Afterward the cannon and the catapult are gone from the road once you are thirty meters off.
+
+**Not mended, and why:** the Springboard and the Drawbridge Front need the original's models. Raiders wade through a ditch that leaves them no other way, or a moat would make a raid endless. How a raid is reckoned without you, and whether your hired crews may hit your own ram, are for David to decide. The sections of `docs/known-faults.md` on windows, people and the world, speed and tidying were not part of this.
+
 ## Mended while testing
 
 On December 31, 2026 commit `d809f63` was played through in Chrome on David's PC (RTX 2070, 1360 by 599, quality "Ultra" unless it says otherwise), as a guest. Sections 2 to 7, 9 and 11 to 13 were gone through, and of 15 to 19 what is told below; sound was off, and none of it was seen on a real phone.
@@ -774,5 +834,5 @@ In the night of January 1, 2027, the same way, in "Glass" unless it says otherwi
 - [ ] After a journey Tam stood right before one's eyes. He is a step behind now.
 - [ ] A crate stood in the middle of the way on the Ember Isle, and the lines of the war's ending had no room between them.
 
-**Not mended:** at the camp of a settlement one of the settlers stood on top of a tent for a while; after a ceremony one still sees oneself from behind until one changes it back.
+**Not mended:** at the camp of a settlement one of the settlers stood on top of a tent for a while. (After a ceremony one still saw oneself from behind: that is mended since, in section 32.)
 
