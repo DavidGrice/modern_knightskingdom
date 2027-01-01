@@ -5,7 +5,7 @@ import { activeTerrainExclusions, terrainBlocks } from '../navTerrain';
 import { frameOf, STEP_UP } from '../playerPhysics/body';
 import { waterworks } from '../waterworks';
 import { getMountedRegion, groundYIn, isBeneath, visitedGroundAt } from '../ground';
-import { barredAt, within, type Round, type Solid } from '../solidGeometry';
+import { barredAt, roomFor, within, type Body, type Round, type Solid } from '../solidGeometry';
 import { solidsIn, standingSolids } from '../solids';
 import { onRoad } from '../data/road';
 import { hasSettlementRoad, onSettlementRoad } from '../data/settlementRoads';
@@ -39,6 +39,10 @@ const BY_A_BENCH = 0.2;
  *  route detours far out of the way to touch one. */
 const ROAD_STEP_MULT = 0.6;
 
+/** Between two blocked cells one goes slantwise only if any other way is longer by so many: it is as narrow as a way can be
+ *  (cells). And so it is with a cell by a tree or a rock (besideRounds). */
+const SQUEEZE = 20;
+
 /** Straight through a gap is no way for whoever is no slimmer than this: less than any of them is, who may be up against a wall
  *  where they are (metres to every side). */
 export const SLIM = 0.3;
@@ -46,6 +50,12 @@ export const SLIM = 0.3;
 const AS_WIDE = frameOf(false).r;
 /** how many cells from a spot an open one is looked for, and for how many spots the one that was found is kept */
 const NEAR_BY = 6, SPOTS_KEPT = 64;
+/** The open cell a way to a spot leads to, and the corners there are to go round from there to the spot itself (cellToGoBy) */
+interface GoBy { cell: [number, number]; corners: { x: number; z: number }[] }
+/** as many cells from where a way ends no tree or rock is gone round: one works at it there */
+const AT_WORK = 3;
+/** the steps in which a way is felt out of a nook (metres) */
+const STEP = 0.25;
 /** how much ground a way is looked for on, before it is given up (square metres): more cells of a finer grid */
 const SEARCHED = 4000;
 
@@ -117,6 +127,8 @@ export class NavGrid {
   private readonly recentreAt: number;
 
   private blocked: Uint8Array;
+  // ...and which of its cells are blocked by what the open ones may come close to: water, the rock round a mine, a bench
+  private close: Uint8Array;
   // what the obstacle grid was last made of (rebuild): all that is solid in its world, the water that has been cut there
   // (waterworks.rev), and the ground they stand on
   private builtFrom: { solids: readonly Solid[]; water: number; ground: Float32Array | null } | null = null;
@@ -124,11 +136,13 @@ export class NavGrid {
   private benches: readonly Solid[] = [];
   // the mask a wide walker plans on (wideMask), with the obstacle mask and the trees and rocks it was made from
   private wide: { from: Uint8Array; standing: readonly Round[]; mask: Uint8Array } | null = null;
+  // the cells by the trees and rocks (besideRounds), with those, and where the grid's middle was
+  private rough: { standing: readonly Round[]; x: number; z: number; mask: Float32Array } | null = null;
   // which cells a walker can get between at all (regionOf): the grid's regions, with the obstacle mask and the height
-  // field they were told apart on
-  private regions: { from: Uint8Array; heights: Float32Array | null; of: Int32Array } | null = null;
+  // field they were told apart on, and once somebody has asked (landFrom), how many cells are in each
+  private regions: { from: Uint8Array; heights: Float32Array | null; of: Int32Array; cells?: Int32Array } | null = null;
   // which open cell one comes from to a spot that is in no open one (cellToGoBy), for the spots last asked about
-  private besides = new Map<string, [number, number] | null>();
+  private besides = new Map<string, GoBy | null>();
 
   // Phase 2, iteration 2.5 — ground-height field, window-mode grids only.
   // null means "no height data yet" (nothing mounted, or nothing mounted
@@ -200,6 +214,7 @@ export class NavGrid {
 
     const n = this.dim * this.dim;
     this.blocked = new Uint8Array(n);
+    this.close = new Uint8Array(n);
     this.gScore = new Float32Array(n);
     this.fScore = new Float32Array(n);
     this.cameFrom = new Int32Array(n);
@@ -344,8 +359,9 @@ export class NavGrid {
   }
 
   /** Whether the straight way from one point to another is open: no cell it goes over is blocked. What lies outside of the grid
-   *  is taken to be. */
-  isOpenTo(ax: number, az: number, bx: number, bz: number): boolean {
+   *  is taken to be. `clear`: nor is any by a tree or a rock (besideRounds). */
+  isOpenTo(ax: number, az: number, bx: number, bz: number, clear = false): boolean {
+    const rough = clear ? this.besideRounds() : null;
     const u = (ax - this.originX + this.halfExtent) / this.cellSize, v = (az - this.originZ + this.halfExtent) / this.cellSize;
     const du = (bx - ax) / this.cellSize, dv = (bz - az) / this.cellSize;
     let i = Math.floor(u), j = Math.floor(v);
@@ -353,7 +369,7 @@ export class NavGrid {
     // how far along the way it crosses into the next cell to the side, and into the next one ahead (0 to 1)
     let nextI = di ? (i + (di > 0 ? 1 : 0) - u) / du : Infinity, nextJ = dj ? (j + (dj > 0 ? 1 : 0) - v) / dv : Infinity;
     for (;;) {
-      if (i >= 0 && j >= 0 && i < this.dim && j < this.dim && this.blocked[this.idx(i, j)]) return false;
+      if (i >= 0 && j >= 0 && i < this.dim && j < this.dim && (this.blocked[this.idx(i, j)] || rough?.[this.idx(i, j)])) return false;
       if (Math.min(nextI, nextJ) > 1) return true;
       if (nextI < nextJ) {
         i += di;
@@ -386,12 +402,8 @@ export class NavGrid {
     this.builtFrom = { solids, water, ground };
     this.benches = solids.filter(({ goneRound }) => goneRound);
     this.besides.clear();
-    this.blocked = this.rock && ground ? this.rock.slice() : new Uint8Array(this.dim * this.dim);
-    // (a door is too narrow for a cell: one that stands open is no obstacle at all, or it would be shut to everybody)
-    for (const s of solids) if (!s.narrow) this.stampSolid(s, ground);
-
-    // Phase 2, iteration 2.1 — stamp terrain exclusions (water) in AFTER
-    // building obstacles, on top of them. Wave 12: the list is now the static
+    this.close = this.rock && ground ? this.rock.slice() : new Uint8Array(this.dim * this.dim);
+    // Phase 2, iteration 2.1 — terrain exclusions (water). Wave 12: the list is now the static
     // table PLUS whatever the player has dug, which is why this reads
     // activeTerrainExclusions() rather than the raw array.
     for (const ex of activeTerrainExclusions()) {
@@ -405,10 +417,20 @@ export class NavGrid {
       const j1 = Math.min(this.dim - 1, this.toCellZ(ez1));
       for (let i = i0; i <= i1; i++) {
         for (let j = j0; j <= j1; j++) {
-          if (terrainBlocks(this.toWorldX(i), this.toWorldZ(j), this.region)) this.blocked[this.idx(i, j)] = 1;
+          if (terrainBlocks(this.toWorldX(i), this.toWorldZ(j), this.region)) this.close[this.idx(i, j)] = 1;
         }
       }
     }
+    this.blocked = this.close.slice();
+    // (a door is too narrow for a cell: one that stands open is no obstacle at all, or it would be shut to everybody)
+    for (const s of solids) if (!s.narrow) this.stampSolid(s, ground);
+  }
+
+  /** Whether one can go slantwise from an open cell to another between these two, which are both blocked. No part of an open
+   *  cell is within AGENT_RADIUS of a wall, and so neither is the corner in which the two open ones meet. But there may be water
+   *  up to it, or a bench as good as. */
+  private isBetween(one: number, other: number): boolean {
+    return !!this.blocked[one] && !!this.blocked[other] && !this.close[one] && !this.close[other];
   }
 
   /**
@@ -471,7 +493,9 @@ export class NavGrid {
         if (ground && (y + y1 - ground[cell] <= low || y + y0 - ground[cell] >= WALK_HIGH)) return;
         const gapU = Math.abs(dx * cos - dz * sin) - h * (ax + az) - hx, gapV = Math.abs(dx * sin + dz * cos) - h * (ax + az) - hz;
         const off = y + y1 - (ground ? ground[cell] : level) <= WALK_LOW ? BY_A_BENCH : AGENT_RADIUS;
-        if (Math.max(Math.abs(dx) - h - ex, Math.abs(dz) - h - ez, gapU, gapV) <= off) this.blocked[cell] = 1;
+        if (Math.max(Math.abs(dx) - h - ex, Math.abs(dz) - h - ez, gapU, gapV) > off) return;
+        this.blocked[cell] = 1;
+        if (off < AGENT_RADIUS) this.close[cell] = 1;
       });
     }
   }
@@ -482,6 +506,23 @@ export class NavGrid {
     this.forCellsBy(x, z, r, r, (cell, dx, dz) => {
       if (Math.hypot(Math.max(0, Math.abs(dx) - h), Math.max(0, Math.abs(dz) - h)) <= r + AGENT_RADIUS) mask[cell] = 1;
     });
+  }
+
+  /** The cells by the trees and rocks, too near to them to walk there: two of these that stand close together, or one that stands
+   *  close to a wall, leave no open cell in between. They are not blocked, for a gatherer works in one, but a way leads through
+   *  them only where any other is much longer (SQUEEZE), the more so the nearer they are (0 to 1), and whoever walks there is steered round the tree (steering.ts). Made
+   *  when first asked for, and again once one of them has gone or come. */
+  private besideRounds(): Float32Array {
+    const standing = standingSolids(this.region);
+    if (this.rough?.standing === standing && this.rough.x === this.originX && this.rough.z === this.originZ) return this.rough.mask;
+    const mask = new Float32Array(this.dim * this.dim);
+    for (const { x, z, r } of standing) {
+      this.forCellsBy(x, z, r, r, (cell, dx, dz) => {
+        mask[cell] = Math.max(mask[cell], Math.min(1, (r - Math.hypot(dx, dz)) / AGENT_RADIUS + 1));
+      });
+    }
+    this.rough = { standing, x: this.originX, z: this.originZ, mask };
+    return mask;
   }
 
   /** Nearest open cell of `blocked` (the grid's own mask unless another is
@@ -534,23 +575,61 @@ export class NavGrid {
 
   /** The cell that a way from a spot, or to it, begins or ends in: its own if that is open, and else the nearest open one that
    *  is on the same side of whatever stands there: one comes from it straight to the spot, through nothing but what the spot
-   *  itself is in (a store, a bed). Null if there is none: the spot is in a nook of its own, shut off on all sides. */
-  private cellToGoBy(x: number, z: number, blocked = this.blocked): [number, number] | null {
+   *  itself is in (a store, a bed). If there is none, the first that one gets to round the corners of the nook that the spot is
+   *  in, such as a stall of the stable. Null if there is none either: the nook is shut off on all sides. */
+  private cellToGoBy(x: number, z: number, blocked = this.blocked): GoBy | null {
     const i = this.toCellX(x), j = this.toCellZ(z);
-    if (!blocked[this.idx(i, j)]) return [i, j];
+    if (!blocked[this.idx(i, j)]) return { cell: [i, j], corners: [] };
     const key = `${x} ${z}`, known = blocked === this.blocked ? this.besides.get(key) : undefined;
     if (known !== undefined) return known;
     const ground = this.mode === 'window' ? groundYIn(this.region, x, z) : 0, body = { r: SLIM, low: ground + WALK_LOW, high: ground + WALK_HIGH };
     const near = this.solidsNear(x, z);
-    const cell = this.nearestOpenCell(i, j, NEAR_BY, blocked, (a, b) => {
+    const straight = this.nearestOpenCell(i, j, NEAR_BY, blocked, (a, b) => {
       const ax = this.toWorldX(a), bz = this.toWorldZ(b);
       return barredAt(near, x, z, ax - x, bz - z, body) === Infinity && !this.overBenches(x, z, ax, bz);
     });
+    const by = straight ? { cell: straight, corners: [] } : this.cellRoundCorners(x, z, near, body, blocked);
     if (blocked === this.blocked) {
       if (this.besides.size >= SPOTS_KEPT) this.besides.clear();
-      this.besides.set(key, cell);
+      this.besides.set(key, by);
     }
-    return cell;
+    return by;
+  }
+
+  /** The open cell that somebody comes to first who goes out of the nook round (x, z), step by step wherever there is room, and
+   *  the corners he goes round on his way in from there. */
+  private cellRoundCorners(x: number, z: number, near: readonly Solid[], body: Body, blocked: Uint8Array): GoBy | null {
+    if (!roomFor(near, [], x, z, body)) return null;
+    const reach = Math.round((NEAR_BY * this.cellSize) / STEP), wide = 2 * reach + 1, been = new Uint8Array(wide * wide);
+    const steps: { x: number; z: number; u: number; v: number; from?: number }[] = [{ x, z, u: 0, v: 0 }];
+    been[reach * wide + reach] = 1;
+    for (let n = 0; n < steps.length; n++) {
+      const at = steps[n], i = this.toCellX(at.x), j = this.toCellZ(at.z);
+      if (!blocked[this.idx(i, j)]) {
+        const corners: { x: number; z: number }[] = [];
+        let last = { x: this.toWorldX(i), z: this.toWorldZ(j) };
+        for (let to = at; to.from !== undefined; to = steps[to.from]) {
+          const next = steps[to.from];
+          if (barredAt(near, last.x, last.z, next.x - last.x, next.z - last.z, body) !== Infinity) corners.push(last = { x: to.x, z: to.z });
+        }
+        return { cell: [i, j], corners };
+      }
+      for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const u = at.u + du, v = at.v + dv, spot = (u + reach) * wide + v + reach;
+        if (Math.max(Math.abs(u), Math.abs(v)) > reach || been[spot]) continue;
+        been[spot] = 1;
+        const next = { x: x + u * STEP, z: z + v * STEP, u, v, from: n };
+        if (this.isGround(i, j, next.x, next.z) && roomFor(near, [], next.x, next.z, body) && !this.overBenches(at.x, at.z, next.x, next.z)) steps.push(next);
+      }
+    }
+    return null;
+  }
+
+  /** Whether there is ground to step on to at (x, z) from cell (i, j): neither water, nor rock, nor too high or low. */
+  private isGround(i: number, j: number, x: number, z: number): boolean {
+    if (!this.inBounds(x, z) || terrainBlocks(x, z, this.region)) return false;
+    const cell = this.idx(this.toCellX(x), this.toCellZ(z));
+    return !this.rock?.[cell] && (!this.heights || Math.abs(this.heights[cell] - this.heights[this.idx(i, j)]) <= this.maxStep);
   }
 
   /** Whether a spot is in a nook that no way leads into or out of, so small that no cell of the grid is open in it. */
@@ -661,7 +740,7 @@ export class NavGrid {
       gz = clamped.z;
     }
     return (wide ? this.search(sx, sz, gx, gz, maxNodes, this.wideMask()) : null)
-      ?? this.search(sx, sz, gx, gz, maxNodes, this.blocked);
+      ?? this.search(sx, sz, gx, gz, maxNodes, this.blocked, true) ?? this.search(sx, sz, gx, gz, maxNodes, this.blocked);
   }
 
   /**
@@ -681,19 +760,35 @@ export class NavGrid {
       gx = clamped.x;
       gz = clamped.z;
     }
-    const start = this.cellToGoBy(sx, sz), goal = this.cellToGoBy(gx, gz);
-    if (!start || !goal) return false;
-    const of = this.regionOf();
-    return this.regionAt(of, this.idx(start[0], start[1])) === this.regionAt(of, this.idx(goal[0], goal[1]));
+    const from = this.regionBy(sx, sz);
+    return from !== -1 && from === this.regionBy(gx, gz);
+  }
+
+  /** How much ground there is to go about on from a spot: how many cells one gets to. None from a nook that is shut off. */
+  landFrom(x: number, z: number): number {
+    const region = this.regionBy(x, z), regions = this.regions;
+    if (region === -1 || !regions) return 0;
+    if (!regions.cells) {
+      regions.cells = new Int32Array(regions.of.length);
+      for (let i = 0; i < regions.of.length; i++) if (!regions.from[i]) regions.cells[this.regionAt(regions.of, i)]++;
+    }
+    return regions.cells[region];
+  }
+
+  /** Which region of the grid (regionOf) one gets about in from a spot: a number that is the same for all of them until the
+   *  grid is made anew. -1 for a spot in a nook too small for an open cell, or out of bounds. */
+  regionBy(x: number, z: number): number {
+    const cell = this.inBounds(x, z) && this.cellToGoBy(x, z)?.cell;
+    return cell ? this.regionAt(this.regionOf(), this.idx(cell[0], cell[1])) : -1;
   }
 
   /**
    * The grid's regions — the cells a walker can get between, by the steps search takes: to any of the eight round a
-   * cell, never diagonally between two blocked ones, nor up or down more than maxStep — as a forest: each cell points
+   * cell, diagonally between two open ones or between two blocked ones (isBetween), and not up or down more than maxStep — as a forest: each cell points
    * at another of its region, and the one that points at itself names it (regionAt follows them). One pass over the
    * grid, each open cell joined to the open ones before it, made when first asked for and again once the grid has been
-   * rebuilt or its heights read anew. (With no heights only the straight steps are joined: a diagonal one is taken
-   * between cells the two straight steps round it join already.)
+   * rebuilt or its heights read anew. (With no heights a diagonal step between two open cells need not
+   * be joined: the two straight steps round it do that already.)
    */
   private regionOf(): Int32Array {
     if (this.regions && this.regions.from === this.blocked && this.regions.heights === this.heights) return this.regions.of;
@@ -716,6 +811,8 @@ export class NavGrid {
         const north = j > 0 && !blocked[c - 1];
         if (west) join(c, c - dim);
         if (north) join(c, c - 1);
+        if (i > 0 && j > 0 && !blocked[c - dim - 1] && this.isBetween(c - dim, c - 1)) join(c, c - dim - 1);
+        if (i > 0 && j < dim - 1 && !blocked[c - dim + 1] && this.isBetween(c - dim, c + 1)) join(c, c - dim + 1);
         if (!heights || !west) continue;
         if (north && !blocked[c - dim - 1]) join(c, c - dim - 1);
         if (j < dim - 1 && !blocked[c + 1] && !blocked[c - dim + 1]) join(c, c - dim + 1);
@@ -734,18 +831,22 @@ export class NavGrid {
     return cell;
   }
 
-  /** findPath's A*, from (sx, sz) to (gx, gz) — both in bounds — over the cells `blocked` leaves open. */
+  /** findPath's A*, from (sx, sz) to (gx, gz) — both in bounds — over the cells `blocked` leaves open; `past`: past
+   *  the trees and rocks, where there is a way that is not much longer (besideRounds). */
   private search(
-    sx: number, sz: number, gx: number, gz: number, maxNodes: number, blocked: Uint8Array,
+    sx: number, sz: number, gx: number, gz: number, maxNodes: number, blocked: Uint8Array, past = false,
   ): { x: number; z: number }[] | null {
     // (out of a nook, or into one, as far as the way goes outside of it)
-    const by = (x: number, z: number) => this.cellToGoBy(x, z, blocked) ?? this.nearestOpenCell(this.toCellX(x), this.toCellZ(z), NEAR_BY, blocked);
-    const start = by(sx, sz), goal = by(gx, gz);
+    const by = (x: number, z: number) => this.nearestOpenCell(this.toCellX(x), this.toCellZ(z), NEAR_BY, blocked);
+    const out = this.cellToGoBy(sx, sz, blocked), into = this.cellToGoBy(gx, gz, blocked), corners = into?.corners ?? [];
+    const start = out ? out.cell : by(sx, sz), goal = into ? into.cell : by(gx, gz);
     if (!start || !goal) return null;
     const [si, sj] = start;
     const [gi, gj] = goal;
-    if ((si === gi && sj === gj) || (blocked === this.blocked && this.isOnLastBit(sx, sz, gx, gz))) return [];
+    if (blocked === this.blocked && this.isOnLastBit(sx, sz, gx, gz)) return [];
+    if (si === gi && sj === gj) return [...corners];
 
+    const rough = past ? this.besideRounds() : null;
     this.searchId++;
     let heapSize = 0;
     const h = (i: number, j: number) => {
@@ -780,15 +881,15 @@ export class NavGrid {
         for (let n = cur; n !== -1; n = this.cameFrom[n]) cells.push([Math.floor(n / this.dim), n % this.dim]);
         cells.reverse();
         // drop the interior of straight runs: the follower only needs corners
-        const out: { x: number; z: number }[] = [];
+        const way: { x: number; z: number }[] = [];
         for (let k = 1; k < cells.length; k++) {
           const prev = cells[k - 1];
           const at = cells[k];
           const next = cells[k + 1];
           if (next && (at[0] - prev[0]) === (next[0] - at[0]) && (at[1] - prev[1]) === (next[1] - at[1])) continue;
-          out.push({ x: this.toWorldX(at[0]), z: this.toWorldZ(at[1]) });
+          way.push({ x: this.toWorldX(at[0]), z: this.toWorldZ(at[1]) });
         }
-        return out;
+        return [...way, ...corners];
       }
       if (++visited > maxNodes) return null;
       const ci = Math.floor(cur / this.dim);
@@ -799,8 +900,16 @@ export class NavGrid {
         if (ni < 0 || nj < 0 || ni >= this.dim || nj >= this.dim) continue;
         const n = this.idx(ni, nj);
         if (blocked[n]) continue;
-        // no cutting a corner diagonally between two blocked cells
-        if (di && dj && (blocked[this.idx(ci + di, cj)] || blocked[this.idx(ci, cj + dj)])) continue;
+        // no cutting a corner diagonally past a blocked cell, but where the only way leads between two of them (a team is too
+        // wide for that)
+        let squeeze = rough && Math.max(Math.abs(ni - gi), Math.abs(nj - gj)) > AT_WORK ? SQUEEZE * rough[n] : 0;
+        if (di && dj) {
+          const one = this.idx(ci + di, cj), other = this.idx(ci, cj + dj);
+          if (blocked[one] || blocked[other]) {
+            if (blocked !== this.blocked || !this.isBetween(one, other)) continue;
+            squeeze += SQUEEZE;
+          }
+        }
         // §2.3 maxStep: unlink a neighbour pair whose rasterized heights
         // differ by more than a walker can climb. this.heights is null for
         // fixed/home grids and for a window grid with no height data yet, so
@@ -815,7 +924,7 @@ export class NavGrid {
         // (h() assumes unit cost) in road-heavy stretches — accepted, same
         // as every other "good enough, not provably optimal" tradeoff this
         // search already makes (maxNodes cutoff, octile approximation).
-        const stepCost = this.roadMask && this.roadMask[n] ? cost * ROAD_STEP_MULT : cost;
+        const stepCost = (this.roadMask && this.roadMask[n] ? cost * ROAD_STEP_MULT : cost) + squeeze;
         const tentative = this.gScore[cur] + stepCost;
         if (tentative >= this.gScore[n]) continue;
         this.cameFrom[n] = cur;

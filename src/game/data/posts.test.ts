@@ -11,7 +11,7 @@ import { firstMet, levelRound, roomFor, solidAt, topUnder } from '../solidGeomet
 import { BUILDABLES } from './buildables';
 import { KEEP_PART_BY_ID } from './keep';
 import { originalLook } from './minifigs';
-import { postOf, postOn, type Spot } from './posts';
+import { postOf, postOn, postsOf, type Spot } from './posts';
 import { shapeOf } from './shapes';
 
 /** what has a walk to be manned */
@@ -25,6 +25,12 @@ const CHEST = 1.2, CROSSBOW = 1;
 const solidsOf = (type: string) => [solidAt(shapeOf(type), { x: 0, z: 0 })];
 
 describe('the post of a piece', () => {
+  it('there are two on a tower, and three on a long wall', () => {
+    expect(Object.fromEntries([...WALLS, ...TOWERS].map((type) => [type, postsOf(type).length]))).toEqual({
+      stonewall: 3, mc006: 3, mc008: 3, mc009: 3, mc010: 1, c2_wall: 3, tower: 2, mc003: 2, mc004: 2, gatehouse: 1,
+    });
+  });
+
   it('is where it was measured to be', () => {
     const tenth = (n: number) => (Math.round(n * 10) / 10 + 0).toFixed(1);
     const posts = Object.fromEntries([...WALLS, ...TOWERS].map((type) => {
@@ -48,15 +54,22 @@ describe('the post of a piece', () => {
   });
 
   it('has room for them wherever they stand, is level under their feet, and has a parapet before them that they shoot over', () => {
-    for (const type of BUILDABLES.map(({ id }) => id)) {
-      const post = postOf(type);
-      if (!post) continue;
-      const solids = solidsOf(type), { y } = post;
-      for (const spot of SPOTS) {
+    // (only where somebody can be posted there is ever a second one)
+    const several = [...new Set([...WALLS, ...TOWERS, ...manned])];
+    const all = BUILDABLES.map(({ id }) => ({ type: id, posts: postsOf(id).slice(0, several.includes(id) ? Infinity : 1) }));
+    for (const { type, posts } of [...all, ...([-1, 1] as const).map((side) => ({ type: 'lion_gate', posts: postsOf('lion_gate', side) }))]) {
+      const solids = solidsOf(type), y = posts[0]?.y;
+      // (each has a place of his own, and there is nothing in between)
+      posts.forEach(({ blade }, i) => posts.slice(0, i).forEach((other) => {
+        expect(Math.hypot(blade.x - other.blade.x, blade.z - other.blade.z), type).toBeGreaterThan(0.95);
+        const [first] = posts, on = (t: number) => [first.blade.x + (blade.x - first.blade.x) * t, first.blade.z + (blade.z - first.blade.z) * t];
+        for (let t = 0; t <= 1; t += 0.05) expect(levelRound(solids, on(t)[0], on(t)[1], y, 0.25), type).toBe(true);
+      }));
+      for (const post of posts) for (const spot of SPOTS) {
         const { x, z } = post[spot], r = spot === 'bow' ? 0.19 : 0.3;
         expect([type, spot, levelRound(solids, x, z, y, r), roomFor(solids, [], x, z, { r, low: y + 0.5, high: y + 1.8 })]).toEqual([type, spot, true, true]);
       }
-      for (const { x, z } of [post.gap, post.bow]) {
+      for (const { x, z } of posts.flatMap(({ gap, bow }) => [gap, bow])) {
         const before = Array.from({ length: 11 }, (_, i) => topUnder(solids, x, z - 0.3 - i / 10, 0, y + 1.8) - y); // (but no roof over their heads)
         expect(Math.max(...before), type).toBeGreaterThanOrEqual(0.5);
         expect(Math.max(...before), type).toBeLessThanOrEqual(CHEST);

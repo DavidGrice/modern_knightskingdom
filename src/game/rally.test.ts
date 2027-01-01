@@ -6,6 +6,7 @@ import { navReachable, rebuildNav } from './navgrid';
 import { playerState } from './playerState';
 import { useGameStore } from './store/gameStore';
 import { audio } from '@/lib/audio';
+import { POND } from './data/world';
 import type { CharacterConfig } from './types';
 
 // G-08 · the rally order: where the player's look plants it, which raider a defender holding it fights, and how far
@@ -82,8 +83,10 @@ describe('planting it from the order wheel', () => {
   const game = () => useGameStore.getState();
   const RALLY = DEFENDER_ORDERS.findIndex((o) => o.id === 'rally');
   let notes: string[] = [];
-  /** the player at (x, z), looking north (-Z) at the ground `d` m ahead */
-  const lookFrom = (x: number, z: number, d: number) => Object.assign(playerState, { x, y: 0, z, yaw: 0, pitch: -Math.atan(1.6 / d) });
+  /** the player at (x, z) with their feet at `y`, looking north (-Z) at the ground `d` m ahead */
+  const lookFrom = (x: number, z: number, d: number, y = 0) => Object.assign(playerState, { x, y, z, yaw: 0, pitch: -Math.atan((y + 1.6) / d) });
+  /** ...and from high up over the south run of the ring's walls into the bailey */
+  const lookIn = () => lookFrom(2, 12, 10, 16);
   /** the keep at (0, 0), its ring whole, the gatehouse on the north (keepWalls.test.ts's ring) */
   const ring = () => {
     expect(game().placeBuilding('keep', 0, 0, 0)).toBe(true);
@@ -123,7 +126,7 @@ describe('planting it from the order wheel', () => {
     ring();
     rebuildNav();
     // the bailey, looked at from the south over the south run; the gatehouse open, there is a way round to it
-    lookFrom(2, 22, 20);
+    lookIn();
     giveDefenderOrder(RALLY);
     expect(defenderOrders.order).toBe('rally');
     near(defenderOrders.rally!, 2, 2);
@@ -146,7 +149,7 @@ describe('planting it from the order wheel', () => {
     registerDefender('d2', 2, 0, 2); // in the bailey, the ring shut about him
     rebuildNav();
     defenderOrders.overrides.d2 = 'patrol';
-    lookFrom(2, 22, 20);
+    lookIn();
     giveDefenderOrder(RALLY);
     expect(notes.at(-1)).toBe('Your defenders cannot get there.');
     expect(defenderOrders).toMatchObject({ order: 'patrol', rally: null });
@@ -163,7 +166,7 @@ describe('planting it from the order wheel', () => {
     rebuildNav();
     // on the south run, a solid the grid measures from its nearest open cell, which lies outside the ring
     Object.assign(defenderState.d1, { x: 0, z: 8, postX: 0, postZ: 8, elevated: true });
-    lookFrom(2, 22, 20);
+    lookIn();
     giveDefenderOrder(RALLY);
     expect(defenderOrders.order).toBe('rally');
     near(defenderOrders.rally!, 2, 2);
@@ -174,7 +177,7 @@ describe('planting it from the order wheel', () => {
     game().toggleSiteGate('keep', 'n');
     rebuildNav();
     defenderOrders.overrides.d1 = 'patrol'; // outside the shut ring, on his own order: the only defender
-    lookFrom(2, 22, 20);
+    lookIn();
     giveDefenderOrder(RALLY);
     expect(notes.at(-1)).toBe('Your defenders cannot get there.');
     expect(defenderOrders).toMatchObject({ order: 'patrol', rally: null });
@@ -185,10 +188,29 @@ describe('planting it from the order wheel', () => {
     near(defenderOrders.rally!, 2, 2);
   });
 
-  it('refused on a wall itself, and away from home', () => {
-    ring();
+  it('before a house or a wall that the player looks at, on their own side of it, and never behind it', () => {
+    useGameStore.setState({ buildings: [{ id: 'h', type: 'storehouse', x: 5, z: 10, rot: 0, built: 1 }] });
     rebuildNav();
-    lookFrom(0, 20, 12); // the south run's own footprint, (0, 8)
+    // (at the ground behind it, at its foot, at its roof from below and from above, and level at its wall)
+    for (const [d, y] of [[34, 0], [19, 0], [1e6, 0], [22, 9], [20, 2]]) {
+      lookFrom(5, 30, d, y);
+      giveDefenderOrder(RALLY);
+      const { x, z } = defenderOrders.rally!;
+      expect([d, y, x, z > 11, z < 14.5, navReachable(5, 30, x, z)]).toEqual([d, y, 5, true, true, true]);
+    }
+    lookFrom(5, 30, 10);
+    giveDefenderOrder(RALLY);
+    near(defenderOrders.rally!, 5, 20);
+    // over a low fence they look at what is behind it
+    useGameStore.setState({ buildings: [{ id: 'f', type: 'fence', x: 5, z: 26, rot: 0, built: 1 }] });
+    rebuildNav();
+    lookFrom(5, 30, 12, 2);
+    giveDefenderOrder(RALLY);
+    near(defenderOrders.rally!, 5, 18);
+  });
+
+  it('refused in the water, and away from home', () => {
+    lookFrom(POND.x, POND.z + 8, 8);
     giveDefenderOrder(RALLY);
     expect(notes).toEqual(['Your defenders cannot stand there. Look at open ground to rally them.']);
     useGameStore.setState({ destination: 'kings_approach' } as never);

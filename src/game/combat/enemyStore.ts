@@ -16,6 +16,7 @@ import { byWorld } from '../byWorld';
 import { crewSpot, newEngine } from '../engines';
 import type { FoesEngine } from '../foesEngines';
 import { groundYIn } from '../ground';
+import { keepSetUp, setUp } from '../setUpEngines';
 import { capital } from '@/lib/words';
 
 interface EnemyMob {
@@ -69,8 +70,7 @@ interface EnemyMob {
   /** Wave 58 (H4): mid-ascent progress on a siege ladder, seconds since this
    *  raider claimed a climb slot — negative while staggered-queued behind
    *  another climber (game/raiderLadder.ts's own CLIMBER_STAGGER), then
-   *  counts up through the two-stage climb (game/raiderLadder.ts's own
-   *  CLIMB_STAGE1_S/CLIMB_STAGE2_S, by its climbPose). Meaningless once
+   *  counts up through the climb (its climbPose). Meaningless once
    *  `state` leaves 'climbing'. */
   climbT?: number;
   /** Wave 58 (H4): true once this raider has hauled itself onto a keep
@@ -292,14 +292,21 @@ export const useEnemyStore = create<EnemyStore>((set, get) => ({
     if (kind === 'siegeCrew') {
       // what is set up there is his engine, and he stands where its crew does
       e.engine = newEngine('oc6096-3', { x, y: groundYIn(e.world, x, z), z }, e.mob.yaw);
+      setUp({ id: e.id, engine: e.engine, world: e.world });
       const post = crewSpot(e.engine)!;
       Object.assign(e.mob, { x: post.x, z: post.z, homeX: post.x, homeZ: post.z });
     }
     set({ enemies: [...get().enemies, e] });
   },
   remove: (id) => set({ enemies: get().enemies.filter((e) => e.id !== id) }),
-  clear: () => set({ enemies: [] }),
-  removeByWorld: (world) => set({ enemies: get().enemies.filter((e) => (e.world ?? null) !== world) }),
+  clear: () => {
+    set({ enemies: [] });
+    keepSetUp(() => false);
+  },
+  removeByWorld: (world) => {
+    set({ enemies: get().enemies.filter((e) => (e.world ?? null) !== world) });
+    keepSetUp((one) => one.world !== world);
+  },
 }));
 
 const foesByWorld = byWorld<EnemyData>();

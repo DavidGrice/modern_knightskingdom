@@ -89,14 +89,14 @@ describe('the Keep on the Hill', () => {
     const blows: (() => void)[] = [
       () => batterKeep(foe(0, 2), game(), { buildingId: 'h' } as never),
       () => burst(shotAt(0, 0, { byPlayer: false, mark: { id: 'h', harm: 20, cause: 'x' } } as never)),
-      () => { gameClock.advance(5); ramCheck('theirs', 0, 0); },
+      () => { gameClock.advance(5); ramCheck('theirs', { x: 0, z: 0, yaw: 0, long: 1.2 }); },
     ];
     for (const blow of blows) {
       const [plain, less] = withAndWithout(KEEP.whole, () => { blow(); return hurtOf('h'); }, { buildings: hut(), buildingHp: {} });
       expect(plain).toBeGreaterThan(0);
       expect(less).toBeCloseTo(plain * 0.9);
     }
-    const [plain, same] = withAndWithout(KEEP.whole, () => { gameClock.advance(5); ramCheck('mine', 0, 0); return hurtOf('h'); }, {
+    const [plain, same] = withAndWithout(KEEP.whole, () => { gameClock.advance(5); ramCheck('mine', { x: 0, z: 0, yaw: 0, long: 1.2 }); return hurtOf('h'); }, {
       buildings: [...hut(), piece('mine', 'oc6096-1', 9, 9)], buildingHp: {},
     });
     expect([plain > 0, same]).toEqual([true, plain]);

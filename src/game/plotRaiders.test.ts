@@ -54,6 +54,14 @@ afterEach(() => {
 });
 
 const wall = (id: string, x: number, z: number, rot = 0): PlacedBuilding => ({ id, type: 'stonewall', x, z, y: 0, rot, built: 1, world: TRIAL } as PlacedBuilding);
+/** a square of Castle Walls shut round the flag, so many of them on each side */
+const shutIn = (many: number) => {
+  const flag = FLAGS[TRIAL], out = many * 4 - 2;
+  return Array.from({ length: many }, (_, i) => i * 8 - (many - 1) * 4).flatMap((d, i) => [
+    wall(`n${i}`, flag.x + d, flag.z - out), wall(`s${i}`, flag.x + d, flag.z + out),
+    wall(`w${i}`, flag.x - out, flag.z + d, 1), wall(`e${i}`, flag.x + out, flag.z + d, 1),
+  ]);
+};
 const off = (p: { x: number; z: number }, f: { x: number; z: number }) => Math.hypot(p.x - f.x, p.z - f.z);
 
 describe('where a raider comes up', () => {
@@ -80,21 +88,17 @@ describe('where a raider comes up', () => {
     for (let i = 0; i < 200; i++) expect(off(plotSpot(TRIAL, FLAGS[TRIAL])!, playerState)).toBeGreaterThanOrEqual(12);
   });
 
-  it('not inside a placed piece, and nearer where nothing further out has a way to the flag', () => {
-    // a square of Castle Walls shut round the flag, 14 m off on each side: all that is 20 m off and more is outside it
+  it('never inside the walls the player has built round the flag, near or far out, nor inside a placed piece', () => {
     const flag = FLAGS[TRIAL];
-    const side = [-12, -4, 4, 12];
-    const ring = side.flatMap((d, i) => [
-      wall(`n${i}`, flag.x + d, flag.z - 14), wall(`s${i}`, flag.x + d, flag.z + 14),
-      wall(`w${i}`, flag.x - 14, flag.z + d, 1), wall(`e${i}`, flag.x + 14, flag.z + d, 1),
-    ]);
-    there(TRIAL, ring);
-    const grid = getNavGrid(TRIAL);
-    expect(grid.reachable(flag.x, flag.z - 25, flag.x, flag.z)).toBe(false); // shut out
-    for (let i = 0; i < 100; i++) {
-      const p = plotSpot(TRIAL, flag)!;
-      expect([grid.isWalkable(p.x, p.z), grid.reachable(p.x, p.z, flag.x, flag.z)]).toEqual([true, true]);
-      expect(off(p, flag)).toBeLessThanOrEqual(20);
+    for (const many of [2, 4, 6]) {
+      const out = many * 4 - 2;
+      there(TRIAL, shutIn(many));
+      const grid = getNavGrid(TRIAL);
+      expect(grid.reachable(flag.x, flag.z - out - 4, flag.x, flag.z)).toBe(false); // shut out
+      for (let i = 0; i < 100; i++) {
+        const p = plotSpot(TRIAL, flag)!;
+        expect([many, grid.isWalkable(p.x, p.z), Math.max(Math.abs(p.x - flag.x), Math.abs(p.z - flag.z)) > out]).toEqual([many, true, true]);
+      }
     }
   });
 
@@ -148,6 +152,14 @@ describe('a raider sent at the plot', () => {
     run(25, () => { if (Math.abs(e.mob.z - flag.z - 14) < 1) wide = Math.max(wide, Math.abs(e.mob.x - flag.x)); });
     expect(wide).toBeGreaterThan(11.5); // past the end of the three, 12 m from their middle
     expect(off(e.mob, flag)).toBeLessThan(7);
+  });
+
+  it('breaks a wall that shuts him out, and comes to the flag through it', () => {
+    const flag = there(TRIAL, shutIn(4)), { e, run } = sent(TRIAL, 'bandit');
+    let secs = 0;
+    while (off(e.mob, flag) >= 7 && secs < 180) { run(1); secs++; }
+    expect(off(e.mob, flag)).toBeLessThan(7);
+    expect(useGameStore.getState().buildings.some((b) => !b.built)).toBe(true);
   });
 
   it('drains the plot once he is there, and not on his way', () => {

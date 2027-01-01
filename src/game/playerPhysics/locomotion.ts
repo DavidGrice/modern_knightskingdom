@@ -184,9 +184,6 @@ export function crewEngine(st: ReturnType<typeof useGameStore.getState>, pos: { 
 const PUSHED = 0.6, DRAWN = 0.8, DRAWN_BY_A_HORSE = TAIL + 0.4;
 /** ...and how far to their left the near side is of one that is pushed at its corner */
 const AT_CORNER = 0.4;
-/** ramCheck's reach is told from so far behind the tip of a ram's head (metres) */
-const HEAD = 1.2;
-
 /** The cart the player pushes goes ahead of them (at their left hand, one they could not look over:
  *  Buildable.pushable.atCorner), and the one they draw behind them, each with its front the way they look, and on the
  *  floor where it is by then (`p`: their eyes, `eyeOff` over their feet): up onto Challenge III's raised platform, say.
@@ -203,7 +200,7 @@ export function carryCarts(st: ReturnType<typeof useGameStore.getState>, p: { x:
     const floor = floorUnder(st, x, z, feet, riding).y;
     // (what rises higher over that way than anybody could walk is a wall: nor does the cart get up on that)
     cartLivePos[id] = { x, y: floor <= feet + STEP + Math.hypot(away, left) * STEEPEST ? floor : feet, z, turn: turnToLook(b.type, yaw) };
-    if (push?.rams) ramCheck(id, x + ahead.x * (half - HEAD), z + ahead.z * (half - HEAD));
+    if (push?.rams) ramCheck(id, { x: x - ahead.x * half, y: cartLivePos[id].y, z: z - ahead.z * half, yaw, long: 2 * half });
   };
   if (cartState.pushingId) carry(cartState.pushingId, 1, PUSHED);
   if (cartState.hitchedId) carry(cartState.hitchedId, -1, riding ? DRAWN_BY_A_HORSE : DRAWN);

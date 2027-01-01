@@ -7,9 +7,8 @@
 // and behind only a piece he has to batter through to it, as any raider's mark is.
 import type { EnemyData } from '@/game/combat';
 import type { GameState } from '@/game/store/gameStore';
-import { playerState } from '@/game/playerState';
 import {
-  findPath, getNavGrid, inSight, navBlocked, navReachable, navShutAway, HOME_NAV_CELLS, SLIM, WALK_HIGH, WALK_LOW,
+  findPath, getNavGrid, inSight, navBlocked, navReachable, navRegion, navShutAway, HOME_NAV_CELLS, SLIM, WALK_HIGH, WALK_LOW,
 } from '@/game/navgrid';
 import { memoEach, memoFor } from '@/lib/memo';
 import { ownToWorld, worldToOwn } from '@/lib/math';
@@ -23,7 +22,7 @@ import { solidsBy, solidsIn } from '@/game/solids';
 import { nearestStore } from '@/game/storage';
 import { isRampart } from '@/game/walls';
 import {
-  KEEP_SITE_ID, siteById, siteCovers, siteGate, siteSocketGap, siteSocketOutside, siteSocketWorld, siteSockets, siteStands,
+  KEEP_SITE_ID, siteById, siteGate, siteSocketGap, siteSocketOutside, siteSocketWorld, siteSockets, siteStands,
 } from '@/game/sites/sites';
 import { allyState, type Ally } from '@/game/allies';
 import { defenderState, guardAt, type DefenderState } from '@/game/defenders';
@@ -38,9 +37,12 @@ import { aimFor } from '@/game/combat/sightline';
 import { feetOf } from '@/game/hitbox';
 import { RANGED_RANGE } from './engage';
 import { ROOM, type Mob, type Route } from './frame';
+import { sought } from './sought';
 
+/** how far from a spot the player is, or the door of the house they are in (sought.ts) */
 export function distToPlayer(x: number, z: number) {
-  return Math.hypot(playerState.x - x, playerState.z - z);
+  const at = sought();
+  return Math.hypot(at.x - x, at.z - z);
 }
 
 /** a piece within reach: its socket — a piece of the keep — or (G-03) its building's id, one of the player's own walls
@@ -181,10 +183,10 @@ export function keepInReach(
 /** G-06 · A thief's mark: the nearest store standing at home (storage.ts's nearestStore) — or, with none standing, home's
  *  middle, where the villagers carry their hauls when there is no store (villagerRoutine.ts) and the goods lie about the
  *  hearth (storage.ts's BASE_STORAGE_PER_GOOD) — the ground about it he takes from (hearthFor); measured to the ground
- *  the store covers. Null for any but a thief at home who has not yet run. */
+ *  the store covers. Null for any but a thief at home who has not yet run, or tried to. */
 export function storeFor(data: EnemyData, st: Pick<GameState, 'buildings'>, enemyAtHome: boolean): StoreFound | null {
   const m = data.mob;
-  if (!data.thief || !data.raid || !enemyAtHome || m.fleeing) return null;
+  if (!data.thief || !data.raid || !enemyAtHome || m.fleeing || m.cornered) return null;
   const b = nearestStore(st.buildings, m.x, m.z, isHomeBuilding);
   if (!b) {
     const at = hearthFor(m.x, m.z);
@@ -207,7 +209,7 @@ const HEARTH_CELLS: readonly (readonly [number, number])[] = (() => {
  *  ends beside it and navReachable says yes — he stood there for good, and the raid with him; and the nearest open
  *  ground by the grid's scan could lie inside a shut ring when as near lay outside it, where he had no wall to batter.
  *  (Before merging wave 71.) */
-function hearthFor(x: number, z: number): { x: number; z: number } {
+export function hearthFor(x: number, z: number): { x: number; z: number } {
   if (!navBlocked(HOME_X, HOME_Z)) return { x: HOME_X, z: HOME_Z };
   const grid = getNavGrid(null);
   for (const [i, j] of HEARTH_CELLS) {
@@ -215,22 +217,6 @@ function hearthFor(x: number, z: number): { x: number; z: number } {
     if (at && navReachable(x, z, at.x, at.z)) return at;
   }
   return grid.nearestWalkable(HOME_X, HOME_Z) ?? { x: HOME_X, z: HOME_Z };
-}
-
-/** G-06 · a point of open ground on the straight line from (ax, az) to (bx, bz) for each stretch of it between what
- *  stands across it (the grid's cells, every half metre): one in each part of the grid the line runs through */
-function stretchesBetween(ax: number, az: number, bx: number, bz: number): { x: number; z: number }[] {
-  const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) * 2));
-  const out: { x: number; z: number }[] = [];
-  let open = false;
-  for (let k = 0; k <= n; k++) {
-    const x = ax + ((bx - ax) * k) / n;
-    const z = az + ((bz - az) * k) / n;
-    const shut = navBlocked(x, z);
-    if (!shut && !open) out.push({ x, z });
-    open = !shut;
-  }
-  return out;
 }
 
 /** whether there is room for a raider at a spot at home, or something keeps him from it */
@@ -247,64 +233,83 @@ function isBefore(b: PlacedBuilding, x: number, z: number): boolean {
   return met <= 1 && gapTo(ground, x + dx * met, z + dz * met) <= SLIM + 0.01;
 }
 
-/** G-02 · the way a raider at (x, z) takes when he has none to his mark at (tx, tz) (the grid's word: navReachable):
- *  to the ground beside a piece he can batter through to it — the keep's gatehouse standing shut, if the keep's walls
- *  stand between them; else (G-03) a shut gate of the player's own; else the nearest piece that stands between them
- *  — a way to at most SIEGE_RETARGETS of them tried, in that order, of those he has a way to; with a way to none,
- *  straight at the nearest. There keepInReach has him batter it, and a breach, or the gate opened, gives him his way.
- *  Between them, for the keep: one of the two inside its ring and the other not — he shut out (on his side of each
- *  piece, outside it), or (G-03) shut in, the gatehouse shut behind him (inside it: siegeWay planned only inward, and
- *  one shut in stood pressed against the stone for good). For one of the player's pieces, the grid's word again: a face
- *  of it he has a way to, and one he has not, which his mark has, or if that is in a nook of its own (NavGrid.isShutAway), one
- *  of those that shut it in; and after every such piece, one whose far face only
- *  he has no way to — the outer of two rings, his mark in the inner (a ring of the player's round the keep): G-06, its
- *  far side on the straight line between them, never a pen off to one side. Null when no piece stands in his way. He stops
- *  short of the piece, and `ahead` further off, a rider (frame.ts's Route). */
+/** a piece that keeps one part of the grid from another: the parts it has on its sides, and in what order such pieces are
+ *  battered (`rank`: 0 the keep's gatehouse shut, 1 a gate of the player's shut, 2 a wall, 3 anything else of theirs) */
+interface Between { readonly rank: number; readonly parts: readonly number[]; readonly stands: () => { x: number; z: number }[] }
+/** the part of the grid that somebody in a nook of their own is in, of which it has no cell */
+const NOOKS = -2;
+/** How many of these pieces somebody has to get through to come to `goal` from each part of the grid that has one on its side,
+ *  without going by way of `mine`. */
+function throughHowMany(pieces: readonly Between[], goal: number, mine: number): Map<number, number> {
+  const many = new Map([[goal, 0]]);
+  for (let last = [goal], n = 1; last.length; n++) {
+    const next = new Set(pieces.filter(({ parts }) => last.some((part) => parts.includes(part))).flatMap(({ parts }) => parts));
+    last = [...next].filter((part) => part !== mine && !many.has(part));
+    for (const part of last) many.set(part, n);
+  }
+  return many;
+}
+
+/** G-02 · the way a raider at (x, z) takes when he has none to his mark at (tx, tz) (the grid's word: navReachable): to the
+ *  ground beside a piece he can batter through to it. Its pieces are the player's walls and shut gates and those of the
+ *  keep, each of which keeps the parts of the grid on its sides from one another, or shuts in a mark that is in a nook of
+ *  its own (NavGrid.isShutAway); and only if those do not lead him there, whatever else the player has set in his way. He
+ *  goes for one on his own side behind which his mark is, or that leads on to it through the fewest others: the outer of
+ *  two rings, and never a pen that only happens to stand in his way. Of several the keep's gatehouse standing shut, then
+ *  (G-03) a shut gate of the player's, then the nearest: a way to at most SIEGE_RETARGETS of them is tried, in that order;
+ *  with a way to none, straight at the nearest. There keepInReach has him batter it, and a breach, or the gate opened, gives
+ *  him his way. Null when no piece keeps him from it: water does, or nothing. He stops short of the piece, and `ahead`
+ *  further off, a rider (frame.ts's Route). */
 export function siegeWay(
   st: Pick<GameState, 'keep' | 'sites' | 'buildings' | 'gateOpen'>, x: number, z: number, tx: number, tz: number, ahead = 0,
 ): { x: number; z: number }[] | null {
-  const off = SIEGE_STAND + ahead, inANook = navShutAway(tx, tz);
+  const off = SIEGE_STAND + ahead, mine = navRegion(x, z), inANook = navShutAway(tx, tz), goal = inANook ? NOOKS : navRegion(tx, tz);
+  if (goal === mine) return null;
   const away = (at: { x: number; z: number }) => Math.hypot(at.x - x, at.z - z);
-  // each piece he could batter through: `to`, his mark is on its far side; `rank`, 0 the keep's gatehouse shut, 1 a gate
-  // of the player's shut, 2 a wall of theirs, 3 anything else of theirs; `at`, the ground he batters it from
-  const pieces: { to: boolean; rank: number; at: { x: number; z: number } }[] = [];
+  const partBy = (at: { x: number; z: number }) => (navBlocked(at.x, at.z) ? -1 : navRegion(at.x, at.z));
+  const partsBy = (sides: { x: number; z: number }[]) => [...new Set(sides.map(partBy))].filter((part) => part !== -1);
+  const pieces: Between[] = [];
   const site = siteById(st, KEEP_SITE_ID);
-  const shutIn = !!site && siteCovers(site, x, z);
-  if (site && shutIn !== siteCovers(site, tx, tz)) {
-    for (const sock of siteSockets(site)) {
-      if (sock.kind === 'centre' || !siteStands(site, sock.id) || siteGate(site, sock.id) === 'open') continue;
-      pieces.push({ to: true, rank: siteGate(site, sock.id) === 'shut' ? 0 : 2, at: siteSocketOutside(site, sock.id, off, shutIn)! });
-    }
+  for (const { id, kind } of site ? siteSockets(site) : []) {
+    const gate = siteGate(site!, id);
+    if (kind === 'centre' || !siteStands(site!, id) || gate === 'open') continue;
+    const side = (inside: boolean, gap: number) => siteSocketOutside(site!, id, gap, inside)!;
+    pieces.push({
+      rank: gate === 'shut' ? 0 : 2, parts: partsBy([side(false, SIDE_PROBE), side(true, SIDE_PROBE)]),
+      stands: () => [false, true].filter((inside) => partBy(side(inside, SIDE_PROBE)) === mine).map((inside) => side(inside, off)),
+    });
   }
-  // G-06 · the ground between his mark and him, a point for each stretch of it (made when first asked for)
-  let between: { x: number; z: number }[] | null = null;
   const look = (b: PlacedBuilding, rank: number) => {
-    const ground = groundOf(b), probes = facesOf(ground, SIDE_PROBE);
-    const mine = probes.map((p) => !navBlocked(p.x, p.z) && navReachable(x, z, p.x, p.z));
-    const stands = facesOf(ground, off).filter((p, k) => mine[k] && hasRoom(p));
-    if (!stands.length) return;
-    const far = probes.filter((p, k) => !mine[k] && !navBlocked(p.x, p.z));
-    const to = inANook ? isBefore(b, tx, tz) : far.some((p) => navReachable(tx, tz, p.x, p.z));
-    // G-06 · and its far side his mark's, or on the way from his mark to him (the outer of two rings round it): a pen
-    // of the player's off to one side was battered by a raider whose mark was out of reach for another reason
-    if (!to) {
-      between ??= stretchesBetween(tx, tz, x, z);
-      if (!far.some((p) => between!.some((q) => navReachable(q.x, q.z, p.x, p.z)))) return;
-    }
-    pieces.push({ to, rank, at: stands.reduce((p, q) => (away(q) < away(p) ? q : p)) });
+    const ground = groundOf(b), probes = facesOf(ground, SIDE_PROBE), parts = partsBy(probes);
+    pieces.push({
+      rank, parts: inANook && isBefore(b, tx, tz) ? [...parts, NOOKS] : parts,
+      stands: () => facesOf(ground, off).filter((p, k) => partBy(probes[k]) === mine && hasRoom(p)),
+    });
+  };
+  /** those he can batter, by how many more he then has to get through */
+  const batters = () => {
+    const many = throughHowMany(pieces, goal, mine);
+    return pieces.flatMap(({ rank, parts, stands }) => {
+      const more = parts.includes(mine) ? Math.min(...parts.map((part) => (part === mine ? Infinity : many.get(part) ?? Infinity))) : Infinity;
+      const at = more === Infinity ? [] : stands();
+      return at.length ? [{ more, rank, at: at.reduce((a, b) => (away(b) < away(a) ? b : a)) }] : [];
+    });
   };
   for (const b of st.buildings) if (batterable(st, b)) look(b, isDoorLike(b.type) ? 1 : 2);
-  // and with no wall and no gate between them, whatever else shuts him out
-  if (!pieces.some((p) => p.to)) for (const b of st.buildings) if (isHomeBuilding(b) && !batterable(st, b) && !standsOpen(b, st.gateOpen) && isInTheWay(st, b)) look(b, 3);
-  if (!pieces.length) return null;
-  const tried = pieces.filter((p) => navReachable(x, z, p.at.x, p.at.z))
-    .sort((a, b) => Number(b.to) - Number(a.to) || a.rank - b.rank || away(a.at) - away(b.at));
+  let found = batters();
+  // and with no walls and no gates that lead him there, whatever else shuts him out
+  if (!found.length) {
+    for (const b of st.buildings) if (isHomeBuilding(b) && !batterable(st, b) && !standsOpen(b, st.gateOpen) && isInTheWay(st, b)) look(b, 3);
+    found = batters();
+  }
+  if (!found.length) return null;
+  const tried = found.filter(({ at }) => navReachable(x, z, at.x, at.z)).sort((a, b) => a.more - b.more || a.rank - b.rank || away(a.at) - away(b.at));
   for (const { at } of tried.slice(0, SIEGE_RETARGETS)) {
     const way = findPath(x, z, at.x, at.z, HOME_NAV_CELLS);
     if (way) return [...way, at];
   }
-  const toward = pieces.some((p) => p.to) ? pieces.filter((p) => p.to) : pieces;
-  return [toward.reduce((a, b) => (away(b.at) < away(a.at) ? b : a)).at];
+  const least = Math.min(...found.map(({ more }) => more));
+  return [found.filter(({ more }) => more === least).reduce((a, b) => (away(b.at) < away(a.at) ? b : a)).at];
 }
 
 export function nearestGuard(data: EnemyData, enemyAtHome: boolean): GuardFound {
@@ -410,7 +415,7 @@ export function markFor(
       def: guard.target && guardAt(guard.target),
       companion: tam.target && onGround(world, tam.target),
       villager: fighter.target && onGround(world, fighter.target),
-      player: playerState,
+      player: sought(),
     };
     const away = { def: guard.d, companion: tam.d, villager: fighter.d, player: d };
     ({ target: mark, blocked } = aimFor(

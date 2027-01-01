@@ -43,9 +43,8 @@
 import { companionStrike, registerCompanionCombat } from '@/game/companion';
 import { weaponOf, wielded, type Wielded } from '@/game/crafting/allies';
 import { TAM } from '@/game/crafting/pieces';
-import { foesIn, type EnemyData } from '@/game/combat';
+import { foesIn } from '@/game/combat';
 import { attackClip, loadoutArms } from '@/game/combat/fightClips';
-import { stillStands } from '@/game/combat/knockdown';
 import { anyMarks, markedFoe } from '@/game/markedFoes';
 import { useGameStore } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
@@ -53,15 +52,13 @@ import { COMBAT } from '../config';
 import type { Agent } from '../core/Agent';
 import type { Belief } from '../core/Blackboard';
 import type { Action } from '../core/Reasoner';
-import { enemyBeliefId, mobIdOf, nearestNoticedHostile } from '../perception/Belief';
+import { enemyBeliefId, nearestNoticedHostile } from '../perception/Belief';
 import { BOOL_CURVE, type Curve } from '../core/curves';
-import { MeleeEngageActivity, type MeleeFighter } from './meleeEngage';
+import { inTheFight, isForBlades, MeleeEngageActivity, type MeleeFighter } from './meleeEngage';
 
 const { leashDistance, markLeashDistance } = COMBAT.engageCompanion;
 const fromPlayer = ({ x, z }: { x: number; z: number }) => Math.hypot(playerState.x - x, playerState.z - z);
 
-/** (no blade reaches somebody up on a wall: that is for bows and engines) */
-const inTheFight = (e: EnemyData): boolean => stillStands(e) && !e.mob.elevated;
 const within = (leash: number, { lastKnownPosition }: Belief): boolean => fromPlayer(lastKnownPosition) <= leash;
 
 /** the foe whom the player has marked for him to fight, by what he knows of them (perception/MarkSense.ts) */
@@ -78,10 +75,7 @@ function markedFor(agent: Agent): Belief | null {
  *  for then he would be turned back on the way, and set out again, and be turned back. */
 function tamsFoe(agent: Agent): Belief | null {
   const { x, z } = agent.position;
-  return markedFor(agent) ?? nearestNoticedHostile(agent.bb, x, z, (at) => {
-    const id = mobIdOf(at.entityId);
-    return within(leashDistance, at) && (id === null || foesIn(agent.region).some((foe) => foe.id === id && inTheFight(foe)));
-  });
+  return markedFor(agent) ?? nearestNoticedHostile(agent.bb, x, z, (at) => within(leashDistance, at) && isForBlades(agent, at));
 }
 const tamsLeash = (agent: Agent): number => (markedFor(agent) ? markLeashDistance : leashDistance);
 

@@ -114,7 +114,7 @@ describe('a way found for a wide walker', () => {
     expect(findPath(20.5, 8, 20.5, 20, undefined, true)).toEqual(ordinary);
   });
 
-  it("goes round the village's huts and the signpost wider than an ordinary way, and round the standing trees and rocks at home, which an ordinary way walks through", () => {
+  it("goes round the village's huts and the signpost wider than an ordinary way, and the standing trees and rocks at home as well", () => {
     const [alric] = VILLAGE_HUTS;
     // across Alric's hut, west to east through its middle
     const ordinary = findPath(alric.x - 5, alric.z, alric.x + 5, alric.z)!;
@@ -161,9 +161,11 @@ describe('a way found for a wide walker', () => {
     // are blocked as well: here, with the tree on the corner of four cells, its way passes 2.95 m off its circle)
     expect(minOff(along([{ x: 60, z: -66 }, ...past(60)]), 60, 0.55)).toBeGreaterThan(2.4);
     expect(minOff(along([{ x: 70, z: -66 }, ...past(70)]), 70, 1.32)).toBeGreaterThan(1.5);
-    // the ordinary ways go through the tree and the rock (the grid does not hold them)
-    expect(minOff(along([{ x: 60, z: -66 }, ...findPath(60, -66, 60, -54)!]), 60, 0.55)).toBeLessThan(0);
-    expect(minOff(along([{ x: 70, z: -66 }, ...findPath(70, -66, 70, -54)!]), 70, 1.32)).toBeLessThan(0);
+    // the ordinary ways lead round the tree and the rock too, and nearer
+    for (const [x, r, wide] of [[60, 0.55, 2.4], [70, 1.32, 1.5]]) {
+      const off = minOff(along([{ x, z: -66 }, ...findPath(x, -66, x, -54)!]), x, r);
+      expect([off > 0.4, off < wide]).toEqual([true, true]);
+    }
     expect(past(80)).toEqual(findPath(80, -66, 80, -54));
     expect(past(90)).toEqual(findPath(90, -66, 90, -54));
   });

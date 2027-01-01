@@ -55,7 +55,7 @@ vi.mock('@/game/ground', async (original) => ({
 import Enemies from './Enemies';
 import { useEnemyStore, type EnemyData } from '@/game/combat';
 import { useGameStore } from '@/game/store/gameStore';
-import { climbPose, ladderFoot, raiderLadderState, resetRaiderLadder, type ClimbPose } from '@/game/raiderLadder';
+import { climbPose, raiderLadderState, resetRaiderLadder } from '@/game/raiderLadder';
 import { worldEnv } from '@/game/env';
 import { raidForce, raidPlan } from '@/game/directors/state';
 import { audio } from '@/lib/audio';
@@ -104,22 +104,19 @@ function raider(x: number, z: number) {
   return { data, mob: data.mob, group, render, frame: one.frame, at: () => group.position.toArray() };
 }
 
-/** a keep whose north wall-walk is finished, and the raiders' ladder planted against it by the game itself */
+/** a keep whose north wall-walk is finished, and the raiders' ladder planted against it by the game itself: that, and where one
+ *  gets to up it */
 function plantLadder() {
   useGameStore.getState().foundKeep(40, -20, 0.5);
   const keep = useGameStore.getState().keep!;
   useGameStore.setState({ keep: { ...keep, parts: { n: 'wall_crenel' }, built: { n: 1 } } });
   resetRaiderLadder('n');
   Object.assign(raiderLadderState, { planted: true, x: raiderLadderState.baseX, z: raiderLadderState.baseZ });
-  return raiderLadderState;
+  return { ...raiderLadderState, top: raiderLadderState.way.corners.at(-1)! };
 }
-/** where a raider is, `climbT` seconds into his climb: game/raiderLadder.ts's own path, from the ground under the
- *  foot of the rungs */
-function onLadder(climbT: number): number[] {
-  const foot = ladderFoot({ x: NaN, z: NaN });
-  const pose = climbPose(climbT, H.ground(foot.x, foot.z), { x: NaN, y: NaN, z: NaN, over: false } as ClimbPose);
-  return [pose.x, pose.y, pose.z];
-}
+const spot = ({ x, y, z }: { x: number; y: number; z: number }) => [x, y, z].map((v) => expect.closeTo(v, 9));
+/** where a raider is, `climbT` seconds into his climb: game/raiderLadder.ts's own path */
+const onLadder = (climbT: number) => spot(climbPose(climbT));
 /** he has taken his place on the ladder and is `climbT` seconds into the climb */
 function climbing(r: ReturnType<typeof raider>, climbT: number) {
   Object.assign(r.mob, { state: 'climbing', ladderSocketId: 'n', climbT });
@@ -153,23 +150,23 @@ describe('when the game is paused — every raider is rendered again, and his fr
     const l = plantLadder();
     const r = raider(l.baseX + 3, l.baseZ - 9);
     r.render();
-    climbing(r, 1.9);
+    climbing(r, 60);
     r.frame();
     expect(r.mob.elevated).toBe(true);
-    expect(r.at()).toEqual([l.topX, l.topY, l.topZ]);
-    expect(l.topY).toBeCloseTo(4.34, 12); // the keep's own level, and the walk's 3.84 m above it
+    expect(r.at()).toEqual(spot(l.top));
+    expect(l.top.y).toBeCloseTo(4.34, 12); // the keep's own level, and the walk's 3.84 m above it
     // the next frame is the ordinary loop's: with no one up there to fight he holds the battlement
     r.frame();
     expect(r.mob.state).toBe('wander');
-    expect(r.at()).toEqual([l.topX, l.topY, l.topZ]);
+    expect(r.at()).toEqual(spot(l.top));
 
     useGameStore.setState({ paused: true });
     r.render();
     r.frame();
-    expect(r.at()).toEqual([l.topX, l.topY, l.topZ]);
+    expect(r.at()).toEqual(spot(l.top));
   });
 
-  it('a raider who is being hauled over is still drawn in the haul', () => {
+  it('a raider who climbs over the wall is still drawn there', () => {
     plantLadder();
     const r = raider(raiderLadderState.baseX - 2, raiderLadderState.baseZ - 7);
     r.render();
@@ -177,7 +174,7 @@ describe('when the game is paused — every raider is rendered again, and his fr
     r.frame(1 / 64);
     const drawn = onLadder(1.6 + 1 / 64);
     expect(r.at()).toEqual(drawn);
-    expect(drawn[1]).toBeGreaterThan(3);
+    expect(r.at()[1]).toBeGreaterThan(3);
 
     useGameStore.setState({ paused: true });
     r.render();
@@ -224,7 +221,7 @@ describe('a raider who is dying — flying apart where he fell, and no longer pl
 });
 
 describe('while the player builds — the raiders stand still', () => {
-  it('a raider waiting his turn, on the rungs or in the haul stays at the height his climb has reached', () => {
+  it('a raider waiting his turn, on the rungs or over the wall stays at the height his climb has reached', () => {
     for (const t of [-0.3, 0.7, 1.6]) {
       useEnemyStore.getState().clear();
       plantLadder();
@@ -258,15 +255,15 @@ describe('while the player builds — the raiders stand still', () => {
     const l = plantLadder();
     const walker = raider(60, 35);
     walker.render();
-    const onWalk = raider(l.topX, l.topZ);
+    const onWalk = raider(l.top.x, l.top.z);
     onWalk.render();
-    Object.assign(onWalk.mob, { elevated: true, postY: l.topY, ladderSocketId: 'n' });
+    Object.assign(onWalk.mob, { elevated: true, postY: l.top.y, ladderSocketId: 'n' });
 
     useGameStore.setState({ buildMode: true });
     walker.frame();
     onWalk.frame();
     expect(walker.at()).toEqual([60, H.ground(60, 35), 35]);
-    expect(onWalk.at()).toEqual([l.topX, l.topY, l.topZ]);
+    expect(onWalk.at()).toEqual(spot(l.top));
   });
 });
 

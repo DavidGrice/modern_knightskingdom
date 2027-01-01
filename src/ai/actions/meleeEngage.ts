@@ -9,10 +9,12 @@
 // priorities, its own block of config/combat.json, how hard it hits and who is
 // credited with the kill. Those arrive here as a `MeleeFighter`; nothing below
 // knows which of the three it is running for.
-import { resolveEnemyKill, useEnemyStore, type EnemyData, type KillCause } from '@/game/combat';
+import { foesIn, resolveEnemyKill, useEnemyStore, type EnemyData, type KillCause } from '@/game/combat';
 import { biteOf, leapOn } from '@/game/combat/bite';
 import { stillStands } from '@/game/combat/knockdown';
 import type { Wielded } from '@/game/crafting/allies';
+import { groundYIn } from '@/game/ground';
+import { bladeReaches } from '@/game/hitbox';
 import { playerState } from '@/game/playerState';
 import type { EngageConfig } from '../config/types';
 import type { Agent } from '../core/Agent';
@@ -26,11 +28,20 @@ import { clearCombatState, combatStateFor } from './combatState';
  *  this is what they were being kept for. */
 const SWING_CLIP = 'anim_g_swordswish';
 
+/** Whether a blade can do anything about what this belief is about: a noise may be anybody, but a foe has to stand, and not up
+ *  on a wall, for that is for bows and engines. Whoever has fallen, or climbed out of reach, holds nobody back from the next. */
+export function isForBlades(agent: Agent, { entityId }: Belief): boolean {
+  const id = mobIdOf(entityId);
+  return id === null || foesIn(agent.region).some((foe) => foe.id === id && inTheFight(foe));
+}
+export const inTheFight = (foe: EnemyData): boolean => stillStands(foe) && !foe.mob.elevated;
+
 /** The hostile this agent is answering: the nearest one it has actually
- *  noticed. Exported because each action's own `hostile_believed` gate asks
- *  the same question the Activity does, and must get the same answer. */
+ *  noticed, of those whom a blade reaches. Exported because each action's own
+ *  `hostile_believed` gate asks the same question the Activity does, and must
+ *  get the same answer. */
 export function threatOf(agent: Agent): Belief | null {
-  return nearestNoticedHostile(agent.bb, agent.position.x, agent.position.z);
+  return nearestNoticedHostile(agent.bb, agent.position.x, agent.position.z, (at) => isForBlades(agent, at));
 }
 
 /** `enemy:17` -> the live `EnemyData`, or null for a `noise:` belief (nothing
@@ -239,6 +250,8 @@ export class MeleeEngageActivity implements Activity {
     // the raider has already stepped out of reach, which is exactly what makes
     // reading beliefs rather than transforms cost something
     if (Math.hypot(target.mob.x - agent.position.x, target.mob.z - agent.position.z) > this.fighter.config.reach) return;
+    const ground = groundYIn(agent.region, agent.position.x, agent.position.z);
+    if (!bladeReaches(ground, target.mob.standY ?? ground)) return; // (he is on his way up the ladder)
 
     const leap = biteOf(target, blow.damage, blow.weapon ?? null, blow.cause);
     combatStateFor(agent.id).hits++;

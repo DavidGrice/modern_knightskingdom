@@ -4,7 +4,8 @@
 // Crypt's rooms, Cedric's camp guards, an outlaw band's men at its hideout. Defeated minifigs pop apart into their parts, LEGO-style.
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { useEnemyStore, type EnemyData } from '@/game/combat';
+import { foesIn, ofRaid, useEnemyStore, type EnemyData } from '@/game/combat';
+import { gameClock } from '@/game/clock';
 import { useGameStore } from '@/game/store/gameStore';
 import { measureHitBoxes, measureHorse } from '@/lib/minifigRig';
 import { registerHitbox, unregisterHitbox } from '@/game/hitbox';
@@ -18,9 +19,11 @@ import { hideoutScoutDirector } from '@/game/directors/hideoutScout';
 import { nightSkeletonDirector } from '@/game/directors/nightSkeletons';
 import { pruneLadderClimbers, raidDirector } from '@/game/directors/raidDirector';
 import { bannerWatchTimer, campGuardTimer, directorTick, hideoutGuardAt, hideoutGuardTimer, raidActive, raidCooldown, raidLost, skelTimer } from '@/game/directors/state';
+import { sought } from '@/game/enemyAi/sought';
 import { stepEnemy } from '@/game/enemyAi/step';
 import { newRoute, type EnemyCue, type EnemyFrame } from '@/game/enemyAi/frame';
 import { newRouteFrame, speedOf } from '@/game/enemyAi/movement';
+import { clearSetUp, useSetUp } from '@/game/setUpEngines';
 import EnemyFigure from './EnemyFigure';
 import { SetUpEngine } from '../world/Engine';
 import { useFoeFigure } from '../world/silhouettes';
@@ -60,6 +63,7 @@ function Enemy({ data }: { data: EnemyData }) {
   // updates it for a rider alone).
   const pace = useRef({ x: data.mob.x, z: data.mob.z, v: -1 });
   const [ridePace, setRidePace] = useState(0);
+  const [climbs, setClimbs] = useState(false);
   const remove = useEnemyStore((s) => s.remove);
   // Wave 18 #5 bugfix: THIS enemy's own home-ness, not the player's current
   // `st.destination` — Enemies() now keeps home enemies mounted even while
@@ -75,7 +79,10 @@ function Enemy({ data }: { data: EnemyData }) {
   useEffect(() => () => unregisterHitbox(String(data.id)), [data.id]);
   const speed = speedOf(data);
 
-  useWorldFrame((_, dt) => stepEnemy({ data, group, rigRef, scatter, path, clip, setClip, cue, setCue, pace, setRidePace, remove, enemyAtHome, speed }, dt));
+  useWorldFrame((_, dt) => {
+    stepEnemy({ data, group, rigRef, scatter, path, clip, setClip, cue, setCue, pace, setRidePace, remove, enemyAtHome, speed }, dt);
+    setClimbs(data.mob.state === 'climbing');
+  });
 
   return (
     <group ref={group} position={mountedAt}>
@@ -84,6 +91,7 @@ function Enemy({ data }: { data: EnemyData }) {
         clip={clip}
         cue={cue}
         ridePace={ridePace}
+        climbs={climbs}
         rig={rig}
         onReady={(r) => {
           rigRef.current = r;
@@ -126,6 +134,7 @@ export default function Enemies() {
     return w === null || w === (destination ?? null);
   });
   const spawn = useEnemyStore((s) => s.spawn);
+  const setUp = useSetUp((s) => s.engines);
 
   // the directors' timers and the raid's flags are module state (game/directors/state.ts), not refs of this
   // component: a raid outlives the scene's unmount behind Options or Stats
@@ -142,6 +151,7 @@ export default function Enemies() {
     if (!st.character) return;
     const { enemies: list } = useEnemyStore.getState();
     pruneLadderClimbers(list);
+    clearSetUp((world) => foesIn(world).some(ofRaid), { ...sought(), world: st.destination }, gameClock.now());
     if (dungeonDirector(st)) return; // skip the homestead-only spawn systems below entirely while inside
     campGuardDirector(st, list, spawn, campGuardTimer);
     bannerWatchDirector(st, list, spawn, bannerWatchTimer);
@@ -154,7 +164,7 @@ export default function Enemies() {
   return (
     <>
       {enemies.map((e) => <Enemy key={e.id} data={e} />)}
-      {enemies.map((e) => e.engine && <SetUpEngine key={`engine${e.id}`} engine={e.engine} />)}
+      {setUp.map(({ id, engine, world }) => (world === null || world === destination) && <SetUpEngine key={`engine${id}`} engine={engine} />)}
       {/* I39 · at-a-glance health, in the world above each wounded foe */}
       {enemies.map((e) => <HealthBillboard key={`hb${e.id}`} data={e} />)}
     </>

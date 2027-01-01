@@ -262,8 +262,17 @@ export function destinationGroundY(x: number, z: number): number {
   return visited?.region === STORM_WORLD ? domeFloorOver(visited, x, z, y) : y;
 }
 function domeFloorOver(storms: Place, x: number, z: number, y: number): number {
-  const dx = x - BATTLE_DOME.x, dz = z - BATTLE_DOME.z;
-  return dx * dx + dz * dz > (BATTLE_DOME.radius + 1) ** 2 ? y : Math.max(y, heightIn(storms, BATTLE_DOME.x, BATTLE_DOME.z) + 0.03);
+  return isInTheDome(x, z) ? Math.max(y, heightIn(storms, BATTLE_DOME.x, BATTLE_DOME.z) + DOME_FLOOR) : y;
+}
+/** how high the floor of the dome lies over the ground at its middle (metres), and whether a spot is on it */
+const DOME_FLOOR = 0.03;
+const isInTheDome = (x: number, z: number): boolean => (x - BATTLE_DOME.x) ** 2 + (z - BATTLE_DOME.z) ** 2 <= (BATTLE_DOME.radius + 1) ** 2;
+/** How far along a way, as below, it comes down to that floor in the world that is laid; Infinity if it does not. */
+function domeOnTheWay(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {
+  const middle = visited?.region === STORM_WORLD ? visitedGroundAt(BATTLE_DOME.x, BATTLE_DOME.z) : null;
+  if (middle === null || by >= middle + DOME_FLOOR || ay < middle + DOME_FLOOR) return Infinity;
+  const t = (ay - middle - DOME_FLOOR) / (ay - by);
+  return isInTheDome(ax + (bx - ax) * t, az + (bz - az) * t) ? t : Infinity;
 }
 
 /** the floor at (x, z) in `world`: a building's, a person's or an animal's own, null or nothing at home */
@@ -292,7 +301,7 @@ export function groundOnTheWay(
     sorted(ground)?.meets(ax, ay, az, bx, by, bz) ?? Infinity, (beneath ? null : sorted(over))?.meets(ax, ay, az, bx, by, bz, true) ?? Infinity,
   );
   const its = world === null ? null : visited;
-  let first = its ? meetsAny(its) : Infinity;
+  let first = its ? Math.min(meetsAny(its), domeOnTheWay(ax, ay, az, bx, by, bz)) : Infinity;
   // whatever is all within the square of the place they are in, or behind its door, is over no other ground
   const inside = !!world && (!inRealm(world) || (placeOn(ax, az) === world && placeOn(bx, bz) === world));
   if (!inside) {

@@ -17,8 +17,9 @@ import { flash } from './flashes';
 import type { Mark } from './foesEngines';
 import { groundYIn, homeGroundY } from './ground';
 import { destinationFloorAt } from './playerPhysics/floor';
-import { siteGate, siteMaxHp, siteSocketWorld, siteSockets, siteStands, sitesIn } from './sites/sites';
-import { isBuilt, isDoorLike, opensAs, standsOpen, type PlacedBuilding } from './types';
+import { ramMeets, type RamsPlace } from './ramming';
+import { siteGate, siteMaxHp, siteSocketWorld, siteSockets, sitesIn } from './sites/sites';
+import { isDoorLike, opensAs, type PlacedBuilding } from './types';
 import { exposeDebug } from '@/lib/debugHooks';
 import { knockDown } from './combat/knockdown';
 import { crewState } from './crew';
@@ -256,8 +257,10 @@ exposeDebug('__kkDetonate', detonate);
 let lastRamHitAt = 0;
 let lastRamKnockAt = 0;
 
-/** G-11 · how near the player's ram's head (the place it is carried at) a raider is knocked flat by it, how far it
- *  shoves him on, and how often it can — a cooldown of its own: the blows on what stands keep theirs */
+/** how far behind its tip the middle of a ram's head is (metres) */
+const RAM_HEAD = 1.2;
+/** G-11 · how near the head of the player's ram a raider is knocked flat by it, how far it shoves him on, and how often it
+ *  can — a cooldown of its own: the blows on what stands keep theirs */
 const RAM_KNOCK_REACH = 1.5;
 const RAM_SHOVE = 1.2;
 const RAM_KNOCK_MS = 900;
@@ -290,21 +293,16 @@ function ramIntoEnemies(world: string | null, x: number, z: number, sx: number, 
   audio.play('thud', 0.9);
 }
 
-/** the battering ram bashes whatever it's shoved into: a shut gate (wave 69:
- *  and the keep's gatehouse) is forced open, anything else takes splash-free
- *  structural damage — gated by a cooldown so bumping against something
- *  doesn't melt it in one frame. Each
- *  blow is the bank's own snd084 Battering Ram (wave 66; the generic collision
- *  thud before). Wave 68: only on something standing to take it — an open gate,
- *  a ruin, an unfinished building or a socket with no finished piece is passed
- *  by before the cooldown and the sound, so a ram resting against one no longer
- *  thuds every 0.9 s; and the raiders' ram leaves what it batters down a ruin
- *  (OD-02), where the player's own ram knocks it down for half its materials. */
-export function ramCheck(rammerId: string, x: number, z: number) {
-  const now = gameClock.now();
+/** A ram is pushed, or stands, here: whoever has one says so in every frame. Whatever it is up against
+ *  (ramming.ts) takes a blow, one in 900 ms. A gate, a door or a window that is shut is forced open by the first; so is a
+ *  castle's gatehouse, but a stronghold's and the Lion Gate have to be battered down to a quarter of themselves before (G-16b: a ram finishes a
+ *  breach that the engines began). What the raiders' ram batters down it leaves a ruin, where the player's own ram knocks
+ *  it down for half its materials (OD-02). */
+export function ramCheck(rammerId: string, ram: RamsPlace) {
+  const now = gameClock.now(), head = ram.long - RAM_HEAD, x = ram.x - Math.sin(ram.yaw) * head, z = ram.z - Math.cos(ram.yaw) * head;
   const st = useGameStore.getState();
-  // Wave 67 · the sites in the ram's own world: a placed ram's, else home (the raiders' ram is not a PlacedBuilding,
-  // and only ever rolls at home — on, while the player is away)
+  // Wave 67 · in the ram's own world: a placed ram's, else home (the raiders' ram is not a PlacedBuilding, and only ever
+  // rolls at home — on, while the player is away)
   const rammer = st.buildings.find((b) => b.id === rammerId);
   const world = rammer?.world ?? null;
   const harm = 12 * (rammer ? 1 : st.gifts.harmTimes);
@@ -321,52 +319,28 @@ export function ramCheck(rammerId: string, x: number, z: number) {
     audio.play('ram', 0.85);
     return;
   }
-  for (const site of sitesIn(st, world)) {
-    for (const sock of siteSockets(site)) {
-      if (!siteStands(site, sock.id)) continue; // nothing standing (a ruin is built 0)
-      // Wave 69 (G-02) · a gatehouse is a gate: standing open there is nothing to ram, and shut it bursts open
-      const gate = siteGate(site, sock.id);
-      if (gate === 'open') continue;
-      const at = siteSocketWorld(site, sock.id)!;
-      if (Math.hypot(at.x - x, at.z - z) > 2.1) continue;
-      lastRamHitAt = now;
-      audio.play('ram', 0.85);
-      // G-16b · a band's stronghold's gate takes a siege: rammed, it is battered as any piece is, and bursts open only
-      // once it is down to a quarter of itself — a ram finishes a breach the engines began (the keep's, and the
-      // raiders' ram at it, burst as they always did)
-      const holds = gate === 'shut' && site.layout === 'stronghold'
-        && (site.hp?.[sock.id] ?? siteMaxHp(site, sock.id)) > siteMaxHp(site, sock.id) / 4;
-      if (gate === 'shut' && !holds) {
-        st.toggleSiteGate(site.id, sock.id, true);
-        st.notify('The ram breaks the Gatehouse open!', true, 'gate');
-      } else {
-        st.damageSitePart(site.id, sock.id, harm, 'was rammed down', !rammer);
-      }
-      return;
-    }
-  }
-  for (const b of buildingsIn(st.buildings, world)) {
-    if (b.id === rammerId || b.type === 'keep') continue; // see burst's own note
-    // nothing standing: a ruin, or a building site not yet finished (it would be left a ruin, and its first raising
-    // robbed of the credit a ruin's rebuilding does not earn)
-    if (!isBuilt(b)) continue;
-    if (standsOpen(b, st.gateOpen)) continue; // nothing to ram
-    const d = Math.hypot(b.x - x, b.z - z);
-    if (d > 2.1) continue;
-    lastRamHitAt = now;
-    audio.play('ram', 0.85);
-    // (the Lion Gate takes a siege, as a stronghold's does: it bursts open once it is down to a quarter of itself)
-    const holds = b.type === 'lion_gate' && (st.buildingHp[b.id] ?? maxHpFor(b.type)) > maxHpFor(b.type) / 4;
-    if (isDoorLike(b.type) && !holds) {
-      st.toggleGate(b.id, true);
-      st.notify(
-        `The ram breaks the ${opensAs(b.type)} open!`,
-        true,
-        'gate',
-      );
+  const met = ramMeets(st, world, ram, rammerId);
+  if (!met) return;
+  lastRamHitAt = now;
+  audio.play('ram', 0.85);
+  const { of, socket } = met;
+  if (socket) {
+    const site = sitesIn(st, world).find(({ id }) => id === of)!, gate = siteGate(site, socket), whole = siteMaxHp(site, socket);
+    if (gate === 'shut' && (site.layout !== 'stronghold' || (site.hp?.[socket] ?? whole) <= whole / 4)) {
+      st.toggleSiteGate(of, socket, true);
+      st.notify('The ram breaks the Gatehouse open!', true, 'gate');
     } else {
-      st.damageBuilding(b.id, harm, 'was rammed down', !rammer);
+      st.damageSitePart(of, socket, harm, 'was rammed down', !rammer);
     }
     return;
+  }
+  const { type } = st.buildings.find(({ id }) => id === of)!;
+  // (the Lion Gate takes a siege, as a stronghold's does: it bursts open once it is down to a quarter of itself)
+  const holds = type === 'lion_gate' && (st.buildingHp[of] ?? maxHpFor(type)) > maxHpFor(type) / 4;
+  if (isDoorLike(type) && !holds) {
+    st.toggleGate(of, true);
+    st.notify(`The ram breaks the ${opensAs(type)} open!`, true, 'gate');
+  } else {
+    st.damageBuilding(of, harm, 'was rammed down', !rammer);
   }
 }

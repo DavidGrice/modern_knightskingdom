@@ -115,7 +115,7 @@ describe('golden: a band\'s stronghold under the engines', () => {
     const g = gateAt();
     const ram = { id: 'ram1', type: 'warcart', x: g.x, z: g.z, rot: 0, built: 1, world: D } as PlacedBuilding;
     useGameStore.setState({ buildings: [ram], destination: D });
-    ramCheck('ram1', g.x, g.z);
+    ramCheck('ram1', { x: g.x, y: fort().y, z: g.z, yaw: 0, long: 1.2 });
     // the base read ['gatehouse', 1, undefined, undefined, true] and 'The ram bursts the gatehouse open!'
     expect(gateRecord()).toEqual(['gatehouse', 1, 432 - 12, undefined, false]);
     expect(notes).toEqual([]);

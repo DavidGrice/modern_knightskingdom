@@ -177,15 +177,15 @@ export function siteStands(site: Pick<SocketSite, 'parts' | 'built'>, socketId: 
   return !!site.parts[socketId] && (site.built[socketId] ?? 0) >= 1;
 }
 
-/** A spot of the post on the piece on a socket (data/posts.ts). Null while it does not stand, and on a piece nobody is
+/** A spot of the post on the piece on a socket, or of the `nth` after it (data/posts.ts). Null while it does not stand, and on a piece nobody is
  *  posted on. */
 export function sitePost(
-  site: Pick<SocketSite, 'x' | 'y' | 'z' | 'rot' | 'layout' | 'parts' | 'built'>, socketId: string, spot: Spot = 'gap',
+  site: Pick<SocketSite, 'x' | 'y' | 'z' | 'rot' | 'layout' | 'parts' | 'built'>, socketId: string, spot: Spot = 'gap', nth = 0,
 ): Posted | null {
   const part = siteStands(site, socketId) ? KEEP_PART_BY_ID[site.parts[socketId]] : null;
   if (!part?.manned) return null;
   const { x, z, yaw } = siteSocketWorld(site, socketId)!;
-  return postOn(part.piece, { x, y: site.y ?? 0, z, turn: yaw, scale: 1 }, spot);
+  return postOn(part.piece, { x, y: site.y ?? 0, z, turn: yaw, scale: 1 }, spot, 0, nth);
 }
 
 /** G-02 · the gate standing on a socket (the gatehouse), 'open' or 'shut' — its gateOpen absent is open, as a placed

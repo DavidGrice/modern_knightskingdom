@@ -35,9 +35,9 @@ const at = (e: EnemyData) => [+e.mob.x.toFixed(3), +e.mob.z.toFixed(3)];
  *  frame (16 ms) on — a ram knocks a man flat only moving (3 m/s here) */
 function runRam(id: string, x: number, z: number) {
   const d = Math.hypot(x, z) || 1;
-  ramCheck(id, x * (1 - 0.05 / d), z * (1 - 0.05 / d));
+  ramCheck(id, { x: x * (1 - 0.05 / d), z: z * (1 - 0.05 / d), yaw: 0, long: 1.2 });
   clock += 16;
-  ramCheck(id, x, z);
+  ramCheck(id, { x, z, yaw: 0, long: 1.2 });
 }
 
 beforeEach(() => {
@@ -203,18 +203,18 @@ describe('each hit knocks him down', () => {
     useGameStore.setState({ buildings: [ram] } as never);
     const e = facing(0, -3);
     // the player stands, holding it — its head creeping his way a millimetre a frame (0.06 m/s: a nudge, not a run)
-    for (let i = 0; i < 6; i++) { ramCheck('ram1', 0, -1.8 - i * 0.001); clock += 16; }
+    for (let i = 0; i < 6; i++) { ramCheck('ram1', { x: 0, z: -1.8 - i * 0.001, yaw: 0, long: 1.2 }); clock += 16; }
     expect(isKnocked(e)).toBe(false);
-    ramCheck('ram1', 0, -1.85); // and pushes on
+    ramCheck('ram1', { x: 0, z: -1.85, yaw: 0, long: 1.2 }); // and pushes on
     expect(isKnocked(e)).toBe(true);
   });
   it('taken up again elsewhere, it knocks nobody on the grab: its last head, long since, is none', () => {
     const ram = { id: 'ram1', type: 'oc4806', x: 0, z: -1.8, rot: 0, built: 1 } as PlacedBuilding;
     useGameStore.setState({ buildings: [ram] } as never);
-    ramCheck('ram1', 10, 10); // set down there
+    ramCheck('ram1', { x: 10, z: 10, yaw: 0, long: 1.2 }); // set down there
     clock += 60_000;
     const e = facing(0, -3);
-    ramCheck('ram1', 0, -1.8); // taken up here, the player standing
+    ramCheck('ram1', { x: 0, z: -1.8, yaw: 0, long: 1.2 }); // taken up here, the player standing
     expect(isKnocked(e)).toBe(false);
   });
   it('a slow push runs into him too: its speed counts, not its step per frame (at 144 fps)', () => {
@@ -222,16 +222,16 @@ describe('each hit knocks him down', () => {
     useGameStore.setState({ buildings: [ram] } as never);
     const e = facing(0, -3.2);
     let z = -1.5;
-    for (let i = 0; i < 200 && !isKnocked(e); i++) { ramCheck('ram1', 0, z); clock += 7; z -= 0.0024; } // 0.34 m/s
+    for (let i = 0; i < 200 && !isKnocked(e); i++) { ramCheck('ram1', { x: 0, z, yaw: 0, long: 1.2 }); clock += 7; z -= 0.0024; } // 0.34 m/s
     expect(isKnocked(e)).toBe(true);
   });
   it('backed away from him, it knocks him nobody: only run or swung his way', () => {
     const ram = { id: 'ram1', type: 'oc4806', x: 0, z: -1.8, rot: 0, built: 1 } as PlacedBuilding;
     useGameStore.setState({ buildings: [ram] } as never);
     const e = facing(0, -3);
-    ramCheck('ram1', 0, -1.85);
+    ramCheck('ram1', { x: 0, z: -1.85, yaw: 0, long: 1.2 });
     clock += 16;
-    ramCheck('ram1', 0, -1.8); // the head comes back toward the player, away from him
+    ramCheck('ram1', { x: 0, z: -1.8, yaw: 0, long: 1.2 }); // the head comes back toward the player, away from him
     expect(isKnocked(e)).toBe(false);
   });
   it("its cooldown is its own: a ram that has just struck a wall still knocks down a man it runs into", () => {

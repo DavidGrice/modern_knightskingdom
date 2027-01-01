@@ -14,30 +14,8 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 ## Raids, guards and raiders
 
-- While you are inside a building at home, the raiders lose you and only wander about. If you have just struck one of them, the others near him first head for an empty corner of the map, where the rooms are hidden. (`enemyAi/step.ts`)
-- The skeletons of the night walk through the walls of a room and strike you in it. You cannot mark them there. (`directors/nightSkeletons.ts`, `enemyAi/movement.ts`)
-- The raiders' ram goes for the first shut door you ever placed, even a garden door, and can end up ramming the palisade beside a gate. (`raiderRam.ts`)
-- A raider who comes in on the far side of the homestead wanders about until chance brings him near you. (`enemyAi/step.ts`)
-- A skeleton that chases you from far away gets stuck at the castle wall instead of walking round to the open gate. (`enemyAi/step.ts`)
-- A thief shut in by water you dug runs against it forever, and the raid never ends. (`enemyAi/step.ts`)
-- A thief who cannot reach your stores first breaks a pen that happens to stand in line with them. (`enemyAi/targeting.ts`)
-- Where trees or rocks touch one another, a raider who runs in between them stays there, and the raid with him. In the woods at home none do. (`nav/steering.ts`)
-- A rock that stands close to a table or a wall can hold somebody who walks up in between the two: their way leads through there, for the walkers' grid knows no rocks. (`nav/steering.ts`)
 - A seat at a long table counts as somebody's although a yard is so narrow that no way leads to it, and so does a tavern whose door no way leads to. They eat by the fire then, but they speak of their seat or their tavern, the Roster says so too, and they work a hundredth faster for each. (`seats.ts`, `tavernAt` in `supper.ts`)
-- When you stand in a stall of the stable, raiders mostly break the stable down to get at you, although the stall is open to the front. (`nav/grid.ts`)
-- At home, swords reach a raider up on the wall from its foot: those of villagers who fight. (`ai/actions/meleeEngage.ts`, `bladeReaches` in `game/hitbox.ts`)
-- Villagers who fight stay some seconds beside an enemy who has fallen before they turn to the next. (`ai/actions/meleeEngage.ts`)
-- Shots fly through an enemy crew's engine, and it vanishes the moment its man falls. They do not know the raised floor of the Battle Dome either. (`game/solids.ts`, `game/ground.ts`)
-- A rally point called while you look at a house lands behind it. (`data/defenderOrders.ts`)
-- If you travel before the last of Cedric's men has fallen, they stand about your homestead until you are back: only an ordinary raid is settled without you. (`world/CedricSiege.tsx`, `directors/raidSettle.ts`)
-- If you are knocked out during a dragon's attack, you wake at dawn and it is still over your home for the rest of its minute. (`world/DragonSiegeController.tsx`)
-- When one of your buildings at home is struck while you travel, you hear its bricks crash as if it stood beside you. (`damageBuilding` in `slices/buildSlice.ts`)
 - A raid that is settled without you leaves out the raiders' ladders, the time they need to break a wall, your powder charges and your siege engines. (`directors/raidSettle.ts`, `garrisonBalance.ts`)
-- When the walls you built round a claimed plot away from home stand some way out from the flag, the raiders who come for it appear inside them. (`plotRaiders.ts`)
-- A raider who comes up the ladder goes through the battlements of the wall, not over them. (`raiderLadder.ts`)
-- A ram strikes a wall only near its middle, and a raider batters it anywhere. (`siege.ts`)
-- In a castle with the Great Hall, guards on their way to a post go through the stone for a few seconds, because the walkers' map takes the narrow ways between hall and walls for closed. (`nav/grid.ts`)
-- Two guards posted to the same tower or piece of wall stand in the same spot. (`guardPost.ts`)
 - *To be tried in play:* raids on a young settlement may be too hard for a weak player. (`settlementRaid.ts`)
 
 ## Building and walls
@@ -52,8 +30,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 ## Richard's challenges
 
-- In the fourth, you can walk straight through Cedric's rolling tower. (`game/solids.ts`)
-- In the fourth, Cedric's tower and Richard's soldiers go straight through whatever you built in their way. (`game/campaignSiege.ts`)
 
 ## Windows, words and controls
 

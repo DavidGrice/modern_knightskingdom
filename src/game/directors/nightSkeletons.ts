@@ -2,6 +2,7 @@
 import type { EnemyData } from '@/game/combat';
 import type { GameState } from '@/game/store/gameStore';
 import { worldEnv } from '@/game/env';
+import { sought } from '@/game/enemyAi/sought';
 import { playerState } from '@/game/playerState';
 import { audio } from '@/lib/audio';
 import { feastNow } from '@/game/feast/now';
@@ -40,7 +41,7 @@ function theDeadOfTheMoor(list: EnemyData[], spawn: Spawn, skelTimer: Counter): 
 export function nightSkeletonDirector(st: GameState, list: EnemyData[], spawn: Spawn, skelTimer: Counter): void {
   if (st.destination === MOOR) theDeadOfTheMoor(list, spawn, skelTimer);
   // skeletons rise at night NEAR THE PLAYER, crumble at dawn — spawn
-  // position is anchored to playerState.x/z itself (see below), which is
+  // position is anchored to where the player is (see below), which is
   // only meaningful while the player is actually standing at the
   // homestead to have them rise beside them, so this part alone stays
   // gated on `st.destination` (a real "player must be home" case, unlike
@@ -55,7 +56,8 @@ export function nightSkeletonDirector(st: GameState, list: EnemyData[], spawn: S
       skelTimer.current -= 1;
       // (none where everybody sits by the light of a feast, nor out in the open country, where nobody who goes by the homestead's grid
       // could follow the player)
-      const isOut = Math.max(Math.abs(playerState.x), Math.abs(playerState.z)) > WORLD_HALF - 40;
+      // (it is round the house that the player is in, not round the room it leads to: that lies in a corner of the map)
+      const player = sought(), isOut = Math.max(Math.abs(player.x), Math.abs(player.z)) > WORLD_HALF - 40;
       if (skeletons.length < 3 && skelTimer.current <= 0 && !feastNow() && !isOut) {
         skelTimer.current = 14 + Math.random() * 14;
         // Wave 20 · a ring point can land inside a fully walled-in
@@ -77,8 +79,8 @@ export function nightSkeletonDirector(st: GameState, list: EnemyData[], spawn: S
         for (let tries = 0; tries < 6; tries++) {
           const a = Math.random() * Math.PI * 2;
           const r = 26 + Math.random() * 12;
-          const cx = playerState.x + Math.cos(a) * r;
-          const cz = playerState.z + Math.sin(a) * r;
+          const cx = player.x + Math.cos(a) * r;
+          const cz = player.z + Math.sin(a) * r;
           if (!insideWalls(cx, cz) && !navBlocked(cx, cz)) { sx = cx; sz = cz; placed = true; break; }
         }
         if (!placed) {

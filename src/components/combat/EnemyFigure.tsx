@@ -14,7 +14,7 @@ import RiggedFigure from '../character/RiggedFigure';
 import { SADDLE_Y } from '@/lib/horses';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import type { RiggedProp as RiggedHorse } from '@/lib/propRig';
-import { AT_THE_READY, SEATED } from '@/lib/rig/stances';
+import { AT_THE_READY, HANDS_UP, SEATED } from '@/lib/rig/stances';
 import { MODELS } from '@/game/data/dressing';
 import { haulOf } from '@/game/plunder';
 import PropModel from '../world/PropModel';
@@ -51,13 +51,15 @@ function CarriedLoad({ data }: { data: EnemyData }) {
   );
 }
 
-export default function EnemyFigure({ data, clip, cue, ridePace, rig, onReady, onHorse }: {
+export default function EnemyFigure({ data, clip, cue, ridePace, climbs, rig, onReady, onHorse }: {
   data: EnemyData;
   clip: string;
   /** G-10 · the swing his attack clip is played for */
   cue: EnemyCue;
   /** how fast a mounted raider is really travelling, for its horse's walk */
   ridePace: number;
+  /** whether he is on the raiders' ladder */
+  climbs: boolean;
   /** the figure's rig once it has loaded, for what it holds */
   rig: RiggedMinifig | null;
   onReady: (rig: RiggedMinifig) => void;
@@ -94,7 +96,7 @@ export default function EnemyFigure({ data, clip, cue, ridePace, rig, onReady, o
       <group position-y={data.mountAsset ? SADDLE_Y : 0}>
         <RiggedFigure
           config={data.who?.look ?? KIND_FIGURE[data.kind]}
-          stance={data.mountAsset ? SEATED : data.mob.postSocket && !knock ? AT_THE_READY : null}
+          stance={data.mountAsset ? SEATED : climbs ? HANDS_UP : data.mob.postSocket && !knock ? AT_THE_READY : null}
           clip={clip}
           loop={!attacking && !knock}
           timeScale={knock ? knock.timeScale : attacking ? swing.timeScale : 1.15}

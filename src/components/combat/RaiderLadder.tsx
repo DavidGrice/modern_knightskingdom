@@ -25,7 +25,7 @@
 // comment.
 import { Suspense, useRef } from 'react';
 import * as THREE from 'three';
-import { raiderLadderState } from '@/game/raiderLadder';
+import { raiderLadderState, STAIR } from '@/game/raiderLadder';
 import { settleWreck } from '@/game/raiderProps';
 import Piece from '../world/Piece';
 import { homeGroundY } from '@/game/ground';
@@ -35,8 +35,6 @@ import { useWorldFrame } from '../world/useWorldFrame';
 // stone-and-timber stair moves more deliberately than a ram team rolling
 // their engine on its own wheels
 const LADDER_SPEED = 1.1;
-/** what the raiders bring is the player's own Siege Stair (combat/structures.ts tests a shaft at half its height) */
-const STAIR = 'oc6096-5';
 
 export default function RaiderLadder() {
   const group = useRef<THREE.Group>(null);

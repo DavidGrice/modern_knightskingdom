@@ -37,7 +37,7 @@ const TOWER = { id: 't1', type: 'tower', x: 20, z: 0, rot: 1, built: 1 } as cons
 const guard = (id: string, name: string, more: Partial<Villager>) => (
   { id, name, job: 'defender', level: 1, world: null, stationId: TOWER.id, ...more } as Villager
 );
-const POST = (spot: Spot) => postOn('tower', standsAt(TOWER), spot)!;
+const POST = (spot: Spot, nth = 0) => postOn('tower', standsAt(TOWER), spot, 0, nth)!;
 
 let world: Mounted | null = null;
 /** these guards at their posts */
@@ -95,9 +95,25 @@ describe('with nothing to fight', () => {
       await onGuard(ada, bran);
       await world!.frames(90);
       expect([hour, placeOf('Ada'), figure('Ada').userData.stance]).toEqual([hour, at(POST('bow')), AT_THE_READY]);
-      expect([hour, placeOf('Bran'), figure('Bran').userData.stance]).toEqual([hour, at(POST('blade')), null]);
+      expect([hour, placeOf('Bran'), figure('Bran').userData.stance]).toEqual([hour, at(POST('blade', 1)), null]);
       expect([hour, lookOf('Ada'), lookOf('Bran')]).toEqual([hour, near(ways(Math.PI / 2), 2), near(ways(Math.PI / 2), 2)]);
     }
+  });
+
+  it('each of them has a place of his own, an arm\'s length and more from the next; and for whom there is no more room up there keeps watch at its foot', async () => {
+    const names = ['Ada', 'Bran', 'Cole'];
+    await onGuard(...names.map((name, i) => guard(`g${i}`, name, { loadout: 'bow' })));
+    await world!.frames(90);
+    const [ada, bran, cole] = names.map(placeOf);
+    expect([ada, bran]).toEqual([at(POST('bow')), at(POST('bow', 1))]);
+    expect(Math.hypot(ada.x - bran.x, ada.z - bran.z)).toBeGreaterThan(0.95);
+    expect([cole.y < 0.5, Math.hypot(cole.x - TOWER.x, cole.z - TOWER.z) < 10]).toEqual([true, true]);
+    // the first is called away: the next one steps over to his place, and there is room for the last one
+    await world!.change(() => {
+      useGameStore.setState(({ villagers }) => ({ villagers: villagers.map((v) => (v.name === 'Ada' ? { ...v, stationId: null } : v)) }));
+    });
+    await world!.frames(1500);
+    expect([placeOf('Bran'), placeOf('Cole')]).toEqual([near(POST('bow'), 1), near(POST('bow', 1), 1)].map(({ x, y, z }) => ({ x, y, z })));
   });
 
   it('they look out over whichever wall of the keep they are on', async () => {

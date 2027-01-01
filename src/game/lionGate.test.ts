@@ -89,7 +89,7 @@ it('stands up to a ram until three quarters of it are gone, where another gate b
   const blows = (type: string) => {
     useGameStore.setState({ buildings: [{ ...GATE, type }], gateOpen: { b7: false }, buildingHp: {} });
     let many = 0;
-    while (!game().gateOpen.b7 && many < 100) { now += 1000; many++; ramCheck('raider_ram', GATE.x, GATE.z); }
+    while (!game().gateOpen.b7 && many < 100) { now += 1000; many++; ramCheck('raider_ram', { x: GATE.x, z: GATE.z, yaw: 0, long: 1.2 }); }
     return many;
   };
   expect(blows('gate')).toBe(1);

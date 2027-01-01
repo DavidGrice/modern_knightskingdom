@@ -90,12 +90,12 @@ describe('the sound of a siege blow', () => {
     useGameStore.setState({
       buildings: [gate, wall], gateOpen: { g1: false }, damageBuilding: (id: string) => rammed.push(id), notify: (text: string) => notes.push(text),
     } as never);
-    ramCheck('ram1', 10, 11);
+    ramCheck('ram1', { x: 10, z: 11, yaw: 0, long: 1.2 });
     expect(sounds).toEqual(['ram', 'drawbridge']); // the blow, then the gate swinging open (toggleGate's own)
     expect(game().gateOpen.g1).toBe(true);
     expect(notes).toEqual(['The ram breaks the gate open!']); // (and not that he opened it)
     now += 1000;
-    ramCheck('ram1', -10, -11);
+    ramCheck('ram1', { x: -10, z: -11, yaw: Math.PI, long: 1.2 });
     expect(sounds.slice(2)).toEqual(['ram']);
     expect(rammed).toEqual(['w1']);
   });
@@ -109,7 +109,7 @@ describe('the sound of a siege blow', () => {
       damageSitePart: (site: string, id: string) => hit.push(`${site}:${id}`), // wave 67: the keep is socket site 'keep'
     } as never);
     now += 1000;
-    ramCheck('ram1', 50 + north.x, 50 + north.z + 0.5);
+    ramCheck('ram1', { x: 50 + north.x, z: 50 + north.z + 0.5, yaw: 0, long: 1.2 });
     expect(sounds).toEqual(['ram']);
     expect(hit).toEqual(['keep:n']);
   });

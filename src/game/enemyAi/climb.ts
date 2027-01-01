@@ -6,30 +6,17 @@ import type { Group } from 'three';
 import type { EnemyData } from '@/game/combat';
 import { wayOf } from '@/game/combat/ways';
 import type { GameState } from '@/game/store/gameStore';
-import { raiderLadderState, MAX_CLIMBERS, CLIMBER_STAGGER, climbPose, footIsFree, ladderFoot, type ClimbPose } from '@/game/raiderLadder';
+import { raiderLadderState, MAX_CLIMBERS, CLIMBER_STAGGER, climbPose, footIsFree, ladderFoot } from '@/game/raiderLadder';
 import { KEEP_SITE_ID, siteById, sitePost } from '@/game/sites/sites';
-import { homeGroundY } from '@/game/ground';
 import { feetOn, play, stand, type EnemyFrame, type Mob } from './frame';
 
 /** Wave 58 (H4): the siege-ladder-assault raid mechanic's own AI tuning —
  *  see game/raiderLadder.ts for the ladder object itself. */
 const LADDER_NOTICE_RADIUS = 24; // how far a raid mob will beeline for a planted ladder
 export const CLIMB_RANGE = 1.3;  // close enough to the foot of its rungs to start climbing
-// (how the climb itself goes — its two stages, the pull-up — is
-// game/raiderLadder.ts's climbPose, and where the foot of the rungs is, its
-// ladderFoot)
-// scratch for both, so a raid's climbers allocate nothing per frame
+// (how the climb itself goes is game/raiderLadder.ts's climbPose, and where
+// the foot of the rungs is, its ladderFoot)
 const _ladderFoot = { x: 0, z: 0 };
-const _climbPose: ClimbPose = { x: 0, y: 0, z: 0, over: false };
-/** Where a raider is, `climbT` seconds into his climb of the raiders' ladder:
- *  waiting his turn at the foot of the rungs (addendum #8's staggered queue),
- *  up the rungs, hauled over onto the walk (addendum #5). The ground is taken
- *  where he stands, at the foot of the rungs; a home-only mechanic, same as
- *  raiderRam/raiderLadder themselves. Handed back in the shared scratch. */
-export function poseOnLadder(climbT: number): ClimbPose {
-  ladderFoot(_ladderFoot);
-  return climbPose(climbT, homeGroundY(_ladderFoot.x, _ladderFoot.z), _climbPose);
-}
 /** kinds excluded from ever climbing: named leaders/specialists and anything
  *  that can't plausibly scale a ladder (a mount, a manned siege engine) —
  *  "a small number of RAIDERS", not the whole raid roster. */
@@ -106,7 +93,7 @@ export function climb(f: EnemyFrame, g: Group, st: GameState, dt: number): void 
     return;
   }
   m.climbT = (m.climbT ?? 0) + dt;
-  const pose = poseOnLadder(m.climbT);
+  const pose = climbPose(m.climbT);
   m.x = pose.x; m.z = pose.z;
   if (pose.over) {
     // over the top — a real combatant now, on the SAME wall-walk the
@@ -116,7 +103,7 @@ export function climb(f: EnemyFrame, g: Group, st: GameState, dt: number): void 
     // handoff the walk in from the road uses.
     rl.climbers = rl.climbers.filter((id) => id !== String(data.id));
     m.elevated = true;
-    m.postY = rl.topY;
+    m.postY = pose.y;
     m.state = 'chase';
   }
   stand(g, m, pose.y);

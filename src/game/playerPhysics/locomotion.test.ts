@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '@/lib/audio';
 import { TAIL } from '@/lib/horses';
-import { wrapAngle } from '@/lib/math';
+import { ownToWorld, wrapAngle } from '@/lib/math';
 import { modelName } from '@/lib/modelName';
 import { standUpright } from '@/lib/obj/standUpright';
 import { UNDER_THE_SEAT } from '@/lib/rig/stances';
@@ -228,17 +228,18 @@ describe('a cart the player has along', () => {
 
   it.each(RAMS)('%s: batters what the head of it comes to, however long it is and wherever it is taken', (type) => {
     cartState.pushingId = 'k1';
-    // the tip of its head is so far ahead of its middle; what stands counts by its own middle, 0.9 m beyond that
-    const tip = halvesOf(type).along;
-    for (const [yaw, beyond, struck] of [[NORTH, 0.8, true], [NORTH, 1, false], [2, 0.8, true], [2, 1, false]] as const) {
-      useGameStore.setState({ buildings: [placed({ type })] });
-      carried(0, 0, 0, yaw);
-      const { x, z } = cartLivePos.k1, far = tip + beyond;
-      const wall = placed({ id: 'w1', type: 'stonewall', x: x - Math.sin(yaw) * far, z: z - Math.cos(yaw) * far });
-      useGameStore.setState({ buildings: [placed({ type }), wall], buildingHp: {} });
-      for (let i = 0; i < 20; i++) gameClock.advance(0.05); // (it takes a second between two blows)
-      carried(0, 0, 0, yaw);
-      expect(game().buildingHp.w1 !== undefined, `${yaw} ${beyond}`).toBe(struck);
+    const tip = halvesOf(type).along; // (so far ahead of its middle)
+    for (const yaw of [NORTH, 2]) {
+      // the face of a palisade so far beyond the tip, and the middle of it so far to the side
+      for (const [beyond, aside, struck] of [[0.25, 0, true], [0.25, 1.8, true], [0.25, -1.8, true], [0.4, 0, false], [0.25, 3.2, false]] as const) {
+        useGameStore.setState({ buildings: [placed({ type })] });
+        carried(0, 0, 0, yaw);
+        const far = tip + beyond + 0.2, at = ownToWorld({ ...cartLivePos.k1, turn: yaw }, aside, -far);
+        useGameStore.setState({ buildings: [placed({ type }), placed({ id: 'w1', type: 'palisade', ...at, yaw })], buildingHp: {} });
+        for (let i = 0; i < 20; i++) gameClock.advance(0.05); // (it takes a second between two blows)
+        carried(0, 0, 0, yaw);
+        expect(game().buildingHp.w1 !== undefined, `${yaw} ${beyond} ${aside}`).toBe(struck);
+      }
     }
   });
 });

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { findPath, findPathIn, getNavGrid, navBlocked, navSteer, rebuildNav, setLiveAgents, steerRound } from '../navgrid';
+import { findPath, findPathIn, getNavGrid, headFor, navBlocked, navSteer, rebuildNav, setLiveAgents, steerRound } from '../navgrid';
 import { makePathStep } from '../enemyAi/movement';
 import { useGameStore } from '../store/gameStore';
-import { feetAt } from '../walking';
+import { feetAt, stopAtSolids } from '../walking';
 import { setWaterworks } from '../waterworks';
 import type { NavAgent } from './steering';
 import type { Mob, Route } from '../enemyAi/frame';
@@ -192,5 +192,23 @@ describe('a walker steering round the trees and rocks (steerRound)', () => {
     const past = walk(raider, 20, 20);
     expect(past.arrived).toBe(true);
     expect(past.least).toBeGreaterThan(1.1 + 0.4);
+  });
+});
+
+describe('straight on (headFor)', () => {
+  it('leads a guard round rocks that touch one another, and not in between', () => {
+    // a bay of them, open towards him
+    stand([[-4, 17], [-4, 19], [-3.5, 21], [-1.8, 22], [0, 22.3], [1.8, 22], [3.5, 21], [4, 19], [4, 17]].map(([x, z], i) => tree(`r${i}`, x, z, { kind: 'rock' })));
+    for (let x = -3; x <= 3; x++) {
+      const guard: NavAgent = { x, z: 8 };
+      let seconds = 0;
+      for (; seconds < 30 && Math.hypot(guard.x, guard.z - 30) > 0.5; seconds += 1 / 30) {
+        const from = { x: guard.x, z: guard.z }, { nx, nz } = headFor(guard, 0, 30, 1 / 30);
+        guard.x += nx * 2.7 / 30;
+        guard.z += nz * 2.7 / 30;
+        stopAtSolids(null, guard, from);
+      }
+      expect(seconds, `${x}`).toBeLessThan(15);
+    }
   });
 });
