@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { plate } from '@/testing/ground';
 import { jousting } from '@/testing/joust';
 import { ownToWorld } from '@/lib/math';
+import { battle } from './battleGoal';
 import { buildChallengeState } from './buildChallenge';
 import { defendChallengeState, gatherChallengeState, joustChallengeState } from './challengeModes';
+import { castleSiege } from './castleState';
 import { CASTLE_AT } from './data/castles';
 import { DEFAULT_KEYBINDS } from './data/keybinds';
 import { OWN_DESTINATIONS, TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATIONS } from './data/worlds';
@@ -63,6 +65,16 @@ describe('what a place offers', () => {
     expect(offerOf(game())).toBeNull();
     mountGround('template-02', plate(0, 1, 0, 50));
     expect(offerOf(game())!.words).toBe('Claim the Tourney Grounds');
+  });
+
+  it('is nothing in the middle of a siege or a battle', () => {
+    useGameStore.setState({ destination: 'template-05' });
+    mountGround('template-05', plate(0, 1, 0, 50));
+    castleSiege.on = { stage: 'camp' } as never;
+    try { expect(offerOf(game())).toBeNull(); } finally { castleSiege.on = null; }
+    battle.now = { title: '', words: '', have: 0, need: 1 };
+    try { expect(offerOf(game())).toBeNull(); } finally { battle.now = null; }
+    expect(offerOf(game())!.words).toBe('Claim the Rival Castle');
   });
 
   it('is the ground of a world only where people could live: down in its valley, not on the hills beyond it', () => {

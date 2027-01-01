@@ -113,6 +113,12 @@ const MOVED = 0.02, MOVES_IN = 0.25;
 /** for how long it has to stand still then before it is one that stands (seconds), and from what size on it is large (metres
  *  from its middle to its edge) */
 const STILL = 2, LARGE = 0.6;
+/** So many meshes may be drawn in a frame for the lamps' shadows, and any more at the expense of the next frames: in the middle of a
+ *  city there are hundreds near one lamp. (The lamp that follows a horse is drawn in any case.) */
+const ENOUGH = 120;
+/** darker than this it is by day no more (0 to 1): until then the sun is on everything, and nobody sees that a lamp's shadows lag so
+ *  far behind (seconds), nor that what moves throws none in its light */
+const DUSK = 0.3, LAGS = 0.2;
 /** how far a flame leans to one side and the other: that has its shadows dance (metres) */
 const LEANS = 0.045;
 
@@ -151,6 +157,8 @@ export class Shining {
   private movers = new Map<THREE.Mesh, Mover>();
   /** whose shadows are drawn anew in this frame */
   private turn: Lit[] = [];
+  /** how many meshes more than was ENOUGH have been drawn for that */
+  private owed = 0;
   /** how much a light does to the eyes just now */
   private open = 1;
   private shadows: LampShadows | null = null;
@@ -172,7 +180,7 @@ export class Shining {
     // (what stands near a lamp that has just been given its row is not known yet)
     if (this.giveRows(dt) || looks) this.lookRound();
     if (looks) this.sinceLooked = 0;
-    this.takeTurns(dt);
+    this.takeTurns(dt, dark);
     layLamps(this.asLamps(), _eye, means.mostAtOnce);
   }
 
@@ -192,8 +200,10 @@ export class Shining {
    *  What moves and catches shadows, a horse or a cart, must not be drawn in a row that is not drawn anew in every frame: it
    *  would go dark in its own shadow of a moment ago, again and again. So that is done for one lamp, the nearest that something
    *  large moves near of, and in the light of all others whatever moves throws no shadow until it has stood still for a
-   *  while. (People do not catch any, so they throw theirs wherever they go. But a rider's would fall on the horse.) */
-  private takeTurns(dt: number): void {
+   *  while. (People do not catch any, so they throw theirs wherever they go. But a rider's would fall on the horse.)
+   *
+   *  By day no lamp follows anything, and all of them have their turns less often. */
+  private takeTurns(dt: number, dark: number): void {
     this.turn = [];
     const shaded = this.rows.filter((lit) => lit !== null);
     if (!shaded.length) return;
@@ -208,18 +218,22 @@ export class Shining {
     const moves = (mesh: THREE.Mesh) => (this.movers.get(mesh)?.still ?? STILL) < STILL, movesNow = (mesh: THREE.Mesh) => this.movers.get(mesh)?.still === 0;
     const horses = [...this.movers].filter(([mesh, { large }]) => large && moves(mesh)).map(([mesh]) => roomOf(mesh).clone());
     const rides = (mesh: THREE.Mesh) => horses.length > 0 && !mesh.receiveShadow && !(mesh as THREE.InstancedMesh).isInstancedMesh && horses.some((room) => room.intersectsSphere(roomOf(mesh)));
-    const followed = shaded.filter((lit) => lit.near.some((mesh) => moves(mesh) && this.movers.get(mesh)!.large && isShown(mesh, this.scene))).sort((a, b) => a.far - b.far)[0];
+    const followed = dark < DUSK ? undefined : shaded.filter((lit) => lit.near.some((mesh) => moves(mesh) && this.movers.get(mesh)!.large && isShown(mesh, this.scene))).sort((a, b) => a.far - b.far)[0];
     const now = shaded.filter((lit) => lit.throws.some(movesNow) || (lit === followed && lit.near.some(movesNow)));
     // (of the others, whoever moves is first, and then whoever has waited longest for how near he is)
     const due = (lit: Lit) => lit.drawn / (0.02 + 0.004 * lit.far) + Math.hypot(lit.x - lit.drawnAt.x, lit.y - lit.drawnAt.y, lit.z - lit.drawnAt.z) / 0.1;
-    const waiting = shaded.filter((lit) => !now.includes(lit)).map((lit) => ({ lit, due: due(lit) })).filter((one) => one.due >= 1);
-    for (const lit of [...now, ...waiting.sort((a, b) => b.due - a.due).slice(0, this.means.shadowsAFrame).map((one) => one.lit)]) {
+    const inTurn = (those: Lit[]) => those.map((lit) => ({ lit, due: lit === followed ? Infinity : due(lit) })).sort((a, b) => b.due - a.due);
+    const waiting = inTurn(shaded.filter((lit) => !now.includes(lit))).filter((one) => one.due >= 1).slice(0, this.means.shadowsAFrame);
+    this.owed = Math.max(0, this.owed - ENOUGH);
+    for (const { lit } of inTurn([...now, ...waiting.map((one) => one.lit)])) {
+      if (lit !== followed && lit.drawn < Infinity && (this.owed >= ENOUGH || (dark < DUSK && lit.drawn < LAGS))) continue;
       const { x, y, z, time, shiner: { light: { wavers = 0 } } } = lit, lean = LEANS * wavers;
       lit.drawnAt.set(x + lean * Math.sin(time * 6.1) * Math.sin(time * 2.3), y + 0.6 * lean * Math.sin(time * 7.7), z + lean * Math.cos(time * 5.3) * Math.sin(time * 1.9 + 1));
       lit.drawn = 0;
       // (some of what stood near it as it was last looked round may be gone since)
       lit.throws = lit.near.filter((mesh) => (lit === followed || !(moves(mesh) || rides(mesh))) && isShown(mesh, this.scene));
       this.turn.push(lit);
+      if (lit !== followed) this.owed += lit.throws.length;
     }
   }
 

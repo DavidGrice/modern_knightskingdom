@@ -11,13 +11,15 @@ import { runKnockOutHooks } from './knockOutHooks';
 import { battleAct, battleTargets, BATTLE_WORLD, lastBattle, musterFor, tellTheEnd, tickLastBattle, useSoldiers } from './lastBattle';
 import { plate } from '@/testing/ground';
 import { useGameStore } from './store/gameStore';
+import { isSummoned, LOOKS_EVERY } from './summons';
 import { isOutlawed, leanOf, pressedFor, ridersOn, type Side } from './war';
 
 vi.mock('./plotRaiders', async () => {
   const { useEnemyStore: foes } = await import('./combat');
   return { plotSpot: () => ({ x: 0, z: 0 }), sendPlotRaider: (kind: never, world: string) => { foes.getState().spawn(kind, 0, 0, false, undefined, false, false, 1, false, world); return true; } };
 });
-vi.mock('./strongholdSiege', async (real) => ({ ...await real<object>(), bakeWalkable: () => () => true }));
+const walkable = vi.hoisted(() => ({ at: (_x: number, _z: number): boolean => true }));
+vi.mock('./strongholdSiege', async (real) => ({ ...await real<object>(), bakeWalkable: () => (x: number, z: number) => walkable.at(x, z) }));
 
 const game = () => useGameStore.getState(), foes = () => useEnemyStore.getState().enemies;
 const { x, z } = placeAt(BATTLE_WORLD, 'redPennant');
@@ -63,6 +65,30 @@ describe('the last battle', () => {
     const names = musterFor(game(), { x, z }).map(({ name }) => name);
     expect(names.filter((name) => name === 'Royal Knight')).toHaveLength(6);
     expect(names.filter((name) => name !== 'Royal Knight')).toEqual(['Anna']);
+  });
+
+  it('has nobody stand where something else does, and no two in one spot', () => {
+    useGameStore.setState({ alliance: 'leo' });
+    walkable.at = (px) => px < x - 5 || px > x + 1;
+    try {
+      const posts = musterFor(game(), { x, z }).map(({ post }) => post);
+      expect(posts.length).toBeGreaterThan(3);
+      for (const post of posts) expect(walkable.at(post.x, post.z)).toBe(true);
+      expect(new Set(posts.map((post) => `${post.x} ${post.z}`)).size).toBe(posts.length);
+    } finally { walkable.at = () => true; }
+  });
+
+  it('is not lost by being made a Marshal in the middle of it: the King waits until it is over', () => {
+    start(null);
+    game().beginCeremony('Marshal');
+    vi.advanceTimersByTime(2000);
+    expect([game().ceremony, game().destination, isSummoned(), !!lastBattle.on]).toEqual([null, BATTLE_WORLD, true, true]);
+    fight();
+    expect(game().war.ending).toMatchObject({ as: 'own' });
+    tellTheEnd(game());
+    expect(game().panel).toBe('none'); // (first the one, then the other)
+    vi.advanceTimersByTime(LOOKS_EVERY);
+    expect([game().ceremony, isSummoned()]).toEqual([{ rank: 'Marshal' }, false]);
   });
 
   it.each([

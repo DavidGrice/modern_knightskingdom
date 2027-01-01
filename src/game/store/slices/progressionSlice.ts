@@ -22,6 +22,7 @@ import { playerState } from '../../playerState';
 import { inFrontOf } from '../../facing';
 import { NPC_KING } from '../../data/world';
 import { standDown } from '../../standDown';
+import { summon } from '../../summons';
 import { resetDungeon } from '../../dungeon';
 import { endArenaRun } from '../../arena';
 import { onSessionReset } from '../sessionHooks';
@@ -97,6 +98,8 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
     if (st.destination !== 'template-01') st.travelTo('template-01');
     // (the last greeting asked of anyone is let go: the King takes up his as he comes on, and began a second knighting by
     // congratulating the player on the first)
+    // (and after it one sees again as one did before)
+    const { cameraMode } = st;
     set({ ceremony, panel: 'none', cameraMode: 'third', npcGreetId: null });
     playerState.pendingTeleport = inFrontOf(NPC_KING);
     audio.play('horn', 0.9);
@@ -105,7 +108,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
       setTimeout(() => get().pokeNpc('king', 'anim_r_congratulate'), 2600),
       setTimeout(() => get().playEmote('anim_r_regalwave'), 2700),
       setTimeout(() => {
-        set({ ceremony: null });
+        set({ ceremony: null, cameraMode });
         get().notify(said, true);
         const next = waiting;
         waiting = null;
@@ -119,10 +122,10 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
 
     beginCeremony: (rank) => {
       const rankDef = RANKS.find((r) => r.name === rank);
-      holdCeremony({ rank }, `You are now a ${rank}${rankDef ? `: ${rankDef.title}` : ''}!`);
+      summon('rank', () => holdCeremony({ rank }, `You are now a ${rank}${rankDef ? `: ${rankDef.title}` : ''}!`));
     },
 
-    bestowTitle: (title, words) => holdCeremony({ title, words }, `You are now ${words ? 'the' : 'a'} ${title}!`),
+    bestowTitle: (title, words) => summon('title', () => holdCeremony({ title, words }, `You are now ${words ? 'the' : 'a'} ${title}!`)),
 
     choosePerk: (id) => {
       const st = get();

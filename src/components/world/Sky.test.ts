@@ -161,7 +161,7 @@ describe('the sky', () => {
       }
       expect(lowest).toBeGreaterThanOrEqual(peaksV - 1e-6);
       expect(lowest).toBeLessThan(peaksV + 0.1); // (down to them, though)
-      expect(count).toBeGreaterThan(200);
+      expect(count).toBeGreaterThan(150); // (they are strewn anew each time: of the grass sky some 190 to 240 are left)
       await unmount();
     }
   });

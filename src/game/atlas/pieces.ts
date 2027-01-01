@@ -32,7 +32,7 @@ export const PIECE_SEEN: Readonly<Record<string, Seen | null>> = {
   cannon: 'engine', c3_cannon: 'engine', c4_cannon: 'engine', signal_cannon: 'engine', oc6096b4: 'engine',
   warcart: 'engine', bladecart: 'engine', c4_catapult: 'engine', oc6032b3: 'engine', oc6032b2: 'engine',
   'oc6096-4': 'engine', 'oc6096-3': 'engine', oc1289: 'engine', oc4806b2: 'engine', oc4806b3: 'engine', oc4801: 'engine',
-  oc6096b3: 'engine', 'oc6096-1': 'engine', 'oc6096-5': 'engine', oc6096b5: 'bridge',
+  oc6096b3: 'engine', 'oc6096-1': 'engine', 'oc6096-5': 'engine', oc6096b5: 'bridge', town_bridge: 'bridge',
 };
 /** the originals of the castle's pieces are among the loose bricks as well: the plain one is the keep of a whole castle */
 const ORIGINALS: Readonly<Record<string, Seen | null>> = { 'oc6098-2': 'keep', 'oc6095-2': null, oc6095b4: null, oc6095b5: 'bridge', l347100: 'tree', l606400: 'tree', l606500: 'tree' };

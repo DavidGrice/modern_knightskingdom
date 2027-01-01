@@ -73,6 +73,9 @@
 
   /* ---------- behind a window, and seen from above ---------- */
   .hud-tidings:not(.small)[data-view='window'] { --column: 16rem; } /* (the window leaves so much free: window.css) */
+  @container screen (width >= 70rem) and (height >= 32rem) { /* (where a talk stands at the right, up to its upper edge: talk.css) */
+    :has(.talk) .hud-tidings:not(.small) .hud-side { right: auto; left: var(--off-l); }
+  }
   .hud-tidings[data-view='above'] .hud-notices { position: fixed; bottom: calc(var(--off-b) + 3.75rem); left: var(--off-l); flex-flow: column-reverse wrap; width: calc(min(22rem, 40cqw) + 5rem); max-height: 19rem; }
 
   /* ---------- under the thumbs of whoever plays with their fingers (TouchControls.tsx): the stick, and the buttons ---------- */

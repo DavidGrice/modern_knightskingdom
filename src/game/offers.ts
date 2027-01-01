@@ -6,6 +6,8 @@
 // Both were buttons in the middle of the view before, which nobody could press who was playing: the pointer is locked then.
 import type { MarkName } from '@/lib/marks';
 import { inSentence } from '@/lib/words';
+import { battle } from './battleGoal';
+import { castleSiegeAt } from './castleState';
 import { HIDEOUT_AT, hideoutSpot, SITE_HALF } from './data/hideouts';
 import { isOwnPlace, WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { feastOffer } from './feast/feast';
@@ -47,12 +49,11 @@ const RIDER = { r: 1.2, low: 0.3, high: 2.6 };
 const isFreeAt = (at: string, x: number, z: number): boolean => roomFor(within(solidsIn(at), x, z, 2 * RIDER.r), standingSolids(at), x, z, RIDER);
 
 /** what is offered to the player where they are, or null */
-export function offerOf(st: Pick<GameState, 'destination' | 'claimedWorlds' | 'claimWorld' | 'notify' | 'buildings' | 'chronicle' | 'inventory' | 'interior'> & Partial<Pick<GameState, 'ceremony'>>): Offer | null {
+export function offerOf(st: Pick<GameState, 'destination' | 'claimedWorlds' | 'claimWorld' | 'notify' | 'buildings' | 'chronicle' | 'inventory' | 'interior' | 'ceremony'>): Offer | null {
   const at = st.destination;
-  if (st.ceremony) return null; // (nobody claims the King's own land while he is knighted on it)
-  if (joustNow()) return null; // (nothing else may come of a key pressed in the lists)
+  if (joustNow() || st.ceremony) return null; // (nothing else may come of a key pressed in the lists, or before the King)
   if (!at) return feastOffer(st);
-  if (isNobodys(at)) return null;
+  if (isNobodys(at) || castleSiegeAt(at) || battle.now) return null; // (nor does anybody lay out a plot in the middle of a battle)
   if (!st.claimedWorlds[at]) {
     // (its ground comes some frames after the player does: a plot laid out before that would lie at the wrong height)
     return getMountedRegion() !== at || !couldLiveHere(at) ? null : {

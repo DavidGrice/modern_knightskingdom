@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { agentManager } from '../core/AgentManager';
 import { enemyBeliefId, ensureBelief } from '../perception/Belief';
 import { combatState } from '@/game/combat/state';
+import { arrived } from '@/game/realm/crossing';
 import { COMPANION_ID } from '@/game/data/companion';
 import { playerState, resetPlayerState } from '@/game/playerState';
 import { resetCompanionAgentSync, syncCompanionAgent } from './companionSync';
@@ -32,6 +33,16 @@ describe('Tam, the player changing place', () => {
     Object.assign(playerState, { x: -2250, z: -4287 });
     syncCompanionAgent(true, 'challenge-4');
     expect(at()).toEqual([-2251.2, -4285.8, 'challenge-4']);
+  });
+
+  it('comes along on a journey: behind whoever arrives, whichever way they look', () => {
+    for (const yaw of [0, Math.PI / 2, Math.PI, -2]) {
+      arrived({ x: 300, z: -40, yaw, place: 'template-02' });
+      const { position: { x, z }, region } = agentManager.get(COMPANION_ID)!, [dx, dz] = [x - 300, z + 40];
+      expect(region).toBe('template-02');
+      expect(-Math.sin(yaw) * dx - Math.cos(yaw) * dz).toBeLessThan(-1); // (so far ahead)
+      expect(Math.hypot(dx, dz)).toBeLessThan(2);
+    }
   });
 
   // where he believed them to be is a spot in the next world as well, and he ran at them there

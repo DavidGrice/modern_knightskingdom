@@ -22,6 +22,8 @@ const SEASONS = ([[GREEN, 0], ['#6fa832', 0.5], ['#a88a35', 0.6], ['#dfe6e2', 0.
 });
 
 const season = { value: SEASONS[0].clone() };
+/** how much of the snow there is that lies on what is no grass as well: 1 in winter, and none in any other season */
+const snow = { value: 0 }, WINTER = 3;
 /** within which the ground has been dug away: least and greatest x, least and greatest z */
 const dug = { value: Array.from({ length: MAX_WATERWORKS }, () => new THREE.Vector4()) };
 const dugCount = { value: 0 };
@@ -57,19 +59,20 @@ class GrassMaterial extends THREE.MeshLambertMaterial {
 
 /** The ground of the open country: the same grass, and over it in each corner's own colour whatever else lies there, by as much as
  *  that has of it (the attribute `soil`: realm/country.ts's soilAt), with the light and the dark of the picture. In winter there is
- *  snow on that as well. */
+ *  snow on that as well. (Of the other seasons it has nothing: sand is no greener in summer, nor is black rock.) */
 class CountryMaterial extends GrassMaterial {
   override customProgramCacheKey(): string { return 'country'; }
   override onBeforeCompile(shader: Shader): void {
     super.onBeforeCompile(shader);
+    shader.uniforms.snow = snow;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 soil;\nvarying vec4 vSoil;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSoil = soil;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vSoil;')
+      .replace('#include <common>', '#include <common>\nuniform float snow;\nvarying vec4 vSoil;')
       .replace('#include <map_fragment>', /* glsl */`#include <map_fragment>
 	float grain = 0.6 + 0.4 * luminance( diffuseColor.rgb ) / ${luminance(new THREE.Color(GREEN)).toFixed(4)};`)
-      .replace('#include <alphamap_fragment>', /* glsl */`diffuseColor.rgb = mix( diffuseColor.rgb, vSoil.rgb * grain, vSoil.a * ( 1.0 - 0.6 * season.a ) );
+      .replace('#include <alphamap_fragment>', /* glsl */`diffuseColor.rgb = mix( diffuseColor.rgb, vSoil.rgb * grain, vSoil.a * ( 1.0 - 0.3 * snow ) );
 	#include <alphamap_fragment>`);
   }
 }
@@ -98,5 +101,7 @@ export function digGrass(waterways: readonly Pick<WaterFeature, 'x' | 'z' | 'hal
 
 /** `dt` seconds on: a new season comes over the grass in half a minute, and has come if there is all the time in the world */
 export function growGrass(dt: number): void {
-  season.value.lerp(SEASONS[seasonOf(worldEnv.dayCount)], Math.min(1, dt * 0.15));
+  const now = seasonOf(worldEnv.dayCount), share = Math.min(1, dt * 0.15);
+  season.value.lerp(SEASONS[now], share);
+  snow.value += ((now === WINTER ? 1 : 0) - snow.value) * share;
 }

@@ -131,7 +131,7 @@ export function putDown({ x, z, dx, dz }: { x: number; z: number; dx: number; dz
   const at = { x, z, yaw }, there = placeOn(x, z);
   playerState.pendingTeleport = at;
   useGameStore.getState().comeTo(there);
-  arrived({ x, z, place: there });
+  arrived({ ...at, place: there });
   // (the guards of the homestead go into no other place: they are left at its edge, and turn back)
   guards.forEach((id, i) => {
     const ds = defenderState[id];

@@ -685,7 +685,7 @@ From `claude/settlement-phases`, all five parts of your plan "From a camp to a c
 
 ## 30. Music
 
-From `claude/game-music`. The rules are in `docs/rules/music.md`. Which recordings there are says `public/music/pieces.json`. **The eight recordings are not in the repo:** David has them as `castle-game-music.zip`, and they go into `public/music`. Without them the game is silent and nothing else changes. **Nobody has heard it in the game yet:** which piece plays when is known from the tests, and the recordings themselves were chosen by what Suno's own listening tool says of them.
+From `claude/game-music`. The rules are in `docs/rules/music.md`. Which recordings there are says `public/music/pieces.json`. **The eight recordings are not in the repo, and stay out of it (David, December 31, 2026), so a clone of it is silent:** David has them as `castle-music.zip`: unpack it in `public/`, so that there is `public/music/home.mp3`. Without them the game is silent and nothing else changes. **Nobody has heard it in the game yet:** which piece plays when is known from the tests, and the recordings themselves were chosen by what Suno's own listening tool says of them.
 
 **How to see what plays:** `__kkmusic.state` in the console: `wanted` is the piece that goes with where you are, `piece` the one that is heard (null while it is quiet), `quietFor` how many seconds of quiet are left.
 
@@ -704,7 +704,7 @@ From `claude/game-music`. The rules are in `docs/rules/music.md`. Which recordin
 
 From `claude/character-voices`. The rules are in `docs/rules/voices.md`.
 
-**How to see it:** the recordings are not in the repository. David has them as `castle-voices.zip`: unpack it in `public/`, so that there is `public/voices/man_old/hello_day.mp3`. Without them the game has to be as it was before. To hear one line at once: `__kkvoices.hear('man_old', 'hello_day')` in the console; `__kkvoices.linesOf('man_old')` names them. Nobody has heard any of it in the game yet, so sound has to be on, and somebody has to listen.
+**How to see it:** the recordings are not in the repository, and stay out of it (David, December 31, 2026). David has them as `castle-voices.zip`: unpack it in `public/`, so that there is `public/voices/man_old/hello_day.mp3`. Without them the game has to be as it was before. To hear one line at once: `__kkvoices.hear('man_old', 'hello_day')` in the console; `__kkvoices.linesOf('man_old')` names them. Nobody has heard any of it in the game yet, so sound has to be on, and somebody has to listen.
 
 **What to check**
 
@@ -750,3 +750,29 @@ On December 31, 2026 commit `d809f63` was played through in Chrome on David's PC
 **Not mended:** on the chrome style's travel map the pins of the challenge grounds lie on the names beside them in a low window (1360 by 599).
 
 **A matter of taste:** the Crypt has no roof, one looks up into a dark sky. It never had one.
+
+### The second round, on commit `9fb498f`
+
+In the night of January 1, 2027, the same way, in "Glass" unless it says otherwise, and with the sound off again. Sections 20 to 29 and the ten points above were gone through by the console's helpers; not by riding every meter of it.
+
+**Seen and in order:** a settlement at each of the three places from the camp to the city, their walls, gates, river, ship, mill, quay and lighthouse, the great church, a breach and its mending; the six new places, the riddle "The Gate", a light of the moor, all ten marks of the archers' contest, the ferry, the dragon asleep, robbed, awake and breathing fire; the map's signs, a market, an errand with a traveler, the whole siege of the Rival Castle up to Gilbert the Bad, the last battle, the endings for a house of one's own and for King Leo; guards at a post, ravens, the chapel's night watch, a raven sent for help, all six new buildings; Cedric's castle, his engines, the cloud from home by day and by night, and lightning.
+
+**Milliseconds a frame:** a full city with 21 people 15 to 24 (by the processor, and more than half of it shadows), on "Performance" 13 to 15; the six new places 8 to 11; the siege 17; the last battle 13; Cedric's valley 13 to 14; the gate of the Queen's Gardens 18.
+
+**Mended:**
+
+- [ ] The last battle was lost by beating Cedric in it: that can make one a Marshal, and the King called one away for it on the spot. He waits now until a fight is over that is lost by leaving it (`src/game/summons.ts`), a siege too.
+- [ ] Nobody could walk up the bridges of a river port, for the first step was too high. They are a piece of their own now, "Bridge with Torches", with a ramp at either end, and can be laid at home.
+- [ ] In a city each lamp draws its shadows less often now, in turn, and by day less often still. In a trial that saved 1 to 3 milliseconds. Look whether a shadow jerks.
+- [ ] In summer and autumn all bare ground went over to green with the grass: the Ember Isle was a green hill with fire in it. Only the snow lies on it now.
+- [ ] The paved roads at home and at the challenge grounds had a hard edge, and a dark line between two plates. They thin out into the grass as the trails do.
+- [ ] From afar the people of the chessboard had white faces and white coats. They have the colors of their pictures.
+- [ ] What has just happened was told on top of the button that closes a talk. It stands at the left while somebody talks.
+- [ ] The siege camp stood in between Cedric's horses. It is five meters farther to the right.
+- [ ] In a battle or a siege, and before the King, one was offered the ground to build on.
+- [ ] A soldier of the last battle stood on the figure that riders aim at.
+- [ ] After a journey Tam stood right before one's eyes. He is a step behind now.
+- [ ] A crate stood in the middle of the way on the Ember Isle, and the lines of the war's ending had no room between them.
+
+**Not mended:** at the camp of a settlement one of the settlers stood on top of a tent for a while; after a ceremony one still sees oneself from behind until one changes it back.
+

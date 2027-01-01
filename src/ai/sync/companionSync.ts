@@ -39,15 +39,18 @@ onCrossing((to) => {
   agent.region = lastDestination = to;
 });
 // ...and at the end of a journey he is beside them, wherever that is.
-onArrival(({ x, z, place }) => {
+onArrival(({ x, z, yaw, place }) => {
   const agent = spawned && agentManager.get(COMPANION_ID);
   if (!agent) return;
   agent.region = lastDestination = place;
-  putBeside(agent, x, z);
+  // (a step behind them, out of what they look at first)
+  const [ahead, left] = [{ x: -Math.sin(yaw), z: -Math.cos(yaw) }, { x: -Math.cos(yaw), z: Math.sin(yaw) }];
+  putDown(agent, x - ahead.x * 1.4 + left.x, z - ahead.z * 1.4 + left.z);
 });
 /** (on this side of him: at a knighting the camera stands on the other, cameraRig.ts's CEREMONY_ASIDE, and Tam between it and the King) */
-function putBeside(agent: Agent, x: number, z: number): void {
-  agent.position.set(x - 1.2, 0, z + 1.2);
+const putBeside = (agent: Agent, x: number, z: number): void => putDown(agent, x - 1.2, z + 1.2);
+function putDown(agent: Agent, x: number, z: number): void {
+  agent.position.set(x, 0, z);
   // Drop whatever MOVE_TO/FACE he was last holding — it names a point in the world he just left, which means nothing in the one he just
   // arrived in. follow_leader's own next think tick (well within a second at every LOD tier) issues a fresh one against his new,
   // correct surroundings.
