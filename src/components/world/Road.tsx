@@ -16,40 +16,18 @@
 // So the road is a TILE LAYOUT, not a mesh: name the cells the road runs
 // through, and each cell works out which of the four pieces it is and which
 // way it faces from the neighbours it has. Which is how the set works.
-import { useMemo } from 'react';
-import { plateFor, ROAD_TILE, routeCells, N, E, So, W } from '@/game/data/road';
+//
+// What is green on them is not drawn, and the grass is seen there instead (RoadPlates.tsx).
+import { ROAD_TILE, routeCells, N, E, So, W } from '@/game/data/road';
 import { GRID_UNIT, UNIT } from '@/lib/scale';
-import PropModel from './PropModel';
-import { useGroundY } from './useGround';
+import RoadPlates, { type RoadPlate } from './RoadPlates';
 
-const S = '/assets/props/scenery';
+const cells = routeCells(), laid = new Set(cells.map(([x, z]) => `${x},${z}`));
+/** each with the ways the road leaves it by */
+const PLATES: readonly RoadPlate[] = cells.map(([x, z]) => ({
+  x: x * ROAD_TILE, z: z * ROAD_TILE,
+  mask: ([[0, -1, N], [1, 0, E], [0, 1, So], [-1, 0, W]] as const).reduce((mask, [i, k, side]) => mask | (laid.has(`${x + i},${z + k}`) ? side : 0), 0),
+}));
 
-export default function Road() {
-  const tiles = useMemo(() => {
-    const cells = routeCells();
-    const has = new Set(cells.map(([x, z]) => `${x},${z}`));
-    return cells.map(([x, z]) => {
-      // which ways does the road leave this cell?
-      let want = 0;
-      if (has.has(`${x},${z - 1}`)) want |= N;
-      if (has.has(`${x + 1},${z}`)) want |= E;
-      if (has.has(`${x},${z + 1}`)) want |= So;
-      if (has.has(`${x - 1},${z}`)) want |= W;
-      const { id, quarters } = plateFor(want);
-      return { key: `${x},${z}`, url: `${S}/${id}.glb`, x: x * ROAD_TILE, z: z * ROAD_TILE, yaw: (quarters * Math.PI) / 2 };
-    });
-  }, []);
-  const groundY = useGroundY();
-
-  return (
-    <group>
-      {tiles.map((t) => (
-        // the plates are 1.6mm thick — rendered a hair above the ground
-        // (home-only: the road has no destination equivalent) so they never
-        // z-fight with the terrain they lie on. Laid on the building grid, they
-        // are as large as its pieces (lib/scale.ts)
-        <PropModel key={t.key} url={t.url} scale={GRID_UNIT / UNIT} position={[t.x, groundY(null, t.x, t.z) + 0.02, t.z]} yaw={t.yaw} />
-      ))}
-    </group>
-  );
-}
+/** (Laid on the building grid, they are as large as its pieces: lib/scale.ts. The ground is level all along it.) */
+export default function Road() { return <RoadPlates of={PLATES} scale={GRID_UNIT / UNIT} />; }

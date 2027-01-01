@@ -4,7 +4,8 @@
 import { playerState } from '@/game/playerState';
 import { pick } from '@/lib/rng';
 import { exposeDebug } from '@/lib/debugHooks';
-import { SOUNDS, isBark, soundUrl, type BarkLine, type ChallengeLine, type SoundName, type VoiceName } from './audioCatalog';
+import { SOUNDS, isBark, soundUrl, type BarkLine, type ChallengeLine, type FolkVoice, type SoundName, type VoiceName } from './audioCatalog';
+import { BELL_LASTS, bellWave } from './bell';
 import { ambiencePool, type AmbienceBiome } from './ambience';
 export type { BarkLine, SoundName, VoiceName } from './audioCatalog';
 
@@ -16,6 +17,8 @@ const PLAY_LOG = 100;
 const EAGER: ReadonlySet<string> = new Set(SOUNDS);
 /** metres from the player at which a sound played where it happens (playAt) has faded to nothing */
 const AT_SILENT = 70;
+/** ...and the bell of a chapel; how many samples a second its sound has */
+const BELL_CARRIES = 260, BELL_RATE = 22050;
 /** how far to one side a sound beside the player is put: never wholly in one ear */
 const PAN = 0.7;
 /** the loops that are the world's own, and follow the Ambience slider (the others, hoofbeats, follow Effects) */
@@ -23,6 +26,9 @@ const AMBIENT_LOOPS: ReadonlySet<string> = new Set(['rain', 'flame']);
 /** the Ambience slider's middle, where it starts, is as loud as the weather and the birds were while they followed
  *  Effects, before the slider did anything */
 const AMBIENCE_GAIN = 1.8;
+
+/** how high somebody's voice is (1: as recorded), and on which side of the player they are (-1 to 1) */
+export interface VoiceTone { pitch?: number; pan?: number }
 
 class AudioManager {
   private ctx: AudioContext | null = null;
@@ -151,11 +157,12 @@ class AudioManager {
     else void this.load(name).then(sound);
   }
 
-  private start(ctx: AudioContext, name: string, buf: AudioBuffer, level: number, detune: boolean, pan = 0) {
+  /** `detune`: a little higher or lower each time; or a number, how high it is for good (somebody's own voice) */
+  private start(ctx: AudioContext, name: string, buf: AudioBuffer, level: number, detune: boolean | number, pan = 0) {
     if (!this.master) return null;
     const src = ctx.createBufferSource();
     src.buffer = buf;
-    if (detune) src.playbackRate.value = 0.92 + Math.random() * 0.16;
+    if (detune) src.playbackRate.value = detune === true ? 0.92 + Math.random() * 0.16 : detune;
     const gain = ctx.createGain();
     gain.gain.value = level;
     const side = this.panner(ctx, pan);
@@ -194,12 +201,28 @@ class AudioManager {
    *  bomb ticking on Cedric's attack tower as it rolls (on demand too). */
   playAt(name: SoundName | BarkLine | 'ticking_bomb' | 'prison_door', x: number, z: number, volume = 1) {
     if (this.barksMuted && isBark(name)) return;
-    const d = Math.hypot(x - playerState.x, z - playerState.z);
-    const FULL = 14;
-    if (d >= AT_SILENT) return;
-    const fade = d <= FULL ? 1 : 1 - (d - FULL) / (AT_SILENT - FULL);
+    const fade = this.loudAt(x, z);
+    if (!fade) return;
     if (EAGER.has(name)) this.play(name as SoundName, volume * fade, true, this.panOf(x, z));
     else this.playOnDemand(name, volume * fade, this.panOf(x, z));
+  }
+
+  /** how loud what sounds at (x, z) is for the player, 0 to 1 */
+  loudAt(x: number, z: number): number {
+    const FULL = 14;
+    return Math.max(0, Math.min(1, 1 - (Math.hypot(x - playerState.x, z - playerState.z) - FULL) / (AT_SILENT - FULL)));
+  }
+
+  private bell: AudioBuffer | null = null;
+  /** The bell of a chapel that stands at (x, z), which is heard much farther off than anything else: over the whole homestead. */
+  ringBell(x: number, z: number) {
+    const ctx = this.ensureCtx(), fade = 1 - Math.hypot(x - playerState.x, z - playerState.z) / BELL_CARRIES;
+    if (!ctx || this.held || fade <= 0) return;
+    if (!this.bell) {
+      this.bell = ctx.createBuffer(1, Math.ceil(BELL_LASTS * BELL_RATE), BELL_RATE);
+      this.bell.copyToChannel(bellWave(BELL_RATE), 0);
+    }
+    this.start(ctx, 'bell', this.bell, 0.45 * Math.min(1, 1.2 * fade) * this.sfxVolume, false, this.panOf(x, z));
   }
 
   /** G-09 · whether a sound played at (x, z) would be heard at all (playAt's reach): a bark out of hearing spends
@@ -230,10 +253,11 @@ class AudioManager {
    *  be spoken (what barks.ts's record of the lines heard waits for). G-12a · `onFail` when it cannot be had — no
    *  audio, no such file, or an ambient bark under 'mute barks' — but not when a later line or a stop comes in while it
    *  loads: a line overtaken so may be asked for again (game/campaign.ts), one that failed would fail again. G-14b ·
-   *  `anyway`: a bark's line said as the campaign's own, which 'mute barks' does not silence. */
+   *  `anyway`: a bark's line said as the campaign's own, which 'mute barks' does not silence. `how`: how high the voice
+   *  is, and from which side it comes (game/voices.ts). */
   playVoice(
-    name: SoundName | VoiceName | BarkLine | ChallengeLine, volume = 1, onEnd?: () => void, onStart?: () => void,
-    onFail?: () => void, anyway = false,
+    name: SoundName | VoiceName | BarkLine | ChallengeLine | FolkVoice, volume = 1, onEnd?: () => void, onStart?: () => void,
+    onFail?: () => void, anyway = false, how?: VoiceTone,
   ) {
     if (this.barksMuted && !anyway && isBark(name)) {
       onFail?.();
@@ -248,7 +272,7 @@ class AudioManager {
     }
     const buf = this.loaded(name);
     if (buf) {
-      this.speak(ctx, name, buf, volume, onEnd, onStart, onFail);
+      this.speak(ctx, name, buf, volume, onEnd, onStart, onFail, how);
       return;
     }
     const call = this.voiceCalls;
@@ -256,16 +280,16 @@ class AudioManager {
     void this.load(name).then((b) => {
       if (this.voiceLoading === call) this.voiceLoading = -1;
       if (call !== this.voiceCalls) return;
-      if (b) this.speak(ctx, name, b, volume, onEnd, onStart, onFail);
+      if (b) this.speak(ctx, name, b, volume, onEnd, onStart, onFail, how);
       else onFail?.();
     });
   }
 
   private speak(
     ctx: AudioContext, name: string, buf: AudioBuffer, volume: number, onEnd?: () => void, onStart?: () => void,
-    onFail?: () => void,
+    onFail?: () => void, how?: VoiceTone,
   ) {
-    const src = this.start(ctx, name, buf, volume * this.sfxVolume, false);
+    const src = this.start(ctx, name, buf, volume * this.sfxVolume, how?.pitch ?? false, how?.pan);
     this.voiceSrc = src;
     if (!src) {
       onFail?.();

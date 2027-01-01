@@ -1,0 +1,13 @@
+# Music
+
+Eight pieces, each for a place or a moment. The original has no music, so none of this is the original's.
+
+- **Which piece plays when** says `pieceFor` in `src/game/music/score.ts`, and nobody else. It is handed what `components/world/Music.tsx` has seen (`Moment`: where one is, night, a feast, a fight), twice a second, and gives back one piece. The order is: a fight, a room with music of its own, a feast, the dark places, the merry ones, the night, and then home or the road. A new place is one more name in one of the lists at its top; a place that is in none of them has the road's by day and the night's by night. A settlement of the player's own has home's.
+- **What a fight is** says `isFight` there: three who come for the player within 45 m, or a leader, or in a raid or a siege (`majorEventOn`) whoever is left. One robber on the road is none. Its music ends ten seconds after the last of them.
+- **How it is played** is `src/lib/music.ts`. Somebody only says what goes with the moment (`music.want`), as often as they like: a piece has to be wanted for three seconds before it takes another's place, but for those with `atOnce`. A calm piece plays once, and then it is quiet for one to three minutes: the birds, the wind and the fires are not to be drowned. The title's and the fights' go on without an end.
+- **It gives way:** it grows softer while the voice channel speaks (`audio.speaking`) and in a pause, and stands still while the game's tab is hidden. It has an AudioContext of its own, for the sounds' one is stopped in a pause.
+- **Its volume** is the setting `scoreVolume`, "Music" in the options. `musicVolume` is "Surroundings", and older than any music. At 0 no file is asked for.
+- **The files** lie in `public/music`, and `pieces.json` beside them says which there are: `{ "home": [{ "file": "home.mp3", "level": 0.9 }] }`. The names of the pieces are those in `src/game/data/music.ts`. To put another recording in a piece's place, change that file and nothing else. A piece that is not in it, or whose file cannot be had, is silent, and the game goes on without it. Several takes of a piece take turns.
+- **The recordings are not in the repo yet** (`.gitignore`): whether they may be in a public one is David's to say. They are copied into `public/music` by hand. They were made for this game with Suno.
+- They are streamed and never go through `lib/audio.ts`, which unpacks a sound whole: three minutes of music would take seventy megabytes.
+- To see what plays: `__kkmusic.state` in the console. `__kkmusic.want('battle')` plays one until the world next says otherwise, half a second later; pause the game first.

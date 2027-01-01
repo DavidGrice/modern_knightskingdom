@@ -6,15 +6,17 @@ import { useLayoutEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
-import { daylight, HAZE, hazeReach, nightFactor, ROOFED, seasonOf, skyLight, worldEnv } from '@/game/env';
+import { airHere } from '@/game/air';
+import type { Air } from '@/game/data/airs';
+import { daylight, HAZE, hazeReach, nightFactor, ROOFED, seasonOf, skyLight, worldEnv, type Light, type RGB } from '@/game/env';
 import { rollDay } from '@/game/dayRollover';
 import { audio } from '@/lib/audio';
 import { playerState } from '@/game/playerState';
 import { GRAPHICS_PROFILES } from '@/game/graphicsProfiles';
-import { SKIES, skyOver } from '@/game/data/skies';
+import { hasSkyOver, SKIES } from '@/game/data/skies';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { gameClock } from '@/game/clock';
-import { HORIZON } from './Sky';
+import { hazeIn } from './Sky';
 import { useWorldFrame } from './useWorldFrame';
 
 /** of the light that falls on the ground, what comes back from it */
@@ -31,7 +33,8 @@ const LEEWAY = 1 / 8;
  *  shadow is drawn out of the dots up to two away. */
 const OFF_THE_FACE = 2.5;
 
-const tint = new THREE.Color();
+/** the light of the hour as it is in the air of a place (data/airs.ts) */
+const inTheAir = ({ lamp, from, air }: Light, here: Readonly<Air>): Light => ({ lamp: lamp.map((v, i) => v * here.lamp[i]) as RGB, from, air: air.map((v, i) => v * here.air[i]) as RGB });
 type Three = readonly [number, number, number];
 
 export default function DayNight() {
@@ -39,7 +42,7 @@ export default function DayNight() {
   const profile = GRAPHICS_PROFILES[useAppStore((s) => s.settings.graphicsQuality)];
   // Requested 2026-07-31: a real "view distance" setting — a multiplier over the haze's reach (env.ts)
   const viewDistance = useAppStore((s) => s.settings.viewDistance);
-  const underGround = useGameStore((s) => skyOver(s.destination) === null);
+  const underGround = useGameStore((s) => !hasSkyOver(s.destination));
   const dot = 2 * profile.shadowFrustumHalf / profile.shadowMapSize; // metres that a dot of the shadow map is wide
   const haze = useRef<THREE.Fog>(null);
   const lamp = useRef<THREE.DirectionalLight>(null);
@@ -91,10 +94,10 @@ export default function DayNight() {
     worldEnv.night = nightFactor(worldEnv.time, season === 3 ? 0.12 : 0);
     worldEnv.flash = Math.max(0, worldEnv.flash - dt * 3.2);
 
-    const sky = skyOver(st.destination);
-    const under = sky === null ? 1 : worldEnv.under;
+    const hasSky = hasSkyOver(st.destination), here = airHere(st.destination);
+    const under = !hasSky ? 1 : worldEnv.under;
     const dim = (open: Three, dark: Three): Three => [open[0] + (dark[0] - open[0]) * under, open[1] + (dark[1] - open[1]) * under, open[2] + (dark[2] - open[2]) * under];
-    const open = st.interior && !st.destination ? ROOFED.room : daylight();
+    const open = st.interior && !st.destination ? ROOFED.room : inTheAir(daylight(), here);
     if (lamp.current && lit.current) {
       const middle = lit.current.position, { x, y, z } = playerState;
       if (Math.max(Math.abs(x - middle.x), Math.abs(z - middle.z)) > profile.shadowFrustumHalf * LEEWAY) middle.set(x, y, z);
@@ -108,9 +111,9 @@ export default function DayNight() {
     }
     if (haze.current) {
       // the land fades into the colour of its sky at the horizon, in whatever light there is
-      if (sky) haze.current.color.copy(HORIZON[sky]).multiply(tint.setRGB(...skyLight())).lerp(DARK, under);
+      if (hasSky) hazeIn(here, skyLight(), haze.current.color).lerp(DARK, under);
       else haze.current.color.copy(DARK);
-      const { near, far } = hazeReach();
+      const { near, far } = hazeReach(here.reach);
       haze.current.near = THREE.MathUtils.lerp(near, HAZE.crypt.near, under) * viewDistance;
       haze.current.far = THREE.MathUtils.lerp(far, HAZE.crypt.far, under) * viewDistance;
     }

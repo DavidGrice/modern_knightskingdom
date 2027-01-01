@@ -20,7 +20,7 @@ export interface Notification { id: number; text: string; gold?: boolean; mark?:
  *  while, whatever they look at (Target's `aside`). */
 export interface Prompt { words: string; key: string | null; held: boolean; aside: boolean }
 
-export type PanelId = 'none' | 'inventory' | 'crafting' | 'quests' | 'skills' | 'emotes' | 'dialogue' | 'shop' | 'villagers' | 'travel' | 'chronicle' | 'parley' | 'guild' | 'npcEquip' | 'stationMenu' | 'appearance' | 'bestiary' | 'keepSocket' | 'buildingMenu' | 'workshop' | 'raidReport' | 'paintJail' | 'meeting' | 'map' | 'chess';
+export type PanelId = 'none' | 'inventory' | 'crafting' | 'quests' | 'skills' | 'emotes' | 'dialogue' | 'shop' | 'villagers' | 'travel' | 'chronicle' | 'parley' | 'guild' | 'npcEquip' | 'stationMenu' | 'appearance' | 'bestiary' | 'keepSocket' | 'buildingMenu' | 'workshop' | 'raidReport' | 'paintJail' | 'meeting' | 'map' | 'chess' | 'riddle' | 'epilogue';
 
 type CameraMode = 'fps' | 'third';
 
@@ -29,6 +29,8 @@ export interface UiSlice {
   panel: PanelId;
   /** what of the great hall the abilities window was opened at, by whoever stood before it there */
   lookedAt: HungId | null;
+  /** the page that the window of the lore was opened at, by whoever went where it is kept */
+  lorePage: 'late' | 'ravens' | null;
   paused: boolean;
 
   photoMode: boolean;
@@ -56,6 +58,7 @@ export interface UiSlice {
   // ui
   setPanel: (p: PanelId) => void;
   /** opens the abilities window on the page of what hangs in the great hall */
+  openLore: (page: 'late' | 'ravens') => void;
   openAbilities: (at: HungId) => void;
 
   setPaused: (v: boolean) => void;
@@ -92,6 +95,7 @@ export const createUiSlice: SliceCreator<UiSlice> = (set, get) => {
   return {
     panel: 'none',
     lookedAt: null,
+    lorePage: null,
     paused: false,
 
     photoMode: false,
@@ -119,8 +123,9 @@ export const createUiSlice: SliceCreator<UiSlice> = (set, get) => {
     // (While either is open the list goes on following the buildings: the subscription under the store's creation.)
     setPanel: (panel) => {
       if (panel === 'crafting') get().setNearStations(stationsInReach(get(), playerState.x, playerState.z));
-      set({ panel, lookedAt: null });
+      set({ panel, lookedAt: null, lorePage: null });
     },
+    openLore: (lorePage) => set({ panel: 'chronicle', lorePage }),
     openAbilities: (lookedAt) => set({ panel: 'skills', lookedAt }),
 
     setPaused: (paused) => set({ paused }),

@@ -8,7 +8,9 @@ import { playerState } from '../playerState';
 import { CULTIVATED_PLOTS } from '../data/cultivatedPlots';
 import { GROUNDS } from '../data/grounds';
 import { ROAD_HALF_WIDTH } from '../data/road';
-import { BROOK, POND, WORLD_HALF } from '../data/world';
+import { BROOK, POND } from '../data/world';
+import { countryY, WATER } from '../realm/country';
+import { farFromAll } from '../realm/plan';
 import { standingSolids } from '../solids';
 import { waterAt } from '../waterworks';
 import { alongWay, fromAnyWay, lengthOf, waysIn } from './ways';
@@ -23,6 +25,8 @@ const FAR = 62;
 
 /** metres from the edge of water at home to where somebody would stand */
 const BANK = 1;
+/** whether a spot of the open country is some way off from its water and from every place that is none of it */
+const isDry = (x: number, z: number): boolean => farFromAll(x, z) > 6 && countryY(x, z) > WATER + 0.35;
 
 export const away = (a: Spot, b: Spot = playerState): number => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -34,7 +38,7 @@ export const canGo = (world: string | null, at: Spot): boolean => away(at) > GON
 /** whether somebody can stand at (x, z), and the player get to them */
 export function standable(world: string | null, { x, z }: Spot): boolean {
   // (of the water at home, the pond and what was dug, the walkers' grid knows nothing)
-  if (world === null) return Math.max(Math.abs(x), Math.abs(z)) < WORLD_HALF - 6 && !navBlocked(x, z) && !insideWalls(x, z) && away(POND, { x, z }) > POND.radius + BANK && !waterAt(x, z, BANK);
+  if (world === null) return isDry(x, z) && !navBlocked(x, z) && !insideWalls(x, z) && away(POND, { x, z }) > POND.radius + BANK && !waterAt(x, z, BANK);
   const grid = getNavGridOrNull(world);
   if (!grid || getMountedRegion() !== world || !grid.inBounds(x, z) || !grid.isWalkable(x, z)) return false;
   return (visitedValley(world)?.holds(x, z) ?? true) && grid.reachable(playerState.x, playerState.z, x, z);
@@ -60,6 +64,7 @@ export function berthNear(world: string | null, [min, max]: readonly [number, nu
   const ahead = (at: Spot) => -(at.x - playerState.x) * Math.sin(playerState.yaw) - (at.z - playerState.z) * Math.cos(playerState.yaw);
   const berths: { at: Berth; order: number }[] = [];
   for (const way of waysIn(world)) {
+    if (!comesBy(way, max)) continue;
     for (let s = rnd() * STEP, long = lengthOf(way); s < long; s += STEP) {
       const at = alongWay(way, s);
       if (at && good(at)) berths.push({ at: rnd() < 0.5 ? at : reversed(at), order: rnd() + (ahead(at) > 0 ? 0.4 : 0) });
@@ -75,6 +80,13 @@ export function berthNear(world: string | null, [min, max]: readonly [number, nu
   }
   berths.sort((a, b) => b.order - a.order);
   return berths.find(({ at }) => standable(world, at) && unseen(world, at) && fit(at))?.at ?? null;
+}
+
+/** whether a way has any chance of coming within so many metres of the player: the realm has miles of them */
+function comesBy(way: readonly Spot[], far: number): boolean {
+  let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const { x, z } of way) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  return playerState.x > x0 - far && playerState.x < x1 + far && playerState.z > z0 - far && playerState.z < z1 + far;
 }
 
 /** the farthest spot straight on from here, up to `most` metres, that one can walk to */

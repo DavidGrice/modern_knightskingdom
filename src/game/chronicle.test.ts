@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { begin, game } from '@/testing/session';
 import { captainNo, captainOf, leaderOf } from './captains';
-import { newsIn, remember, REMEMBERED } from './chronicle';
+import { keepsOf, newsIn, remember, REMEMBERED, WRITTEN_DOWN } from './chronicle';
 import { HAPPENINGS } from './data/happenings';
 import { HIDEOUT_AT } from './data/hideouts';
 import { SETTLEMENT_FOUNDING } from './data/settlements';
@@ -11,7 +11,7 @@ import { worldEnv } from './env';
 import { freshHideouts, hideoutOf } from './hideouts';
 import { useGameStore } from './store/gameStore';
 import { strongholdSite } from './strongholds';
-import type { Happening, HappeningKind } from './types';
+import type { Happening, HappeningKind, PlacedBuilding } from './types';
 
 const told = () => game().chronicle.map((h) => HAPPENINGS[h.kind].chronicle(h));
 
@@ -20,6 +20,20 @@ describe('the list of what happened', () => {
     let list: Happening[] = [];
     for (let day = 0; day < REMEMBERED + 5; day++) list = remember(list, { kind: 'raidWon', day });
     expect(list.map(({ day }) => day)).toEqual(Array.from({ length: REMEMBERED }, (_, i) => i + 5));
+  });
+
+  it("keeps five times as much with a scribe's house at home, and forgets none of that when the house goes", () => {
+    const house: PlacedBuilding = { id: 's1', type: 'scribes_house', x: 0, z: 0, rot: 0, built: 1 };
+    const days = (many: number, from: Happening[], buildings: PlacedBuilding[]) => {
+      let list = from;
+      for (let i = 0; i < many; i++) list = remember(list, { kind: 'raidWon', day: i }, keepsOf(list, buildings));
+      return list;
+    };
+    expect(days(60, [], []).length).toBe(REMEMBERED);
+    expect(days(60, [], [{ ...house, built: 0.5 }]).length).toBe(REMEMBERED);
+    const written = days(60, [], [house]);
+    expect([written.length, days(300, [], [house]).length]).toEqual([60, WRITTEN_DOWN]);
+    expect(days(5, written, []).length).toBe(60);
   });
 
   it('counts pieces that fall one after the other on a day as one fall, named after the first', () => {
@@ -37,7 +51,7 @@ describe('the list of what happened', () => {
     expect([won, ...list].map((h) => HAPPENINGS.joust.chronicle(h))).toEqual(['You won a joust against Richard at the Tourney Grounds.', 'You won 2 jousts against Richard at the Tourney Grounds.']);
     // (whomever else they rode against in between)
     const weezil: Happening = { ...won, name: 'Weezil' };
-    expect([won, weezil, won, weezil, won].reduce(remember, [{ kind: 'feast', day: 4 }] as Happening[])).toEqual([{ kind: 'feast', day: 4 }, { ...won, count: 3 }, { ...weezil, count: 2 }]);
+    expect([won, weezil, won, weezil, won].reduce((all, h) => remember(all, h), [{ kind: 'feast', day: 4 }] as Happening[])).toEqual([{ kind: 'feast', day: 4 }, { ...won, count: 3 }, { ...weezil, count: 2 }]);
     expect([remember(list, { ...won, day: 5 }), remember(list, { ...won, name: 'Somebody else' }), remember(list, { kind: 'fell', day: 4, name: 'Richard' })].map((l) => l.length)).toEqual([2, 2, 2]);
   });
 

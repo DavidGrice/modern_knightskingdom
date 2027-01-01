@@ -24,9 +24,14 @@ const SUBTITLES = new Map<string, Subtitle>([
   ...campaignSubtitles(),
 ]);
 
+/** What a line of the new voices shows, set as it is about to be said (voices.ts): the same recording speaks for more than one
+ *  person. Null where its words stand before the player already, as in a talk. */
+const said = new Map<string, Subtitle | null>();
+export function subtitleAs(name: string, words: Subtitle | null): void { said.set(name, words); }
+
 /** the subtitle a voice line shows, or null for a sound with no words */
 export function subtitleOf(name: string): Subtitle | null {
-  return SUBTITLES.get(name) ?? null;
+  return SUBTITLES.get(name) ?? said.get(name) ?? null;
 }
 
 export const useSubtitle = create<{ line: Subtitle | null }>(() => ({ line: null }));

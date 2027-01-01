@@ -18,7 +18,7 @@ import { KEEP_PART_BY_ID } from './data/keep';
 import { villagerConfig } from './data/villagerLooks';
 import { isBedtime, isWorkingHours, JOB_BY_ID, JOB_NODE_KIND, livesIn } from './data/villagers';
 import { TOPICS, type Life, type Saying } from './data/villageTalk';
-import { defenderState } from './defenders';
+import { guardState } from './allies';
 import { inTalk } from './encounters/folk';
 import { closeTalk, openTalk, sayings } from './encounters/talk';
 import type { Choice } from './encounters/types';
@@ -34,6 +34,8 @@ import { eatsHere, hasSeat, hearth, isFed, isServed, nextMeal, tavernAt } from '
 import { inWorld, isBuilt, type Villager } from './types';
 import { villagerCombatState } from './villagerCombat';
 import { villagerMobs } from './villagerMobs';
+import { areThere, isTime, pickLine, say, villagerSpeaks } from './voices';
+import { lineOf, wordsOfLine } from './data/voiceLines';
 import { FEAST, workSignals } from './workSignal';
 
 /** so many things somebody has to say at one time */
@@ -119,12 +121,14 @@ export function hasTime(v: Villager): boolean {
   const mob = villagerMobs[v.id], event = majorEventOn();
   if (event && (livesIn(v) === null || !AT_HOME.has(event))) return false;
   if (v.job === 'defender') {
-    const ds = defenderState[v.id];
+    const ds = guardState(v);
     return ds?.state === 'ok' && !ds.busy && !isBetween(ds);
   }
   return !mob?.abed && villagerCombatState[v.id]?.state !== 'downed' && !IN_DANGER.has(agentManager.get(v.id)?.bb.currentActionId ?? null);
 }
 
+/** seconds of play after which one is greeted anew */
+const HELLO_AGAIN = 90;
 let talking: string | null = null, gesture = { clip: '', until: 0 };
 function gestures(who: Villager, { clips, lasts }: typeof HELLO): void {
   gesture = { clip: clips[hashId(who.id) % clips.length], until: gameClock.now() + lasts };
@@ -140,10 +144,13 @@ export function talkTo(id: string): void {
   if (!who || !hasTime(who)) return;
   const words = wordsOf(who, st), { hour } = lifeOf(who, st), { time } = worldEnv, name = st.character?.name;
   const hello = `${hour === 'night' ? 'A late hour to be out' : time < 0.5 ? 'Good morning' : time < 0.75 ? 'Good day' : 'Good evening'}${name ? `, ${name}` : ''}.`;
+  // (who has said good day a moment ago has something else to say, if it can be heard)
+  const voice = villagerSpeaks(who), says = lineOf(voice.voice, hello), again = areThere() && !isTime(`hello ${id}`, HELLO_AGAIN, gameClock.now() / 1000);
+  const line = again ? pickLine(voice, ['passing', `work_${who.job}`]) ?? says : says, greets = line === says ? hello : wordsOfLine(voice.voice, line!)!;
   talking = id;
   gestures(who, HELLO);
-  audio.play('villager', 0.8, false);
-  openTalk({ id: who.id, name: who.name, what: whatIs(who), look: villagerConfig(who) }, sayings(words, hello, LEAVE, () => gestures(who, PLEASED)), '0', `At ${nameOfWorld(livesIn(who))}`);
+  say(voice, line, { words: null, cuts: true, or: () => audio.play('villager', 0.8, false) });
+  openTalk({ id: who.id, name: who.name, what: whatIs(who), look: villagerConfig(who) }, sayings(words, greets, LEAVE, () => gestures(who, PLEASED)), '0', `At ${nameOfWorld(livesIn(who))}`);
 }
 
 /** Somebody whom the player is talking to, and the gesture that they make, if they make one just now; null for everybody else. */

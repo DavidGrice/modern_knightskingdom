@@ -14,6 +14,7 @@
 import type { MarkName } from '@/lib/marks';
 import type { Strength } from '../chess/opponent';
 import type { Side } from '../chess/position';
+import type { RiddleId } from '../wilds/field/riddles';
 import type { Stone } from '../crafting/jewels';
 import type { Build } from '../data/builds';
 import type { EnemyKind } from '../data/enemies';
@@ -103,6 +104,9 @@ export interface Buildable {
   /** So thin that another such piece may run through it, as two of them do at a corner (buildables/footprints.ts's
    *  crossing). */
   crosses?: true;
+  /** it is water that something can be on or over, and this is such a thing (a ship, a bridge, a mill): they stand in one place */
+  flows?: true;
+  afloat?: true;
   /** It closes a gap in a ring of walls though it is none itself: walls meet it, and raiders who are shut out batter it
    *  (walls.ts's isRampart). */
   seals?: true;
@@ -235,7 +239,7 @@ export function isBuilt(b: PlacedBuilding): boolean {
  *  player's collision, the nav grid, what raiders and rams go for, the ring of a fort) asks this and not for a gate, so that a
  *  new one reaches them all. (A window is no wall of a fort all the same, for it is too low: walls.ts's isRampart.) */
 export function isDoorLike(type: string): boolean {
-  return type === 'gate' || type === 'door' || type === 'window';
+  return type === 'gate' || type === 'lion_gate' || type === 'door' || type === 'window';
 }
 
 /** Whether a placed piece stands open. Each that can does until somebody shuts it; and none that cannot does. */
@@ -348,6 +352,54 @@ export interface Settlement {
    *  data/settlements.ts's SETTLEMENT_GROWTH_QUEST_DEST) — absent = 0.
    *  Read by collectSettlementYield's own amount formula (gameStore.ts). */
   growthTier?: number;
+  /** the last of its phases for which all has been set out that is built for it (game/growing.ts); absent: not even its camp is */
+  laid?: number;
+  /** It is building: to become which phase, since which day, and the sites, once they are set out. */
+  growing?: { to: number; day: number; sites?: string[] };
+  /** what it has made of its own was last fetched on this day (absent: on none yet) */
+  fetched?: number;
+  /** What raiders have broken of its walls, by the piece and what it was: mended from the day on which it is free again (slices/growthSlice.ts). */
+  broken?: Record<string, string>;
+  /** the day of its last raid while the player was elsewhere, or else the one on which it was first looked at (game/garrisons.ts) */
+  raidedOn?: number;
+  /** Raiders lie around it, since that day: it pays nothing meanwhile (since `at`, in epoch ms), and is lost if nobody drives them
+   *  off. Whose they are is told as a raid's is (game/hideouts.ts's RaidSource). */
+  siege?: Held & { at: number };
+  /** They hold it, since that day, until it is taken back. */
+  lost?: Held & { at: number };
+}
+interface Held { day: number; house: 'leo' | 'cedric' | null; band: string | null }
+
+/** What moved a place nearer to one house or the other, and which way: each is told in data/war.ts's DEEDS. */
+export type WarDeed = 'camp' | 'captain' | 'held' | 'fell' | 'freed' | 'errand' | 'prisoner' | 'cedricBeaten' | 'riders' | 'castle';
+/** SaveGame.war · the war between King Leo and Cedric (game/war.ts) */
+export interface War {
+  /** how far each place leans, from -100 (Cedric) to 100 (King Leo); one that is not here is as it was at the beginning */
+  leans: Record<string, number>;
+  /** what moved them last, the oldest first */
+  moved: { day: number; world: string; to: 'leo' | 'cedric' | 'own'; deed: WarDeed }[];
+  /** the day on which each of those who give errands was last helped with one of the war's (data/realmErrands.ts) */
+  helped: Record<string, number>;
+  /** the day on which the player took the Rival Castle */
+  castle?: number;
+  /** how it ended, and on which day */
+  ending?: { as: 'crown' | 'bull' | 'own'; day: number; /** the player has read what has become of the realm */ told?: true };
+}
+
+/** what a raven can bring word of: how each is told is in data/ravens.ts */
+export type RavenKind = 'coming' | 'tourney' | 'relieved' | 'grown' | 'placeWon' | 'placeLost' | 'settler' | 'caravan' | 'held' | 'pressed' | 'besieged' | 'lastDay' | 'fallen' | 'outlawsGrow' | 'outlawsRam';
+/** Word that a raven has brought from somewhere the player was not (game/data/ravens.ts): SaveGame.ravens */
+export interface Raven {
+  kind: RavenKind;
+  day: number;
+  /** where it came from, by its destination */
+  world?: string;
+  /** who it is about, as it stands within a sentence */
+  name?: string;
+  /** so many days there are for it */
+  days?: number;
+  /** the player has read it */
+  read?: true;
 }
 
 /**
@@ -374,6 +426,8 @@ export interface CaravanRun {
   /** G-15a · the risk quoted as it set out, which is the one rolled on collection: the outlaws' strength and the
    *  player's standing may both have changed on the way. Absent on a run from before it, rolled at what it then is. */
   risk?: number;
+  /** a raven has said that it is there */
+  told?: true;
 }
 
 /** G-15a · an outlaw band's hideout (data/hideouts.ts; its rules, game/hideouts.ts), one row of SaveGame.hideouts */
@@ -452,7 +506,14 @@ export interface PlacesMemory {
   /** the game they have begun against Old Wystan on the living chessboard, if there is one, and as whom they have beaten him */
   chess: ChessGame | null;
   beaten: Strength[];
+  /** the riddles of the First Builders' Field that they have solved */
+  riddles: RiddleId[];
+  /** the day on which they last took each of the things that lie hidden in the wild places (wilds/finds.ts) */
+  taken: Record<string, number>;
+  /** the contests held there that they have won (wilds/contest.ts) */
+  won: ContestId[];
 }
+export type ContestId = 'archers' | 'strand';
 
 /** A game of the player's on the living chessboard (chess/match.ts): on which side they are, how well he plays, and its moves so far,
  *  as they are written down. */
@@ -470,7 +531,8 @@ export type HappeningKind =
   | 'dragonRouted' | 'dragonLeft' | 'blackDragonRouted' | 'blackDragonLeft'
   | 'cedricRouted' | 'cedricLeft' | 'cedricTaken' | 'cedricFree'
   | 'campBurned' | 'captainFell' | 'captainTaken' | 'captainFree' | 'lockedUp'
-  | 'ransomed' | 'toLeo' | 'toCedric' | 'wonOver' | 'brokeOut' | 'joined' | 'newcomer' | 'founded' | 'kingFound' | 'chessWon' | 'feast' | 'joust';
+  | 'ransomed' | 'toLeo' | 'toCedric' | 'wonOver' | 'brokeOut' | 'joined' | 'newcomer' | 'founded' | 'kingFound' | 'chessWon' | 'riddlesSolved' | 'feast' | 'joust'
+  | 'settlementFallen' | 'settlementRetaken' | 'grown' | 'tourney' | 'placeWon' | 'placeLost' | 'castleTaken' | 'warWon';
 
 /** Something that happened (game/chronicle.ts): SaveGame.chronicle */
 export interface Happening {

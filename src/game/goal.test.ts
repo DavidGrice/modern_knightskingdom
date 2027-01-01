@@ -8,6 +8,7 @@ import { GROUNDS, stoneOf } from './data/grounds';
 import { GUILD_BY_ID } from './data/guilds';
 import { NPC_BY_ID } from './data/npcs';
 import { QUESTS } from './data/quests';
+import { GATES } from './realm/lines.data';
 import { CEDRIC_CAMP, CEDRIC_WORLD, SIGNPOST } from './data/world';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { dungeonState, type DungeonRoom } from './dungeon';
@@ -20,6 +21,8 @@ import { villagerMobs } from './villagerMobs';
 
 const HERE = { x: 0, z: 0 };
 /** where to go once the game is so */
+/** where the road to a place of the realm ends */
+const gate = (place: string) => ({ x: GATES[place][0], z: GATES[place][1] });
 const goal = (changes: Partial<GameState> = {}, from = HERE) => { useGameStore.setState(changes); return goalOf(game(), from); };
 /** all the quests before this one are done, so that it is the one they follow */
 const at = (questId: string, done: Record<string, number> = {}): Partial<GameState> => (
@@ -192,9 +195,11 @@ describe('where something is made', () => {
 describe('where somebody is to be found', () => {
   const john = NPC_BY_ID.john, meet = at('word_from_river', { go: 1 });
 
-  it('is the signpost for whoever has to travel first, and nothing on the map from another world', () => {
+  it('is the signpost for whoever has to travel first; out in the country the gate of the place itself, and in another place its own, by which they go out', () => {
     for (const quest of [at('word_from_river'), meet]) expect(goal({ ...quest, destination: null })).toBe(SIGNPOST);
-    for (const quest of [at('word_from_river'), meet]) expect(goal({ ...quest, destination: 'template-05' })).toBeNull();
+    for (const quest of [at('word_from_river'), meet]) expect(goal({ ...quest, destination: 'template-05' })).toEqual(gate('template-05'));
+    expect(goal({ ...meet, destination: null }, { x: 700, z: 200 })).toEqual(gate(john.world!));
+    expect(goal({ ...meet, destination: 'challenge-1' })).toBeNull(); // (behind a door)
   });
 
   it('is where they are at the moment, in their own world', () => {
@@ -220,7 +225,7 @@ describe('where somebody is to be found', () => {
     expect(goal({ villagers: joined })).toBe(villagerMobs.farmer_alric);
     villagerMobs.farmer_alric.indoors = 'a hut';
     expect(goal()).toBeNull();
-    expect(goal({ destination: 'template-02' })).toBeNull();
+    expect(goal({ destination: 'template-02' })).toEqual(gate('template-02'));
   });
 });
 
@@ -237,7 +242,7 @@ describe('an errand that is done', () => {
   it('or to the building they keep, one that stands at home: its door opens nowhere else', () => {
     const away = { world: 'template-08' }, stores = [building('storehouse', 60, 0), building('storehouse', 20, 0), building('storehouse', 5, 0, { built: 0 }), building('storehouse', 3090, 1000, away)];
     expect(goal({ ...errand('corwin', 'cw_shelves', 6), destination: null, buildings: stores })).toMatchObject({ x: 20 });
-    expect(goal({ destination: away.world }, { x: 3090, z: 1001 })).toBeNull();
+    expect(goal({ destination: away.world }, { x: 3090, z: 1001 })).toEqual(gate(away.world));
     expect(goal({ destination: null, buildings: stores.slice(3) })).toBeNull();
   });
 
@@ -259,8 +264,8 @@ describe('something that one is sent out for', () => {
   const banner = (have = 0) => errand('king', 'k_banner', have), rose = (have = 0) => errand('queen', 'q_rose', have);
 
   it('is the banner where it flies, and then the King', () => {
-    expect([null, BANNER_AT.world, 'template-08'].map((destination) => goal({ ...banner(), destination }))).toEqual([SIGNPOST, BANNER_AT, null]);
-    expect(goal({ ...banner(1), destination: BANNER_AT.world })).toBeNull();
+    expect([null, BANNER_AT.world, 'template-08'].map((destination) => goal({ ...banner(), destination }))).toEqual([SIGNPOST, BANNER_AT, gate('template-08')]);
+    expect(goal({ ...banner(1), destination: BANNER_AT.world })).toEqual(gate(BANNER_AT.world));
     expect(goal({ destination: NPC_BY_ID.king.world! })).toMatchObject({ x: NPC_BY_ID.king.x, z: NPC_BY_ID.king.z });
   });
 

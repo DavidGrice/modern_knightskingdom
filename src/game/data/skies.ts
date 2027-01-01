@@ -11,8 +11,5 @@ export const SKIES = {
 } as const;
 export type SkyId = keyof typeof SKIES;
 
-/** the sky over a destination, or over home (`null`); there is none under the ground */
-export const skyOver = (destination: string | null): SkyId | null => {
-  const sky = destination ? WORLD_DESTINATION_BY_ID[destination]?.sky : undefined;
-  return sky === undefined ? 'grass' : sky;
-};
+/** whether there is a sky over a destination, or over home (`null`): not under the ground. (Which one, and in what colors: airs.ts) */
+export const hasSkyOver = (destination: string | null): boolean => !destination || WORLD_DESTINATION_BY_ID[destination]?.sky !== null;

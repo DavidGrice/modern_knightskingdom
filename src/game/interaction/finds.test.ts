@@ -65,12 +65,12 @@ describe("Cedric's banner", () => {
   });
 
   it('flies for all to see, and is taken down only by one whom the King has sent', () => {
-    expect([flies(), offered(at(2.4), chest)?.kind]).toEqual([true, 'travel_return']);
+    expect([flies(), offered(at(2.4), chest)?.kind]).toEqual([true, undefined]);
     game().acceptSideQuest('king', 'k_banner');
     expect(offered(at(2.4), chest)).toMatchObject({ kind: 'find', id: 'cedricsBanner', label: 'Take down the red banner', actionable: true });
-    expect([offered(at(6), chest)?.kind, offered(at(2.4), { ...at(9), y: GROUND + 1.3 })?.kind]).toEqual(['travel_return', 'travel_return']);
+    expect([offered(at(6), chest)?.kind, offered(at(2.4), { ...at(9), y: GROUND + 1.3 })?.kind]).toEqual([undefined, undefined]);
     act(offered(at(2.4), chest)!);
-    expect([flies(), told.at(-1), offered(at(2.4), chest)?.kind]).toEqual([false, 'Errand done! Tell King Leo.', 'travel_return']);
+    expect([flies(), told.at(-1), offered(at(2.4), chest)?.kind]).toEqual([false, 'Errand done! Tell King Leo.', undefined]);
 
     const before = stonesLeft(game().mosaic, levelsOf(game().xp), 'smithing');
     expect(planOf('bull')).toBe('later');

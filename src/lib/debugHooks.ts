@@ -50,7 +50,7 @@
 //   game/data/road: __kkroadEntry, __kkonRoad
 //   game/data/validate: __kkdata
 //   game/store/appStore: __kkapp               game/store/gameStore: __kk
-//   lib/audio: __kkaudio                       lib/errorLog: __kkerrors
+//   lib/audio: __kkaudio    lib/music: __kkmusic (`state`: what plays)    lib/errorLog: __kkerrors
 
 export function exposeDebug(name: string, value: unknown): void {
   if (typeof window === 'undefined') return;

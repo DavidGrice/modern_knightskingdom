@@ -13,6 +13,7 @@ import { RUNES } from '@/game/data/melee';
 import { RECIPES, repairCostFor, STATION_LABELS, UNLOCK_HINTS } from '@/game/data/recipes';
 import { wornItems } from '@/game/data/wear';
 import { isWeapon } from '@/game/data/weapons';
+import { hasMill, yieldOf } from '@/game/mill';
 import { missingText, timesOver } from '@/game/repair';
 import { useGameStore } from '@/game/store/gameStore';
 import type { ItemId, Recipe } from '@/game/types';
@@ -42,7 +43,8 @@ function useMakes() {
 /** `more`: what else there is to do from here, below all of it */
 export default function Making({ station, more }: { station: Station; more?: ReactNode }) {
   const near = useGameStore((s) => s.nearStations), here = isHere(station, near), makes = useMakes();
-  const all = RECIPES.filter((recipe) => recipe.station === station), canNow = (recipe: Recipe) => { const { locked, done, times } = makes(recipe); return !locked && !done && times > 0; };
+  const buildings = useGameStore((s) => s.buildings), all = RECIPES.filter((recipe) => recipe.station === station).map((recipe) => ({ ...recipe, outputCount: yieldOf(recipe, buildings) }));
+  const canNow = (recipe: Recipe) => { const { locked, done, times } = makes(recipe); return !locked && !done && times > 0; };
   const [looksAt, setLooksAt] = useState(() => (all.find(canNow) ?? all[0]).id), [asked, setAsked] = useState(''), [only, setOnly] = useState(false);
   const word = asked.trim().toLowerCase();
   const seen = all.filter((recipe) => `${ITEMS[recipe.output].name} ${recipe.name}`.toLowerCase().includes(word) && (!only || canNow(recipe)));
@@ -82,6 +84,7 @@ export default function Making({ station, more }: { station: Station; more?: Rea
 
 function Recipes({ recipe: { id, output, outputCount, cost, station, requiresUnlock }, here, locked, done, times }: { recipe: Recipe; here: boolean; locked: boolean; done: boolean; times: number }) {
   const stock = useGameStore((s) => s.inventory), craft = useGameStore((s) => s.craft), own = stock[output] ?? 0;
+  const ground = useGameStore((s) => output === 'bread' && hasMill(s.buildings));
   const not = locked ? `To learn it, ${UNLOCK_HINTS[requiresUnlock!] ?? 'go on with your quests'}.`
     : done ? 'You have it already, and it is yours for good.'
       : times < 1 ? `You need ${missingText(cost, stock)}.`
@@ -99,6 +102,7 @@ function Recipes({ recipe: { id, output, outputCount, cost, station, requiresUnl
     >
       <Steps steps={Object.entries(cost).map(([item, need]) => ({ id: item, words: amountOf(item as ItemId, need!), have: stock[item as ItemId] ?? 0, need: need! }))} />
       {(isWeapon(output) ? describe(standard(output, 'base')).does : usesOf(output)).map((words) => <p key={words}>{words}</p>)}
+      {ground && <p>Your windmill grinds the wheat for it, so one more loaf comes out of every baking.</p>}
     </Shown>
   );
 }

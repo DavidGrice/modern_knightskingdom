@@ -4,8 +4,10 @@
 // ticks this every frame, imports useGameStore/useEnemyStore itself —
 // mirrors ChallengeRunner.tsx's own split from challengeModes.ts).
 //
-// Scope call (this wave's design pass, re-verified live rather than
-// assumed): a settlement CHANGING HANDS — permanent ownership transfer to a
+// What becomes of a settlement that the player is not in is game/garrisonDays.ts's: raiders who beat its guards, or find none, lie around
+// it, and take it after two days. This file has the fight in which the player drives those off (settlementSiege).
+//
+// Before there were guards for it, a settlement CHANGING HANDS — permanent ownership transfer to a
 // rival raid — is deliberately NOT built. Two real reasons: (1) the
 // instance-separation architecture only ticks home (`world===null`) enemies
 // while the player is away (combat.ts's EnemyData.world doctrine), so a
@@ -37,13 +39,17 @@ import type { EnemyKind } from './data/enemies';
 import { HOUSE_NAME, contestedPressure, leaningHouse } from './data/allegiance';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { worldEnv } from './env';
-import { hideoutPressure, knownBand, pressureShare, raidingBand, type RaidSource } from './hideouts';
+import { hideoutPressure, knownBand, pressureShare, raidersCalled, raidingBand, type RaidSource } from './hideouts';
 import type { Hideout } from './types';
 import { exposeDebug } from '@/lib/debugHooks';
 import { capital, inSentence } from '@/lib/words';
 import { tickWaveDefense, type WaveDeps } from './waveDefense';
 import { majorEventOn, registerMajorEvent } from './majorEvents';
+import { onSessionReset } from './store/sessionHooks';
+import { battle } from './battleGoal';
+import { pressedFor } from './war';
 import { gameClock } from './clock';
+import { playerState } from './playerState';
 
 const SETTLEMENT_RAID_BASE_COOLDOWN_MS = 15 * 60_000; // real minutes, no pressure
 const SETTLEMENT_RAID_MIN_COOLDOWN_MS = 6 * 60_000;   // floor at max contested pressure
@@ -61,6 +67,15 @@ export const SETTLEMENT_RAID_SPAWN_INTERVAL_S = 5;
  *  TAX_COOLDOWN_MS (gameStore.ts), not a separate invented scale. */
 export const SETTLEMENT_RAID_YIELD_PENALTY_MS = 5 * 60_000;
 
+/** The raiders lie around it, or have taken it (garrisonDays.ts): the fight begins as soon as the player comes so near to its flag
+ *  (metres), by day or by night, and is over when so many of them are down, however long that takes. */
+const COMES_NEAR = 45;
+const TO_BEAT = { siege: { least: 5, more: 3 }, lost: { least: 8, more: 4 } } as const;
+/** ...and after one that the player has lost, or left, they have to come again no sooner than this (ms of play) */
+const TRY_AGAIN = 20_000;
+/** the fight that is on, if it is one of those: which, how many have to be beaten, and who of them is */
+export const settlementSiege: { on: 'siege' | 'lost' | null; toBeat: number; down: Set<number>; notBefore: number } = { on: null, toBeat: 0, down: new Set(), notBefore: 0 };
+
 interface SettlementRaidState {
   active: boolean;
   destId: string | null;
@@ -76,6 +91,7 @@ interface SettlementRaidState {
 export const settlementRaidState: SettlementRaidState = {
   active: false, destId: null, deadline: 0, plotHp: SETTLEMENT_RAID_START_HP, source: null, fought: false,
 };
+onSessionReset(() => { settlementRaidState.active = false; settlementSiege.on = null; settlementSiege.notBefore = 0; battle.now = null; });
 // G-04 · a major event (majorEvents.ts): none starts on top of it, and it starts on top of none
 registerMajorEvent('settlementRaid', () => settlementRaidState.active);
 
@@ -134,6 +150,8 @@ export function startSettlementRaid(destId: string, source: RaidSource | null = 
   settlementRaidState.plotHp = SETTLEMENT_RAID_START_HP;
   settlementRaidState.source = source;
   settlementRaidState.fought = false;
+  settlementSiege.on = null;
+  battle.now = null;
 }
 
 /** Left mid-fight, or knocked out in it: its hostiles go at once, and it counts as a loss at whatever HP the plot was left
@@ -143,6 +161,8 @@ export function abandonSettlementRaid(st: Pick<Store, 'resolveSettlementRaid'>, 
   const r = settlementRaidState;
   if (!r.active || !r.destId) return;
   r.active = false;
+  battle.now = null;
+  settlementSiege.notBefore = gameClock.now() + TRY_AGAIN;
   deps.removeByWorld(r.destId);
   st.resolveSettlementRaid(r.destId, false, r.plotHp / SETTLEMENT_RAID_START_HP);
 }
@@ -151,13 +171,28 @@ type Store = ReturnType<typeof import('./store/gameStore').useGameStore.getState
 /** what a frame of the raid reads of the game store: ONE snapshot, taken by the component at the top of its frame */
 export type SettlementRaidTickStore = Pick<
   Store,
-  'destination' | 'settlements' | 'allegiance' | 'claimedWorlds' | 'hideouts' | 'notify' | 'resolveSettlementRaid' | 'hideoutBeaten'
+  'destination' | 'settlements' | 'allegiance' | 'war' | 'claimedWorlds' | 'hideouts' | 'notify' | 'resolveSettlementRaid' | 'hideoutBeaten'
 >;
 /** CLN-20 · the two values of a raid that belong to SettlementRaidRunner (one ref, for the component's lifetime) and
  *  NOT to settlementRaidState: the wave countdown (initial SETTLEMENT_RAID_SPAWN_INTERVAL_S) and whether a raid was
  *  active on the last unpaused frame (initial false). A remount while a raid is on therefore reads as a rising edge
  *  and forces the countdown to 1.5 on its first frame. */
 export interface SettlementRaidRun { spawnTimer: number; wasActive: boolean }
+
+/** The player comes to a settlement of theirs that raiders lie around, or have taken. */
+function meetBesiegers(st: SettlementRaidTickStore, world: string, now: number): void {
+  const claim = st.claimedWorlds[world], { siege, lost } = st.settlements[world], by = siege ?? lost;
+  if (!claim || !by || now < settlementSiege.notBefore || majorEventOn()) return;
+  if (Math.hypot(playerState.x - claim.x, playerState.z - claim.z) > COMES_NEAR) return;
+  const source = { house: by.house, band: by.band }, { least, more } = TO_BEAT[siege ? 'siege' : 'lost'];
+  startSettlementRaid(world, source);
+  settlementRaidState.deadline = Infinity;
+  const toBeat = Math.round(least + more * raidPressure(pressedFor(st), hideoutPressure(st.hideouts)));
+  battle.now = { title: capital(inSentence(WORLD_DESTINATION_BY_ID[world].name)), words: siege ? 'Drive off the raiders' : 'Take the settlement back', have: 0, need: toBeat };
+  Object.assign(settlementSiege, { on: siege ? 'siege' : 'lost', toBeat, down: new Set<number>() });
+  const who = capital(raidersCalled(source, st.hideouts));
+  st.notify(siege ? `${who} have surrounded your settlement. Beat ${toBeat} of them, and the others run!` : `${who} hold your settlement. Beat ${toBeat} of them, and it is yours again!`, true, 'swords');
+}
 
 /** CLN-20 · one unpaused frame of the settlement raid: SettlementRaidRunner's frame loop from the edge test on (the
  *  component keeps the clock read ahead of it; while the game is paused no frame runs, and the deadline waits too).
@@ -190,10 +225,11 @@ export function tickSettlementRaid(
     const destId = st.destination;
     const settlement = destId ? st.settlements[destId] : undefined;
     if (!destId || !settlement) return;
+    if (settlement.siege || settlement.lost) return meetBesiegers(st, destId, now);
     if (worldEnv.night <= 0.62) return;
-    const source = settlementRaidSource(st.allegiance, st.hideouts, worldEnv.dayCount);
+    const source = settlementRaidSource(pressedFor(st), st.hideouts, worldEnv.dayCount);
     if (!source) return; // genuinely Unsworn, and no outlaws about — no raid is possible
-    const cooldownMs = settlementRaidCooldownMs(st.allegiance, hideoutPressure(st.hideouts));
+    const cooldownMs = settlementRaidCooldownMs(pressedFor(st), hideoutPressure(st.hideouts));
     if (Date.now() - (settlement.lastRaidAt ?? settlement.since) < cooldownMs) return;
     if (majorEventOn()) return; // G-04 · a raid at home (still resolving while the player is here) or its warning
     startSettlementRaid(destId, source);
@@ -216,22 +252,36 @@ export function tickSettlementRaid(
 
   r.fought ||= deps.enemies().some((e) => e.world === destId && (e.mob.state === 'dying' || !!e.mob.fleeing));
 
-  const kinds = r.source ? raiderKindsOf(r.source) : settlementRaiderKinds(st.allegiance);
-  const outcome = tickWaveDefense(run, r, destId, claim, dt, now, {
-    kinds: kinds as EnemyKind[] | null,
-    maxLive: settlementRaidMaxLive(st.allegiance, hideoutPressure(st.hideouts)),
+  const { on, toBeat, down } = settlementSiege, theirs = deps.enemies().filter((e) => e.world === destId);
+  if (on) for (const e of theirs) if (e.id !== undefined && (e.mob.state === 'dying' || e.mob.fleeing)) down.add(e.id);
+  if (on && battle.now) battle.now.have = Math.min(toBeat, down.size);
+  // (as many come as are still to be beaten, and no more)
+  const coming = on ? toBeat - down.size - theirs.filter((e) => e.id === undefined || !down.has(e.id)).length : Infinity;
+
+  const kinds = r.source ? raiderKindsOf(r.source) : settlementRaiderKinds(pressedFor(st));
+  const held = tickWaveDefense(run, r, destId, claim, dt, now, {
+    kinds: coming > 0 ? kinds as EnemyKind[] | null : null,
+    maxLive: settlementRaidMaxLive(pressedFor(st), hideoutPressure(st.hideouts)),
     intervalS: SETTLEMENT_RAID_SPAWN_INTERVAL_S,
-    drainPerSec: SETTLEMENT_RAID_DRAIN_PER_SEC,
+    // (what they have taken they do not lay waste)
+    drainPerSec: on === 'lost' ? 0 : SETTLEMENT_RAID_DRAIN_PER_SEC,
     proximityRadius: SETTLEMENT_RAID_PROXIMITY_RADIUS,
   }, deps);
+  const outcome = on && down.size >= toBeat ? 'won' : held;
   if (outcome === 'lost') {
     r.plotHp = 0;
     r.active = false;
+    battle.now = null;
     deps.removeByWorld(destId);
     st.resolveSettlementRaid(destId, false, 0);
+    if (on) {
+      settlementSiege.notBefore = now + TRY_AGAIN;
+      return st.notify(`The raiders around ${inSentence(WORLD_DESTINATION_BY_ID[destId].name)} are still there. Gather your strength, and try again.`, false, 'warn');
+    }
     st.notify(`The raiders have won at ${inSentence(WORLD_DESTINATION_BY_ID[destId].name)}. Your settlement there will pay you later than usual.`, false, 'warn');
   } else if (outcome === 'won') {
     r.active = false;
+    battle.now = null;
     deps.removeByWorld(destId);
     st.resolveSettlementRaid(destId, true, r.plotHp / SETTLEMENT_RAID_START_HP);
     // G-15a · the band that came is the weaker for it — F-19: if it was fought (leaving is a loss: he was there to the end)

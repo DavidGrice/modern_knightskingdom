@@ -343,9 +343,9 @@ describe("golden: the travel map's points of interest", () => {
           "portrait": "/assets/minifigs/minifigrichardstrong00.png",
           "title": "Master-at-Arms",
           "world": "template-02",
-          "x": 1326.85,
+          "x": 1634.85,
           "yaw": 0,
-          "z": 1055.875,
+          "z": 187.875,
         },
       ]
     `);
@@ -368,35 +368,41 @@ describe("golden: the travel map's points of interest", () => {
       land('template-02', 'richard'), land('template-03', 'john'), land('template-02', 'nobody'), land('template-01', 'king'),
     ]).toMatchInlineSnapshot(`
       [
-        "template-01 - template-01 1107.625 995.5 3.142 You travel to the King's Approach.",
-        "template-02 - template-02 1326.85 1024.75 3.142 You travel to the Tourney Grounds.",
-        "template-03 - template-03 1688.875 963.827 1.571 You travel to the River Landing.",
-        "template-04 - template-04 1915 1267 0 You travel to the Siege Camp.",
-        "template-05 - template-05 2288.5 1022.5 3.142 You travel to the Rival Castle.",
-        "template-06 - template-06 2511.25 1024.75 -2.502 You travel to the Sister Keep.",
-        "template-07 - template-07 2830 977.5 3.142 You travel to the Frozen Pass.",
-        "template-08 - template-08 3172 1003 3.142 You travel to the Old Ruins.",
+        "template-01 - template-01 1079.625 -908.5 3.142 You travel to the King's Approach.",
+        "template-02 - template-02 1634.85 156.75 3.142 You travel to the Tourney Grounds.",
+        "template-03 - template-03 1240.875 1103.828 1.571 You travel to the River Landing.",
+        "template-04 - template-04 -1417 -1169 0 You travel to the Siege Camp.",
+        "template-05 - template-05 -888.5 657.5 0 You travel to the Rival Castle.",
+        "template-06 - template-06 -72.75 1811.25 2.21 You travel to the Sister Keep.",
+        "template-07 - template-07 -170.5 -1514 -1.571 You travel to the Frozen Pass.",
+        "template-08 - template-08 -1756 -5 3.142 You travel to the Old Ruins.",
         "template-09 - template-09 3400 824 3.142 You travel to the Far Meadow.",
-        "queens-gardens - queens-gardens 7008.5 1078 0.316 You travel to the Queen's Gardens.",
-        "jewel-deeps - jewel-deeps 8503.5 1052.5 0.216 You travel to the Jewel Deeps.",
+        "queens-gardens - queens-gardens 48.5 758 0.316 You travel to the Queen's Gardens.",
+        "jewel-deeps - jewel-deeps -500.5 -659.5 0.216 You travel to the Jewel Deeps.",
+        "builders-field - builders-field -955 -257 1.571 You travel to Builders' Field.",
+        "barrow-moor - barrow-moor -1688 812 1.571 You travel to the Barrow Moor.",
+        "hollow-wood - hollow-wood 1688 -776 -1.09 You travel to the Hollow Wood.",
+        "amber-coast - amber-coast 652 1856 3.142 You travel to the Amber Coast.",
+        "lantern-harbor - lantern-harbor 1962 902 -1.571 You travel to the Lantern Harbor.",
+        "ember-isle - ember-isle 1602 -1848 0 You travel to the Ember Isle.",
         "challenge-1 - challenge-1 -4200 -4287.5 3.142 You travel to Challenge Ground I.",
         "challenge-2 -   Challenge Ground II is not open to you yet. It opens once you finish Richard's Challenge I at Challenge Ground I.",
         "challenge-3 -   Challenge Ground III is not open to you yet. It opens once you finish Richard's Challenge II at Challenge Ground II.",
         "challenge-4 -   Challenge Ground IV is not open to you yet. It opens once you finish Richard's Challenge III at Challenge Ground III.",
         "challenge-5 -   Challenge Ground V is not open to you yet. It opens once you finish Richard's Challenge IV at Challenge Ground IV.",
         "challenge-6 -   Challenge Ground VI is not open to you yet. It opens once you finish Richard's Challenge V at Challenge Ground V.",
-        "template-02 richard template-02 1326.85 1053.475 3.142 richard You travel to Richard the Strong at the Tourney Grounds.",
-        "template-03 john template-03 1688.875 963.827 1.571 You travel to the River Landing.",
-        "template-02 nobody template-02 1326.85 1024.75 3.142 You travel to the Tourney Grounds.",
-        "template-01 king template-01 1105.525 1026.85 3.142 king You travel to King Leo at the King's Approach.",
+        "template-02 richard template-02 1634.85 185.475 3.142 richard You travel to Richard the Strong at the Tourney Grounds.",
+        "template-03 john template-03 1240.875 1103.828 1.571 You travel to the River Landing.",
+        "template-02 nobody template-02 1634.85 156.75 3.142 You travel to the Tourney Grounds.",
+        "template-01 king template-01 1077.525 -877.15 3.142 king You travel to King Leo at the King's Approach.",
       ]
     `);
   });
 });
 
 describe('golden: the save', () => {
-  // changed: `hideouts`, and after it `road`, `chronicle` and `prisoners`, last of the table (base: jailPaint, then the stable's two)
+  // changed: `hideouts`, and after it `road`, `chronicle` and `prisoners`, last of the table, and `landmarks` (base: jailPaint, then the stable's two)
   it("its fields, in their order", () => {
-    expect(Object.keys(JSON.parse(JSON.stringify(game().toSave()))).join(' ')).toMatchInlineSnapshot(`"version character difficulty inventory xp unlocks completedQuests questProgress buildings timeOfDay dayCount sideQuest trackedQuest deeds bestiary challengeTiers plots gateOpen buildingHp reputation destination visitedWorlds discoveredPois loreSeen defeatedCedric cedricCaptures cedricCapturedAtDay alliance allegiance completedSideQuests landTier keep sites workshop builtSets falconTamed companionRecruited companion betrayedCedric betrayedLeo guild guildRanks skillTree mosaic attrSpent dyes durability marketState perks stats claimedWorlds settlements caravans cultivatedPlots waterworks customBlueprints lastTaxAt villagers armory pieces treasureOpened dragonSeen dragonSieges dragonRouted blackDragonSieges blackDragonRouted cedricSieges cedricRouted plunder campaign jailPaint hideouts road places chronicle prisoners sizes stabled mounts savedAt"`);
+    expect(Object.keys(JSON.parse(JSON.stringify(game().toSave()))).join(' ')).toMatchInlineSnapshot(`"version character difficulty inventory xp unlocks completedQuests questProgress buildings timeOfDay dayCount sideQuest trackedQuest deeds bestiary challengeTiers plots gateOpen buildingHp reputation destination visitedWorlds discoveredPois loreSeen defeatedCedric cedricCaptures cedricCapturedAtDay alliance allegiance completedSideQuests landTier keep sites workshop builtSets falconTamed companionRecruited companion betrayedCedric betrayedLeo guild guildRanks skillTree mosaic attrSpent dyes durability marketState perks stats claimedWorlds settlements caravans cultivatedPlots waterworks customBlueprints lastTaxAt villagers armory pieces treasureOpened dragonSeen dragonSieges dragonRouted blackDragonSieges blackDragonRouted cedricSieges cedricRouted plunder campaign jailPaint hideouts road places chronicle prisoners ravens war landmarks sizes stabled mounts savedAt"`);
   });
 });

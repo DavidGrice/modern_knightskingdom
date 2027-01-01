@@ -6,6 +6,7 @@ Short pages, one per subject. Each says how something is done here, where it liv
 | --- | --- |
 | [scale.md](scale.md) | the size of any model, or placing one somewhere |
 | [drawing.md](drawing.md) | models, colors, light, shadows, fire, flags, sky, grass, shaders |
+| [assets.md](assets.md) | what the original has to build with: its models, pictures, sounds, voices and animations, what each is, and which the game does not use yet |
 | [pieces.md](pieces.md) | building pieces, building sites, gates and doors, the build view's ghosts, places laid of bricks |
 | [own-places.md](own-places.md) | the Queen's Gardens and the Jewel Deeps: what one can do there, and who is there |
 | [solids.md](solids.md) | what stops people and shots, where guards stand, ladders |
@@ -16,9 +17,13 @@ Short pages, one per subject. Each says how something is done here, where it liv
 | [screens.md](screens.md) | the front door, making a knight, the pause and error cards |
 | [hud.md](hud.md) | what one sees while playing, prompts, keys, phones |
 | [map.md](map.md) | the map with its compass and the hour, and whatever is to be seen on it: a new piece, place, person or goal |
+| [music.md](music.md) | the music: which piece plays where and when, and the files |
 | [village.md](village.md) | the villagers' day: work, evening, feasts, bed, rain, what they say when one talks to them, and what they are paid |
+| [voices.md](voices.md) | what people say aloud: who speaks with which voice, when, and where the recordings are |
+| [settlements.md](settlements.md) | how a settlement grows from a camp: its phases, what each takes and gives, and where its houses go |
 | [jousting.md](jousting.md) | the joust at the Tourney Grounds, and the lists there on a feast day |
 | [chronicle.md](chronicle.md) | what happened in the realm: how it is written down, and who tells of it |
+| [war.md](war.md) | the war between King Leo and Cedric: who holds what, the errands that come of it, the markets, the siege of the Rival Castle, the last battle and the endings |
 | [roads.md](roads.md) | travelers, robbers and whatever happens on the open road |
 | [captains.md](captains.md) | the outlaw bands' captains, and how a raid of theirs begins and ends |
 | [prisoners.md](prisoners.md) | raiders who are beaten and not killed, bound, led and locked up, and what becomes of them |

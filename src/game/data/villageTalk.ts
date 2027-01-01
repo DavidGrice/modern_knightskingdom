@@ -173,4 +173,33 @@ export const TOPICS: Readonly<Record<string, (l: Life) => Saying[]>> = {
   ] : feast === 'missed' && supper === 'fed' ? [
     wish('Do you know what this place needs? A feast. With guests and flags and somebody who sings too loudly.', 'What would it take?', 'Ten dishes from your stores and a dry day. Stand by the fire before the evening comes, and blow your horn.', 'horn'),
   ] : []),
+
+  infirmary: ({ has, who }) => (has('infirmary') ? [
+    saying('Ottilie looked at my thumb. She said that I will keep it. I have been very fond of it ever since.', 'What was wrong with it?', 'A splinter. But it was a proud and terrible splinter.', 'herb'),
+    saying('The infirmary smells of herbs and clean linen. I walk by slowly, and I feel better before I am past it.', 'Then it works from the outside too.', 'I told Ottilie that. She wants me to pay for it.', 'herb'),
+  ] : who.job === 'defender' ? [
+    wish('When one of us is knocked down, there is nobody here who knows what to do. We put a hat over their face and wait.', 'I will build you an infirmary.', 'Then we will be on our feet again in half the time. And we can have our hats back.', 'herb'),
+  ] : []),
+
+  chapel: ({ has, hour }) => (has('chapel') ? [
+    saying('When the bell rings I put down whatever is in my hands. Yesterday that was a hen.', 'Was she hurt?', 'She was very much surprised. We have not spoken since.', 'star'),
+    hour === 'day'
+      ? saying('The bell will ring when the work is done. I have never listened for anything so hard in my life.', 'It is a while yet.', 'I know. I am practicing.', 'hours')
+      : saying('It is quiet in the chapel at night. A knight can keep watch there until the sun comes up.', 'What for?', 'They say that blows do you less harm on the day after. And you get to sit down.', 'moon'),
+  ] : []),
+
+  ravens: ({ has }) => (has('raven_tower') ? [
+    saying('One of the ravens looks at me as if it knew something. I think that it does.', 'What does it know?', 'It will not say. It only looks at my bread.', 'raven'),
+    saying('I climbed up to the loft once. The ravens were very polite, and I came down without my hat.', 'Shall I ask for it back?', 'Leave it to them. There is hay in it by now, and somebody is asleep.', 'raven'),
+  ] : []),
+
+  scribe: ({ has }) => (has('scribes_house') ? [
+    saying('Everything that happens here is written down now. I have begun to stand up straighter.', 'Is it about you?', 'Not yet. But the page for tomorrow is still empty.', 'quill'),
+    saying('I had somebody read me the chronicle. It is all true, but I remember more shouting.', 'Shall I have that put in?', 'Leave it as it is. My children are going to read it.', 'book'),
+  ] : []),
+
+  windmill: ({ has }) => (has('windmill') ? [
+    saying('I watched the sails of the mill until I was giddy. Now I know how the wheat feels.', 'Sit down for a while.', 'I did. The ground went on turning, but slowly, out of politeness.', 'wheat'),
+    saying('Since we have the mill there are two loaves where there was one. I have checked it. I ate both.', 'Leave some for the others.', 'There are always more. That is the wonderful thing about two.', 'bread'),
+  ] : []),
 };

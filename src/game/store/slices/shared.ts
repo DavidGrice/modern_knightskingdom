@@ -5,7 +5,7 @@
 // as it did.
 import type { ItemId, Quest, SkillId } from '../../types';
 import type { ActiveSideQuest } from '../../types/save';
-import { giverInSentence, NPCS, sideQuestsOf } from '../../data/npcs';
+import { errandById, giverInSentence, NPCS } from '../../data/npcs';
 import { RECIPES } from '../../data/recipes';
 import { BUILDABLE_BY_ID } from '../../data/buildables';
 import { perkSlotsEarned, SKILLS, type RankDef } from '../../data/ranks';
@@ -19,6 +19,7 @@ import { handed, heldBy } from '../../crafting/pieces';
 import { theNameOf } from '../../crafting/words';
 import { ITEMS } from '../../data/items';
 import type { GameState } from '../gameStore';
+import { HELD, type Held } from '../../war';
 import { onSessionReset } from '../sessionHooks';
 import type { StoreGet, StoreSet } from './types';
 
@@ -35,11 +36,14 @@ export function theirs(st: Pick<GameState, 'pieces'>, who: string, kind: Kind): 
   return piece ? theNameOf(piece) : `the ${ITEMS[kind].name}`;
 }
 
+/** whether what has happened (its kind, and after a colon its name) is what a quest or an errand waits for: one of them, with | between */
+const isOneOf = (waitsFor: string, happened: string): boolean => waitsFor.split('|').some((one) => one === happened || one === happened.split(':')[0]);
+
 export function sharedActions(set: StoreSet, get: StoreGet) {
-  function bumpSideQuest(kind: 'gather' | 'craft' | 'build' | 'kill' | 'joust' | 'duel' | 'caravan' | 'defend' | 'find', target: string, amount: number) {
+  function bumpSideQuest(kind: 'gather' | 'craft' | 'build' | 'kill' | 'joust' | 'duel' | 'caravan' | 'defend' | 'find' | 'event' | 'escort', target: string, amount: number) {
     const sq = get().sideQuest;
     if (!sq) return;
-    const def = sideQuestsOf(sq.npcId).find((q) => q.id === sq.questId);
+    const def = errandById(sq.npcId, sq.questId);
     if (!def) return;
     // Wave 13 · a 'deliver' errand is gathered exactly like a 'gather' one —
     // the only thing that makes it a delivery is WHERE it gets turned in
@@ -55,7 +59,7 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
     const matchesKind = def.kind === kind || (def.kind === 'deliver' && kind === 'gather') || craftedForDelivery;
     if (!matchesKind) return;
     const bumped = craftedForDelivery ? RECIPES.find((r) => r.id === target)?.output ?? target : target;
-    if (def.target !== 'any' && def.target !== bumped) return;
+    if (def.target !== 'any' && def.target !== bumped && !(kind === 'event' && isOneOf(def.target, target))) return;
     if (sq.have >= def.need) return;
     const have = Math.min(def.need, sq.have + amount);
     set({ sideQuest: { ...sq, have }, dirty: true });
@@ -63,6 +67,7 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
       const msg = def.kind === 'deliver'
         ? `You have all of it. Carry it to ${inSentence(WORLD_DESTINATION_BY_ID[def.deliverTo ?? '']?.name ?? 'its destination')} now.`
         // (what was gathered is still to be handed over: turnInSideQuest)
+        : def.kind === 'escort' ? 'Your traveler is safe. Talk to somebody who lives here to be paid.'
         : def.kind === 'gather' ? `You have all of it. Take it to ${giverInSentence(sq.npcId)}.`
         : `Errand done! Tell ${giverInSentence(sq.npcId)}.`;
       get().notify(msg, true, 'scroll');
@@ -72,16 +77,16 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
   /** The errand that asks something of the great hall (mosaic/asks.ts) is done by a plate or by a level: whoever changed
    *  either has it said here, `was` being the errand as it stood before. */
   function tellErrandDone(was: ActiveSideQuest | null) {
-    const is = get().sideQuest, need = is && sideQuestsOf(is.npcId).find((q) => q.id === is.questId)?.need;
+    const is = get().sideQuest, need = is && errandById(is.npcId, is.questId)?.need;
     if (is && was && need && was.questId === is.questId && was.have < need && is.have >= need) {
       get().notify(`Errand done! Tell ${giverInSentence(is.npcId)}.`, true, 'scroll');
     }
   }
 
-  function bumpQuestCounters(kind: 'gather' | 'craft' | 'build' | 'visit' | 'talk', target: string, amount: number) {
+  function bumpQuestCounters(kind: 'gather' | 'craft' | 'build' | 'visit' | 'talk' | 'event', target: string, amount: number) {
     // 'visit'/'talk' are main-quest travel beats (Phase 20) — side-quest
     // errands have no such kinds, so only the shared trio forwards there
-    if (kind === 'gather' || kind === 'craft' || kind === 'build') bumpSideQuest(kind, target, amount);
+    if (kind === 'gather' || kind === 'craft' || kind === 'build' || kind === 'event') bumpSideQuest(kind, target, amount);
     const { completedQuests, questProgress } = get();
     const quest = activeQuestOf(completedQuests);
     if (!quest) return;
@@ -96,6 +101,7 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
       // piece in the family counts and any wall added later counts too.
       const matches =
         obj.target === target ||
+        (kind === 'event' && isOneOf(obj.target, target)) ||
         (obj.target === 'anywall' && BUILDABLE_BY_ID[target]?.category === 'walls');
       if (!matches) continue;
       const cur = qp[obj.id] ?? 0;
@@ -108,6 +114,17 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
     // completed?
     const done = quest.objectives.every((o) => (qp[o.id] ?? 0) >= o.count);
     if (done) completeQuest(quest);
+  }
+
+  /** What the story asks to be so, and not to be done: whenever it can have changed, whoever changed it has it looked at again. */
+  function settleHeld() {
+    const st = get(), quest = activeQuestOf(st.completedQuests), asked = quest?.objectives.filter(({ kind }) => kind === 'held') ?? [];
+    if (!quest || !asked.length) return;
+    const was = st.questProgress[quest.id] ?? {}, is = { ...was };
+    for (const { id, target, count } of asked) is[id] = Math.max(was[id] ?? 0, Math.min(count, HELD[target as Held](st)));
+    if (asked.every(({ id }) => is[id] === (was[id] ?? 0))) return;
+    set({ questProgress: { ...st.questProgress, [quest.id]: is }, dirty: true });
+    if (quest.objectives.every((o) => (is[o.id] ?? 0) >= o.count)) completeQuest(quest);
   }
 
   function completeQuest(quest: Quest) {
@@ -136,13 +153,14 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
       if (n.revealAfterQuest !== quest.id) continue;
       if (n.world) {
         const at = inSentence(WORLD_DESTINATION_BY_ID[n.world]?.name ?? n.world);
-        notify(`${n.name} will see you at ${at} from now on${n.courtHours ? ', but only by day' : ''}. The travel map at the signpost takes you there.`, true, 'scroll');
+        notify(`${n.name} will see you at ${at} from now on${n.courtHours ? ', but only by day' : ''}. The travel map at the signpost shows you the way.`, true, 'scroll');
       } else {
         notify(`${n.name} has arrived at the homestead.`, true, 'scroll');
       }
     }
     const next = activeQuestOf(get().completedQuests);
     if (next) notify(`New quest: ${next.name}`, false, 'scroll');
+    settleHeld(); // (what it asks for can be so already)
   }
 
   // Wave 52 (D1): the ceremony/notify/perk-nudge sequence that used to live
@@ -188,5 +206,5 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
     return true;
   }
 
-  return { bumpSideQuest, tellErrandDone, bumpQuestCounters, completeQuest, announceRankChange, payRebuild };
+  return { bumpSideQuest, tellErrandDone, bumpQuestCounters, settleHeld, completeQuest, announceRankChange, payRebuild };
 }

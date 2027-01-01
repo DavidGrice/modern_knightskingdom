@@ -34,10 +34,17 @@ const APART = 400, DIM = 0.12;
 
 let flashes: Flash[] = [], bright = -Infinity;
 
-/** Something goes off at a spot in `world`. Nobody sees it who is in another. */
-export function flash(kind: FlashKind, { x, y, z }: { x: number; y: number; z: number }, world: string | null): void {
+/** Whether something may light the land up brightly now, 0 to 1: all of it, or hardly any if another has just done so. Whoever asks has
+ *  done it by that. (For what is no flash of these: lightning.) */
+export function mayFlash(): number {
   const at = gameClock.now(), strength = at - bright < APART ? DIM : 1;
   if (strength === 1) bright = at;
+  return strength;
+}
+
+/** Something goes off at a spot in `world`. Nobody sees it who is in another. */
+export function flash(kind: FlashKind, { x, y, z }: { x: number; y: number; z: number }, world: string | null): void {
+  const at = gameClock.now(), strength = mayFlash();
   const same = flashes.filter((one) => one.kind === kind).slice(1 - MOST_FLASHES);
   flashes = [...flashes.filter((one) => one.kind !== kind), ...same, { kind, x, y, z, world, at, strength }];
 }

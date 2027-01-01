@@ -27,6 +27,7 @@ import { useTouchPlay } from './TouchControls';
 import TouchMenu from './TouchMenu';
 import You, { Hurt } from './You';
 import { hudShape } from './folds';
+import JourneyVeil from './JourneyVeil';
 import RoundMap from './map/RoundMap';
 
 /** how the picture that is being taken is left again: the one thing in it */
@@ -58,6 +59,7 @@ export default function HUD({ saveProblem = null }: { saveProblem?: string | nul
   );
   return (
     <>
+      <JourneyVeil />
       <div className={cls('hud-all', away && 'away')}>
         <div {...layer('ui-screen hud-layer hud-field')}>
           <i ref={rem} className="ui-rem" />

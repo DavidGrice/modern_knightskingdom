@@ -3,7 +3,8 @@
 // is at work, and a word of greeting is not to be in the way of it.
 import { livesIn } from '@/game/data/villagers';
 import { EYE_HEIGHT } from '@/game/data/world';
-import { guardAt, defenderState } from '@/game/defenders';
+import { guardState } from '@/game/allies';
+import { guardAt } from '@/game/defenders';
 import { standingIn } from '@/game/indoors';
 import type { GameState } from '@/game/store/gameStore';
 import type { Villager } from '@/game/types';
@@ -35,14 +36,10 @@ export function neighbor(st: GameState, eye: Spot & { y: number }, looksAt: (x: 
     const at = whereabouts(v, st);
     // (taken to be as high as the player first: how high the ground is under each of them costs more to ask)
     if (!at || looksAt(at.x, at.z, eye.y - EYE_HEIGHT + CHEST) === null || !hasTime(v)) continue;
-    const feet = st.interior ? eye.y - EYE_HEIGHT : v.job === 'defender' ? guardAt(defenderState[v.id]).y : feetAt(st.destination ?? null, at.x, at.z);
+    const feet = st.interior ? eye.y - EYE_HEIGHT : v.job === 'defender' ? guardAt(guardState(v)!).y : feetAt(st.destination ?? null, at.x, at.z);
     const score = Math.abs(eye.y - EYE_HEIGHT - feet) <= LEVEL ? looksAt(at.x, at.z, feet + CHEST) : null;
     if (score !== null && score > (best?.score ?? -Infinity)) best = { who: v, score };
   }
   return best && { id: best.who.id, kind: 'villager', duration: 0, actionable: true, once: true, label: `Talk to ${best.who.name}` };
 }
 
-/** whether any of them is so near */
-export const neighborsWithin = (st: GameState, at: Spot, range: number): boolean => (
-  st.villagers.some((v) => { const w = whereabouts(v, st); return !!w && Math.hypot(w.x - at.x, w.z - at.z) <= range; })
-);

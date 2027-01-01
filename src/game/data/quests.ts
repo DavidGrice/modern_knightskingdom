@@ -43,7 +43,7 @@ export const QUESTS: Quest[] = [
     // already uses for buildable ids (buildables.ts's `labAssetId`).
     id: 'word_from_river',
     name: 'Word from the Castle',
-    description: "John of Mayne looks after the stores of the realm at the King's Approach. Open the travel map at the signpost, go there and talk to him.",
+    description: "John of Mayne looks after the stores of the realm at the King's Approach. Look at the travel map at the signpost: it shows you the way. Go there by the road and talk to him.",
     objectives: [
       { id: 'go', label: "Travel to the King's Approach", kind: 'visit', target: 'template-01', count: 1 },
       { id: 'meet', label: 'Talk to John of Mayne', kind: 'talk', target: 'john', count: 1 },
@@ -151,5 +151,63 @@ export const QUESTS: Quest[] = [
     rewardText: 'Gold from the King, and the rank of Paladin once you have 28 skill levels in all',
     xp: { building: 200 },
     grantItems: { gold: 60 },
+  },
+  // ---- the war between King Leo and Cedric (game/war.ts). Whom the player serves in it is theirs to choose, and may change up to
+  // the last battle, so nothing here may say so.
+  {
+    id: 'drums_of_war',
+    name: 'The Drums of War',
+    description: 'King Leo and Cedric both want the whole realm, and every place in it has to choose. Open your lore book ({lore}) and see on the page "The realm" who holds what. Then show that your own home can stand: beat back a raid, or burn down a camp of outlaws.',
+    objectives: [
+      { id: 'look', label: 'Look at the page "The realm" in your lore book', kind: 'event', target: 'realm', count: 1 },
+      { id: 'stand', label: 'Beat back a raid, or burn down a camp of outlaws', kind: 'event', target: 'raidWon|cedricRouted|settlementWon|campBurned', count: 1 },
+    ],
+    rewardText: 'Combat XP and gold',
+    xp: { combat: 80 },
+    grantItems: { gold: 40 },
+  },
+  {
+    id: 'those_between',
+    name: 'Those in Between',
+    description: 'Outlaws rob both sides, and the people between them suffer most. Win those people over: burn down a camp of outlaws, and do an errand for somebody who lives away from your home. The travel map shows you where people live.',
+    objectives: [
+      { id: 'camp', label: 'Burn down a camp of outlaws', kind: 'event', target: 'campBurned', count: 1 },
+      { id: 'help', label: 'Do 2 errands for people who live in the realm', kind: 'event', target: 'errand', count: 2 },
+    ],
+    rewardText: 'Combat XP and gold',
+    xp: { combat: 100 },
+    grantItems: { gold: 60 },
+  },
+  {
+    id: 'border_guard',
+    name: 'Guards on the Border',
+    description: 'You cannot be everywhere at once. Found a settlement if you have none yet: Fenwick at the Old Ruins, Torvald at the Frozen Pass and Garrick at the Siege Camp can help you. Then send 2 of your defenders there from the roster ({roster}).',
+    objectives: [{ id: 'guards', label: 'Have 2 defenders on guard in your settlements', kind: 'held', target: 'guards', count: 2 }],
+    rewardText: 'Building XP and gold',
+    xp: { building: 120 },
+    grantItems: { gold: 80 },
+  },
+  {
+    id: 'five_banners',
+    name: 'Five Banners',
+    description: 'Win the realm over. Whoever founds a settlement, does errands for people and drives off the outlaws near them brings a place over to their side. Your lore book shows how each one stands.',
+    objectives: [{ id: 'places', label: 'Have 5 of the 8 places of the realm on your side', kind: 'held', target: 'places', count: 5 }],
+    rewardText: 'Combat XP and gold',
+    xp: { combat: 150 },
+    grantItems: { gold: 120 },
+  },
+  {
+    id: 'bulls_castle',
+    name: "The Bull's Castle",
+    description: "Whoever holds the Rival Castle decides the war, and those who hold it now are not on your side. Ride there and set up your siege camp beside the way to its gate. A ram is waiting for you, and you can set up the engines that you have built at home. Break the gate, and beat whoever comes out.",
+    objectives: [{ id: 'castle', label: 'Take the Rival Castle', kind: 'held', target: 'castle', count: 1 }],
+    rewardText: 'The castle, 250 gold and Combat XP',
+  },
+  {
+    id: 'last_battle',
+    name: 'The Last Battle',
+    description: 'Both sides are gathering, and the war ends in one last battle. Ride to the Tourney Grounds and sound the horn at the banner on the field. You fight for whomever you serve when it sounds: King Leo, Cedric the Bull, or your own house if you have sworn to nobody. The more places are on your side, the more soldiers come, and the guards of your homestead come too.',
+    objectives: [{ id: 'ending', label: 'Win the last battle', kind: 'held', target: 'ending', count: 1 }],
+    rewardText: 'Peace, 500 gold and a new title',
   },
 ];

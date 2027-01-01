@@ -13,6 +13,7 @@
 // it is is settled as the horn sounds (raidSource): the two outlaw bands' strength brings raids oftener, and those it
 // adds are the bands' own, with more men and, from a strong one, the ram for certain (game/hideouts.ts). And a band's own
 // captain leads it (game/captains.ts), whose fall or whose rise is settled here as the raid ends, whichever way it ended.
+import { isOutlawed } from '../war';
 import { ofRaid, useEnemyStore, type EnemyData, type EnemyKind } from '@/game/combat';
 import type { GameState } from '@/game/store/gameStore';
 import { isHomeBuilding, type ItemId } from '@/game/types';
@@ -35,7 +36,8 @@ import { captainOf, leaderOf, menAdded } from '@/game/captains';
 import { captainCalls, captainComes } from '@/game/captainWords';
 import { asCaptain, isCaptainOut } from '@/game/combat/captain';
 import { isBeaten } from '@/game/combat/knockdown';
-import { callOut } from '@/game/subtitles';
+import { raidBeaten } from '@/game/villageVoices';
+import { bandShouts, captainCallsOut } from '@/game/voices';
 import { hideoutOf, hideoutPressure, knownBand, raidersAdded, raidersCalled, raidingBand, siegeSure, type RaidSource } from '@/game/hideouts';
 import { goodsNamed, haulOf, raidHaul, resetRaidHaul } from '@/game/plunder';
 import { raidDowned, raidForce, raidPlan, raidTold } from './state';
@@ -124,6 +126,7 @@ export function raidDirector(st: GameState, list: EnemyData[], spawn: Spawn, rai
       st.notify(`The raiders have won. They ${r?.away ? 'are gone' : 'left before dawn'}, and they took${tore ? ' and tore down' : ''} what they could.` + haulReport(), true, 'warn');
     } else {
       const left = { plank: 4, stone: 4, iron_ore: 2 + st.gifts.oreLeftPlus };
+      raidBeaten();
       st.notify(`The raid is beaten back! The ${source?.house === 'leo' ? 'knights' : 'bandits'} left ${goodsNamed(left)} behind for you.` + haulReport(), true, 'shield');
       if (source?.band) st.hideoutBeaten(source.band); // G-15a · and the band that sent it is the weaker for it
       st.addItems(left, 'grant');
@@ -179,8 +182,8 @@ function haulReport(): string {
 function raidSource(st: GameState, added: boolean): RaidSource {
   const outlaws: RaidSource = { house: null, band: raidingBand(st.hideouts, worldEnv.dayCount) };
   if (added) return outlaws;
-  if (st.alliance === 'cedric') return { house: 'leo', band: null };
-  const cedricEligible = st.completedQuests.includes(CEDRIC_REVEAL_QUEST) && !st.defeatedCedric;
+  if (isOutlawed(st)) return { house: 'leo', band: null };
+  const cedricEligible = st.completedQuests.includes(CEDRIC_REVEAL_QUEST) && !st.defeatedCedric && st.alliance !== 'cedric';
   return cedricEligible && Math.random() < 0.35 ? { house: 'cedric', band: null } : outlaws;
 }
 
@@ -218,7 +221,7 @@ function raidArrives(st: GameState, list: EnemyData[], spawn: Spawn, raidActive:
   // raiders came): Cedric leads none he was taken before, nor one on a man sworn to him since; the crown sends no knights
   // against a man no longer sworn to Cedric; and a raid of no band's on a man sworn to him now is the crown's, as on main.
   // A band's raid is the band's, whoever he is (OD-20).
-  const sworn = st.alliance === 'cedric';
+  const sworn = isOutlawed(st);
   if ((source.house === 'cedric' && (st.defeatedCedric || sworn)) || (source.house === 'leo' && !sworn)) {
     source = { house: null, band: raidingBand(st.hideouts, worldEnv.dayCount) };
   }
@@ -280,8 +283,7 @@ function raidArrives(st: GameState, list: EnemyData[], spawn: Spawn, raidActive:
       // pack hails in the raiders' own voice, and what the captain has to say is read
       const leader = leaderOf(row);
       if (!st.destination) {
-        bark('raidersCome');
-        callOut(captain.called, captainCalls(leader));
+        captainCallsOut(captain.called, captain.look, captainCalls(leader));
       }
       st.notify(captainComes(captain, leader, knownBand(source, st.hideouts)), true, 'swords');
       const [sx, sz] = roadSpawnPos(0);
@@ -293,7 +295,7 @@ function raidArrives(st: GameState, list: EnemyData[], spawn: Spawn, raidActive:
       // hails in theirs (G-09: it was Weezil's, who is not in it; and on the
       // voice channel it cut Gilbert's greeting off as it began)
       if (!st.destination) {
-        audio.playVoice('greeting_gilbert', 0.85);
+        audio.playVoice('greeting_gilbert', 0.85, bandShouts);
         bark('raidersCome');
       }
       st.notify('Gilbert the Bad leads a raid on your homestead!', true, 'swords');

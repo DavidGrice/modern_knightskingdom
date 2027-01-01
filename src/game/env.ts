@@ -163,21 +163,21 @@ export function skyLight(): RGB {
   return [Math.min(1, sky[0] * dim + flash), Math.min(1, sky[1] * dim + flash), Math.min(1, sky[2] * dim + flash)];
 }
 
-/** Metres from the eye: from `near` on the land fades, and from `far` on there is nothing but haze. The clear day's is as
- *  far as the widest of the worlds goes, so that their mountains keep some colour of their own. */
+/** Metres from the eye: from `near` on the land fades, and from `far` on there is nothing but haze. On a clear day one sees the
+ *  mountains of the next worlds from the homestead, and those of the farthest from their nearest neighbours. */
 export const HAZE = {
-  clear: { near: 150, far: 640 },
+  clear: { near: 400, far: 2400 },
   rain: { near: 60, far: 240 },
   mist: { near: 40, far: 120 },
   /** under the ground, in any weather: the dark, which the light of a fire two rooms off just comes through */
   crypt: { near: 10, far: 75 },
 } as const;
 
-/** how far one sees in the weather just now */
-export function hazeReach(): { near: number; far: number } {
+/** how far one sees in the weather just now, where on a clear day it is `reach` of how far one sees at home */
+export function hazeReach(reach = 1): { near: number; far: number } {
   const closed = (end: 'near' | 'far'): number => {
-    const share = (weather: 'rain' | 'mist') => 1 + (HAZE[weather][end] / HAZE.clear[end] - 1) * worldEnv[weather];
-    return HAZE.clear[end] * share('rain') * share('mist');
+    const { rain, mist } = worldEnv, fair = HAZE.clear[end] * reach, wet = fair + (HAZE.rain[end] - fair) * rain;
+    return wet + (Math.min(wet, HAZE.mist[end]) - wet) * mist;
   };
   return { near: closed('near'), far: closed('far') };
 }

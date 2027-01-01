@@ -80,7 +80,7 @@ export default function GoodsTab() {
 function Good({ row, stock, holds, full, held }: { row: Row; stock: Partial<Record<ItemId, number>>; holds: number | null; full: boolean; held: boolean }) {
   const { id, piece } = row, many = stock[id] ?? 0;
   return (
-    <Shown picture={<GoodPicture id={id} />} name={piece ? nameOf(piece) : ITEMS[id].name} told="What it is for" does={<Doing {...row} none={!many} held={held} />}>
+    <Shown picture={<GoodPicture id={id} />} name={piece ? nameOf(piece) : ITEMS[id].name} told="What it is for" does={<Doing id={id} piece={piece} none={!many} held={held} />}>
       {!piece && <p>{many ? `You have ${amountOf(id, many)}.` : 'You have none left.'}{holds !== null && ` Your stores hold ${holds} of each kind.`}</p>}
       {full && <p>They are full, and what you gather more of it is left behind. A Stockpile or a Storehouse makes room.</p>}
       {wordsAbout(row, stock).map((words) => <p key={words}>{words}</p>)}
@@ -90,7 +90,7 @@ function Good({ row, stock, holds, full, held }: { row: Row; stock: Partial<Reco
 }
 
 /** what can be done with it from here, if anything; `held`: they have it in hand */
-function Doing({ id, piece, none, held }: Row & { none: boolean; held: boolean }) {
+function Doing({ id, piece, none, held }: Omit<Row, 'key'> & { none: boolean; held: boolean }) {
   const { takeInHand, setPanel } = useGameStore.getState(), [, lookAgain] = useReducer((n: number) => n + 1, 0);
   if (EDIBLES[id] || UTILITY_POTIONS.includes(id)) return <Button kind="main" mark={ITEMS[id].mark} disabled={none} onClick={() => consume(id)}>{capital(consumeVerb(id))} one</Button>;
   if (piece) {

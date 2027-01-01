@@ -11,7 +11,7 @@ import { GROUNDS } from '../data/grounds';
 import { HIDEOUTS, hideoutSpot } from '../data/hideouts';
 import { INTERIORS } from '../data/interiors';
 import { TERRAIN_REGIONS } from '../data/terrainRegions';
-import { VILLAGER_NAMES } from '../data/villagers';
+import { LATER_NAMES, VILLAGER_NAMES } from '../data/villagers';
 import { CHALLENGE_DESTINATIONS, OWN_DESTINATIONS, TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATION_BY_ID, WORLD_DESTINATIONS } from '../data/worlds';
 import { landmarksIn } from '../encounters/ways';
 import { goByFloorOf, mountGround, unmountGround } from '../ground';
@@ -26,9 +26,9 @@ const at = (x: number, z: number, st: Partial<Parameters<typeof nameHere>[0]> = 
 afterEach(() => { arenaState.env = null; });
 
 describe('the name of a place', () => {
-  it('is at home that of the plot of land or the hill one stands on, and else the homestead itself', () => {
-    expect([[0, 0], [30, 62], [150, 35], [48, 90], [0, -94], [-100, -94], [190, 190]].map(([x, z]) => at(x, z)))
-      .toEqual(['The Homestead', 'The Home Grove', 'The Old Quarry', 'The Physic Garden', 'The North Downs', 'West Fell', 'The Homestead']);
+  it('is at home that of the plot of land or the hill one stands on, and else the homestead itself, as far as that goes', () => {
+    expect([[0, 0], [30, 62], [150, 35], [48, 90], [0, -94], [-100, -94], [190, 190], [330, -60]].map(([x, z]) => at(x, z)))
+      .toEqual(['The Homestead', 'The Home Grove', 'The Old Quarry', 'The Physic Garden', 'The North Downs', 'West Fell', 'The Homestead', 'The Open Country']);
   });
 
   it('is that of the world one has traveled to, wherever one is in it', () => {
@@ -54,7 +54,7 @@ describe('the name of a place', () => {
   it('has room on the plate beside the map, in two lines at the most', () => {
     const all = [
       'The Homestead', ...[...GROUNDS, ...CULTIVATED_PLOTS, ...TERRAIN_REGIONS, ...Object.values(WORLD_DESTINATION_BY_ID), ...ARENA_ENVS].map(({ name }) => name),
-      ...Object.values(INTERIORS).map(({ doorLabel }) => doorLabel), ...VILLAGER_NAMES.map((name) => `${name}'s Hut`),
+      ...Object.values(INTERIORS).map(({ doorLabel }) => doorLabel), ...[...VILLAGER_NAMES, ...LATER_NAMES].map((name) => `${name}'s Hut`),
     ];
     expect(all.length).toBeGreaterThan(40);
     expect(all.flatMap(inLines).filter((line) => line.length > ONE_LINE)).toEqual([]);
@@ -107,7 +107,8 @@ describe('what has a name on the large map', () => {
     for (const [world, castle] of [['template-01', "King Leo's castle"], ['template-05', "Cedric's castle"], ['template-06', 'The Sister Keep']]) {
       lay(world);
       expect([castle, called(castle).of, under(castle, 'keep')]).toEqual([castle, 'castle', 1]);
-      expect([castle, ...called(castle).half!.map(Math.round)]).toEqual([castle, 8, 6]);
+      // (the Sister Keep's map is turned by a quarter in the realm)
+      expect([castle, ...called(castle).half!.map(Math.round)]).toEqual([castle, ...(world === 'template-06' ? [6, 8] : [8, 6])]);
     }
     lay('template-03');
     expect(under('The bridge', 'bridge')).toBe(2);

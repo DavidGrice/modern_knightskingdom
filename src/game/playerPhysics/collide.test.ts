@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cartState } from '@/game/carts';
 import { STUD_UNITS } from '@/game/data/builds';
-import { FISHING_DOCK, SIGNPOST, VILLAGE_HUT_HALF, VILLAGE_HUTS, WORLD_HALF } from '@/game/data/world';
+import { FISHING_DOCK, POND, SIGNPOST, VILLAGE_HUT_HALF, VILLAGE_HUTS } from '@/game/data/world';
 import { roomFor } from '@/game/solidGeometry';
 import { solidsIn } from '@/game/solids';
 import { useGameStore } from '@/game/store/gameStore';
@@ -155,13 +155,13 @@ describe('the player at a wall', () => {
     }
   });
 
-  it('is not pushed into one by the edge of the world', () => {
-    // a block that stands askew across the edge, and they come along that: its side would lead them out over it
-    const edge = WORLD_HALF - 2;
-    lay(piece('mc001', { x: edge - 0.6, z: Z, yaw: Math.PI / 4 }));
-    for (let x = edge, z = Z - 5, i = 0; i < 120; i++) {
+  it('is not pushed into one by the bank of the pond', () => {
+    // a block that stands askew across the bank, and they come along that: its side would lead them out into the water
+    const bank = POND.radius - 0.4, edge = POND.x - bank;
+    lay(piece('mc001', { x: edge - 0.6, z: POND.z, yaw: Math.PI / 4 }));
+    for (let x = edge, z = POND.z - 5, i = 0; i < 120; i++) {
       ({ nx: x, nz: z } = collide(st(), false, { x, y: 0, z }, x, z + 0.07));
-      expect(x).toBeLessThanOrEqual(edge);
+      expect(Math.hypot(x - POND.x, z - POND.z)).toBeGreaterThanOrEqual(bank - 1e-6);
       expect(clear({ x, y: 0, z }), `${x} ${z}`).toBe(true);
     }
   });

@@ -11,6 +11,7 @@ import { broughtIn } from '../claims';
 import { inFrontOf } from '../facing';
 import { indexGround } from '../groundIndex';
 import { visitedBake } from '../templateBake';
+import { turned } from '../realm/plan';
 import { LISTS, LISTS_WORLD } from '../tilt/grounds';
 import { valleyFrom } from '../valley';
 import { CLAIM_RADIUS } from './buildables';
@@ -19,7 +20,7 @@ import { HIDEOUT_AT, HIDEOUTS, SITE_HALF, hideoutSpot } from './hideouts';
 import { NPC_BY_ID, NPCS } from './npcs';
 import { WORLD_PLACES, type PlacedWorld } from './places';
 import { SETTLEMENTS, SETTLEMENT_NODES } from './settlements';
-import { CEDRIC_CAMP, CEDRIC_GROUND, CEDRIC_WORLD } from './world';
+import { CEDRIC_GROUND, CEDRIC_WORLD, inCedricsCamp } from './world';
 import { placesIn, resolveDestPoint, WORLD_DESTINATION_BY_ID } from './worlds';
 
 interface Spot { x: number; z: number }
@@ -43,8 +44,8 @@ const WORLDS = Object.keys(WORLD_PLACES) as PlacedWorld[];
 const residentsOf = (world: string) => NPCS.filter((n) => n.world === world);
 /** a point of the world, in metres from the middle of its landscape */
 function fromMiddle(world: string, at: Spot): Spot {
-  const { origin } = WORLD_DESTINATION_BY_ID[world];
-  return { x: at.x - origin.x, z: at.z - origin.z };
+  const { origin, quarters = 0 } = WORLD_DESTINATION_BY_ID[world];
+  return turned({ x: at.x - origin.x, z: at.z - origin.z }, 4 - quarters);
 }
 
 /** everything that stands in `world`, and where whoever comes to see somebody there is set down */
@@ -60,7 +61,7 @@ function areasOf(world: PlacedWorld): Record<string, Area> {
     ...(SETTLEMENT_NODES[world] ?? []).map((n, i) => [`${n.kind} ${i}`, area(resolveDestPoint(WORLD_DESTINATION_BY_ID[world], n.x, n.z), 1)] as const),
     ...(hideout ? [[hideout.id, area(hideoutSpot(hideout), SITE_HALF)] as const] : []),
     ...(world === CEDRIC_WORLD ? [["Cedric's siege tower", area(
-      { x: CEDRIC_CAMP.x + CEDRICS_TOWER.x, z: CEDRIC_CAMP.z + CEDRICS_TOWER.z }, Math.ceil(Math.max(MODELS.siegeTower.size[0], MODELS.siegeTower.size[2])) / 2,
+      inCedricsCamp(CEDRICS_TOWER.x, CEDRICS_TOWER.z), Math.ceil(Math.max(MODELS.siegeTower.size[0], MODELS.siegeTower.size[2])) / 2,
     )] as const] : []),
     // (the way of the two horses there: 36 m long, and six wide with the riders' arms)
     ...(world === LISTS_WORLD ? [-15, -9, -3, 3, 9, 15].map((along) => [`the lists, ${along} m along`, area({ x: LISTS.x, z: LISTS.z + along }, 3)] as const) : []),
@@ -83,7 +84,8 @@ describe.each(WORLDS)('the places of %s', (world) => {
   it('are on level ground one can walk to', () => {
     const found = measured()[world];
     // measured where they are now
-    expect(Object.fromEntries(Object.entries(found).map(([name, { x, z, half }]) => [name, { x, z, half }]))).toEqual(areas);
+    expect(Object.fromEntries(Object.entries(found).map(([name, { x, z, half }]) => [name, { x, z, half }])))
+      .toEqual(Object.fromEntries(Object.entries(areas).map(([name, { x, z, half }]) => [name, { x: expect.closeTo(x, 2), z: expect.closeTo(z, 2), half }])));
     for (const [name, m] of Object.entries(found)) {
       expect([name, m.low >= -LEVEL, m.high <= LEVEL]).toEqual([name, true, true]);
       expect([name, m.outside <= (m.half === SITE_HALF ? TIP : 0)]).toEqual([name, true]);
@@ -132,23 +134,26 @@ describe('a settlement', () => {
   });
 
   it.each(Object.keys(BEFORE).filter((world) => hasFile(WORLD_DESTINATION_BY_ID[world].model)))('lands at his feet on the landscape itself: %s', async (world) => {
-    const { heightAt, holds } = await landOf(world), { origin } = WORLD_DESTINATION_BY_ID[world];
+    const { heightAt, holds } = await landOf(world), asTold = (x: number, z: number) => { const at = fromMiddle(world, { x, z }); return [at.x, at.z] as const; };
     const from = resolveDestPoint(WORLD_DESTINATION_BY_ID[world], BEFORE[world].x, BEFORE[world].z), { plot } = placesIn(world);
     const landed = broughtIn({
       claim: { ...from, groundY: 0 }, settled: true, pieces: [], goal: plot, standing: [],
-      holds: (x, z) => holds(x - origin.x, z - origin.z), heightAt: (x, z) => heightAt(x - origin.x, z - origin.z),
+      holds: (x, z) => holds(...asTold(x, z)), heightAt: (x, z) => heightAt(...asTold(x, z)),
     });
     expect(apart(landed!, plot)).toBeLessThan(0.001);
   });
 });
 
-/** the landscape itself: its ground's height, and what of it one can walk to, in metres from its middle */
+/** the landscape itself: its ground's height, and what of it one can walk to, in metres from its middle, and not turned as it is in
+ *  the realm */
 async function landOf(world: string): Promise<{ heightAt(x: number, z: number): number | null; holds(x: number, z: number): boolean }> {
   const dest = WORLD_DESTINATION_BY_ID[world];
   const root = new THREE.Group().add(visitedBake(await loadGlb(dest.model), dest).land);
   root.updateMatrixWorld(true);
-  const { heightAt, bounds } = indexGround(root);
-  return { heightAt, holds: valleyFrom(heightAt, bounds!, fromMiddle(world, placesIn(world).arrival))!.holds };
+  const { heightAt, bounds } = indexGround(root), { origin, quarters = 0 } = dest, { arrival } = placesIn(world);
+  const valley = valleyFrom(heightAt, bounds!, { x: arrival.x - origin.x, z: arrival.z - origin.z })!;
+  const there = (x: number, z: number) => { const at = turned({ x, z }, quarters); return [at.x, at.z] as const; };
+  return { heightAt: (x, z) => heightAt(...there(x, z)), holds: (x, z) => valley.holds(...there(x, z)) };
 }
 
 describe('the landscapes themselves', () => {

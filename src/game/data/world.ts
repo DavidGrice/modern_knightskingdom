@@ -1,5 +1,6 @@
 // Static world layout constants (meters).
-import { placeAt } from './worlds';
+import { ownToWorld } from '@/lib/math';
+import { placeAt, turnOf } from './worlds';
 import { BUILD_REGION, BUILDABLE_BY_ID } from './buildables';
 import { MERCHANT_SPOT } from './trade';
 
@@ -135,6 +136,8 @@ export const STARTER_VILLAGE_CLEAR: { x: number; z: number; r: number }[] = [
 /** Cedric the Bull's camp, before the gate of the Rival Castle (CedricCamp.tsx) */
 export const CEDRIC_WORLD = 'template-05';
 export const CEDRIC_CAMP = placeAt(CEDRIC_WORLD, 'cedric');
+/** a spot of it: so far to the east and to the south of the Bull, as the original's map of that world lies */
+export const inCedricsCamp = (x: number, z: number): { x: number; z: number } => ownToWorld({ ...CEDRIC_CAMP, turn: turnOf(CEDRIC_WORLD) }, x, z);
 /** the height of its ground: written down, since a landscape that is not loaded has no ground to ask */
 export const CEDRIC_GROUND = 7.358;
 export const CEDRIC_REVEAL_QUEST = 'knights_arms';

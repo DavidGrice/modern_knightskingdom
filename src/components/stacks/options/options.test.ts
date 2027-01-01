@@ -64,6 +64,7 @@ describe('the options', () => {
   /** everything one sets: the page it is on, its name, how it is set, what it says then, and what is kept */
   const ALL: [page: string, name: string, to: number | string | boolean, says: string, keeps: Partial<Settings>][] = [
     ['Sound', 'All sounds', .3, '30%', { masterVolume: .3 }],
+    ['Sound', 'Music', .25, '25%', { scoreVolume: .25 }],
     ['Sound', 'Effects', .45, '45%', { sfxVolume: .45 }],
     ['Sound', 'Surroundings', 0, '0%', { musicVolume: 0 }],
     ['Sound', 'Voices in passing', false, 'false', { muteBarks: true }],
@@ -108,6 +109,7 @@ describe('the options', () => {
   /** and all there is to it: from where to where a slider goes, which the game has been tried with, and what each choice is */
   it.each<[page: string, name: string, keeps: keyof Settings, reach: [number, number] | Record<string, unknown>]>([
     ['Sound', 'All sounds', 'masterVolume', [0, 1]],
+    ['Sound', 'Music', 'scoreVolume', [0, 1]],
     ['Sound', 'Effects', 'sfxVolume', [0, 1]],
     ['Sound', 'Surroundings', 'musicVolume', [0, 1]],
     ['Controls', 'Mouse sensitivity', 'mouseSensitivity', [.1, 1.5]],

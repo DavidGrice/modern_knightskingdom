@@ -2,7 +2,7 @@
 // other, leaves the pen as it found it, and looks the same every time.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cut } from '@/components/hud/map/squares';
-import { REALM } from '@/components/hud/travel/realm';
+import { theRealm } from '@/components/hud/travel/realm';
 import { VALLEY } from '@/components/ui/kit/valley';
 import { BUILT_KINDS, kindNumber, LAND_KINDS, oblongPatch, pieceOf, roundPatch, type Box, type KindGrid, type Land, type LandKind } from '@/lib/land';
 import { BEADS, MAP_SIGNS } from '@/lib/mapMarks';
@@ -133,7 +133,7 @@ describe.each([...SKINS.map(({ id }) => id), 'stronger contrast'])('the map of %
   it('paints the realm of the travel map, which has fewer dots to a metre than any other', () => {
     const all = cut(1.6, 0.6);
     for (const [col, row] of [[-1, -1], [0, -1], [-1, 0], [0, 0], [1, -1]]) {
-      const { steps, ...rest } = painted((g) => paintLand(g, style, REALM, squareAt(all, col, row), all));
+      const { steps, ...rest } = painted((g) => paintLand(g, style, theRealm(), squareAt(all, col, row), all));
       expect(rest).toEqual({ wrong: [], depth: 0 });
       expect(steps.length).toBeLessThan(30_000);
     }

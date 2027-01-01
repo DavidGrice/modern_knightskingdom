@@ -8,8 +8,9 @@ import { solidsOf } from './brickwork/solid';
 import { grovesOf } from './challengeGrounds/land';
 import { PLATFORM, PLATFORM_GROUND } from './challengeGrounds/plan';
 import { platform } from './challengeGrounds/platform';
-import { buildShape, shapeOf, type Shape } from './data/shapes';
-import { isChallengeGround, WORLD_DESTINATION_BY_ID } from './data/worlds';
+import type { ModelFile } from './data/modelSizes';
+import { buildShape, modelShape, shapeOf, type Shape } from './data/shapes';
+import { isChallengeGround, isOwnPlace, WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { WOODS as DEEP_WOODS } from './deeps/land';
 import { deeps } from './deeps/plan';
 import { rockAndWorks } from './deeps/solids';
@@ -18,7 +19,12 @@ import { mazeOf } from './gardens/maze';
 import { gardens, hedges } from './gardens/plan';
 import { mazeDay, sunk } from './gardens/today';
 import { isBeneath } from './ground';
+import { playerState } from './playerState';
+import type { RealmPlace } from './realm/plan';
+import { treesNear } from './realm/woods';
 import { solidAt, type Round, type Solid } from './solidGeometry';
+import { bricksOf, giantsOf, treesOf } from './wilds/laid';
+import { wildPlace } from './wilds';
 import type { ClaimedPlot, PlacesMemory } from './types';
 
 const NONE: readonly never[] = [];
@@ -46,11 +52,21 @@ const roundTheArena = memoLast((): readonly Solid[] => {
   return [...ways.flatMap((build, way) => set(buildShape(build), WALLS[way])), ...set(buildShape(tower), TOWERS), ...set(shapeOf('gatehouse', false), [GATE_AT])];
 });
 
+/** A wild place: what people have laid there, all of it solid however low it is, for its ground is at any height, and what giants have */
+const inTheWild = memoEach((place: string): readonly Solid[] => {
+  const id = place as RealmPlace, { x, z } = at(place), shapes = memoEach((key: string) => { const [what, scale] = key.split(' '); return modelShape(what as ModelFile, UNIT * Number(scale)); });
+  return [
+    ...solidsOf(bricksOf(id), { x, z }, -Infinity),
+    ...giantsOf(id).filter(({ leaves }) => !leaves).map((one) => solidAt(shapes(`${one.what} ${one.scale}`), { x: x + one.x, y: one.y, z: z + one.z, turn: one.yaw })),
+  ];
+});
+
 /** what is laid of bricks in `place`, on a day of the game, for whoever has done so much there */
 export function bricksSolidIn(place: string | null, day: number, done: PlacesMemory): readonly Solid[] {
   if (place === 'jewel-deeps') return inTheDeeps();
   if (place === 'arena') return roundTheArena();
   if (place === PLATFORM_GROUND) return thePlatform();
+  if (place && wildPlace(place)) return inTheWild(place);
   if (place !== 'queens-gardens') return NONE;
   const { stand, sink } = maze(mazeDay(day));
   return inTheGardens(walls(), stand, sunk(done, day) < 1 ? sink : NONE);
@@ -63,13 +79,20 @@ const trunksOf = (place: string, { tall, low }: { [size in 'tall' | 'low']: read
   return [...tall, ...low].map((tree) => ({ x: x + tree.x, z: z + tree.z, r: TRUNK * tree.scale * UNIT / WORLD_SCALE }));
 };
 const trunks = memoEach((place: string): readonly Round[] => {
-  const woods = { 'queens-gardens': QUEENS_WOODS, 'jewel-deeps': DEEP_WOODS }[place];
+  const woods = wildPlace(place) ? treesOf(place as RealmPlace) : { 'queens-gardens': QUEENS_WOODS, 'jewel-deeps': DEEP_WOODS }[place];
   return woods ? trunksOf(place, woods) : NONE;
 });
 /** (those on the hills round a challenge ground are out of everybody's reach) */
 const groves = memoEach((ground: string) => memoLast((woods: ReturnType<typeof grovesOf>) => trunksOf(ground, woods)));
-/** The trees of `place`, where the player may have claimed a `plot`; none for whoever is under the hill that they stand on */
+/** The woods of the open country go on for miles: here are those trees that stand within so far of the player, gathered anew after
+ *  so many metres, for nobody else is about where they are not. */
+const NEAR = 110, MOVED = 48;
+const aboutThePlayer = memoLast((i: number, j: number): readonly Round[] => (
+  treesNear(i * MOVED, j * MOVED, NEAR).map(({ x, z, scale }) => ({ x, z, r: TRUNK * scale * UNIT / WORLD_SCALE }))
+));
+/** The trees of `place` (null: of the open country and home), where the player may have claimed a `plot`; none for whoever is under the hill that they stand on */
 export function woodsIn(place: string | null, plot?: ClaimedPlot): readonly Round[] {
+  if (place === null) return aboutThePlayer(Math.round(playerState.x / MOVED), Math.round(playerState.z / MOVED));
   if (isChallengeGround(place)) return groves(place)(grovesOf(place, plot));
-  return (place !== 'queens-gardens' && place !== 'jewel-deeps') || isBeneath() ? NONE : trunks(place);
+  return !isOwnPlace(place) || isBeneath() ? NONE : trunks(place);
 }

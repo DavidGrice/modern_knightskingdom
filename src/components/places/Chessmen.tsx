@@ -3,7 +3,7 @@
 // or a bolt while one is in the air. Everything is told from the middle of the board.
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { clipsOf, type Actor } from '@/game/chess/acting';
+import { CLIPS, clipsOf, type Actor } from '@/game/chess/acting';
 import { BOARD_AT, living, type Board } from '@/game/chess/board';
 import { DRESSES } from '@/game/chess/people';
 import { sideOf } from '@/game/chess/squares';
@@ -13,7 +13,9 @@ import { figureTurn } from '@/game/facing';
 import { GRAPHICS_PROFILES } from '@/game/graphicsProfiles';
 import { playerState } from '@/game/playerState';
 import { useAppStore } from '@/game/store/appStore';
+import { shellOf } from '@/lib/fold';
 import { SADDLE_Y, TAIL } from '@/lib/horses';
+import { meshesOf } from '@/lib/meshesOf';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import { ON_A_SEAT, SEATED, type Stance } from '@/lib/rig/stances';
 import { Armed } from '../character/gear/held';
@@ -30,14 +32,44 @@ const HIND = TAIL * 0.6;
 /** from farther off than this nobody can tell who they are (metres); on the Performance quality it is where all figures end */
 const SEEN = 130;
 
-const isShown = ({ x, z }: Actor): boolean => (
-  Math.hypot(BOARD_AT.x + x - playerState.x, BOARD_AT.z + z - playerState.z)
-    < (GRAPHICS_PROFILES[useAppStore.getState().settings.graphicsQuality].characterLodDistance ?? SEEN)
-);
+const farFrom = ({ x, z }: Actor): number => Math.hypot(BOARD_AT.x + x - playerState.x, BOARD_AT.z + z - playerState.z);
+const isShown = (a: Actor): boolean => farFrom(a) < (GRAPHICS_PROFILES[useAppStore.getState().settings.graphicsQuality].characterLodDistance ?? SEEN);
+
+/** Farther off than this whoever only stands or sits there is one shape in their colors (metres). All of them are some 450 meshes, and
+ *  each of those is told to the graphics card by itself, and again for its shadow: at the gate of the gardens, from where one can
+ *  hardly make them out, that was a third of every frame. */
+const ONE = 45;
+/** how often it is asked whether they look otherwise by now (seconds) */
+const LOOK_EVERY = 1;
+const PLAIN = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide });
+/** Shows `one` in the place of `own`, of which it is made as soon as that has been the same for a while: clothes and arms come one by one. */
+function useOneShape(a: Actor) {
+  const own = useRef<THREE.Group>(null), one = useRef<THREE.Mesh>(null);
+  const [state] = useState(() => ({ wait: LOOK_EVERY * Math.random(), seen: '', drawn: '', shape: null as THREE.BufferGeometry | null }));
+  useEffect(() => () => { state.shape?.dispose(); }, [state]);
+  useWorldFrame((_, dt) => {
+    if (!own.current || !one.current) return;
+    const isStill = farFrom(a) > ONE && isShown(a) && !a.going && a.play.clip === CLIPS.rests;
+    if (isStill && (state.wait -= dt) <= 0) {
+      state.wait = LOOK_EVERY;
+      const meshes = meshesOf(own.current), now = `${meshes.map(({ id }) => id).join()} ${a.asleep}`;
+      if (now !== state.drawn && now === state.seen && meshes.length) {
+        state.shape?.dispose();
+        one.current.geometry = state.shape = shellOf(own.current);
+        state.drawn = now;
+      } else if (now !== state.drawn) state.drawn = '';
+      state.seen = now;
+    }
+    one.current.visible = isStill && !!state.drawn;
+    own.current.visible = !one.current.visible;
+  });
+  return [own, one] as const;
+}
 
 function Chessman({ of: a }: { of: Actor }) {
   const group = useRef<THREE.Group>(null), leans = useRef<THREE.Group>(null), [rig, setRig] = useState<RiggedMinifig | null>(null);
   const [{ play, dress, going, asleep }, setSeen] = useState({ play: a.play, dress: a.dress, going: a.going, asleep: a.asleep });
+  const [own, one] = useOneShape(a);
   const place = () => {
     if (!group.current || !leans.current) return;
     group.current.visible = isShown(a);
@@ -57,7 +89,8 @@ function Chessman({ of: a }: { of: Actor }) {
   return (
     <group ref={group} name={a.who}>
       <group ref={leans} position-z={horse ? -HIND : 0}>
-        <group position-z={horse ? HIND : 0}>
+        <mesh ref={one} name="one shape" position-z={horse ? HIND : 0} material={PLAIN} visible={false} castShadow receiveShadow dispose={null} />
+        <group ref={own} position-z={horse ? HIND : 0}>
           {horse && <RiggedProp assetId={horse} gaitSpeed={going} />}
           {tower && <Laid build={TOWERS[isWhite ? 'white' : 'black']} />}
           <group position-y={horse ? SADDLE_Y : 0}>

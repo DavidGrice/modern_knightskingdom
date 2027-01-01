@@ -1,6 +1,6 @@
 # What is finished and waits for a test in the browser
 
-This branch, `test/finished-work`, holds `main` and every part that is finished but not in `main` yet. Each part passed the type check, the unit tests and the build, here as well as on its own branch. Nobody has seen these parts in a browser, so that is what this list is for.
+This branch, `test/finished-work`, holds `main` and every part that is finished but not in `main` yet. Each part passed the type check, the unit tests and the build, here as well as on its own branch. Most of sections 2 to 19 were gone through in a browser on December 31, 2026 (what was seen and what was mended stands at the end of this list); nobody has seen the parts after those as they run yet, and that is what this list is for.
 
 - Nothing goes from here into `main` before David says so.
 - Write down what is wrong, with the style, the size of the window and what you did. From Monday, January 4, 2027 the project that tests may also mend here what it finds: fetch just before each push, run the type check, the tests and the build first, and write what was changed under "Mended while testing" at the end of this list. No new features here, and nothing that is only half done.
@@ -375,6 +375,378 @@ How to see it: at home, with some wooden buildings, write `__kkenv.time = 0` in 
 - [ ] Travelers on the road at night carry a torch in the left hand, if that is free, and so do the raiders' crossbowmen and your own guards with a halberd, a crossbow or no weapon on their rounds. Guards with a shield have no hand for one. **Look at the hand:** the torch goes through its fingers, stands upright, and its flame sits on its end.
 - [ ] A guard throws it away to fight, and has it again afterward. By day nobody has one.
 
+## 17. One realm: walk and ride from place to place
+
+From `claude/one-realm`. The rules it follows are in `docs/rules/realm.md`. **Keep a copy of your save first:** what was built and claimed in the eight worlds moves along with them when an old save is loaded, once and for good. Nobody has seen any of this drawn, and only the original's files show the eight worlds themselves, so look at the edges with care.
+
+**How to see it:** load a game and walk away from the homestead along any road. In the browser's console `__kkcam.position` tells where you are (x to the east, z to the south, in meters from home). The travel map at the signpost shows where everything lies.
+
+**The frame rate and the loading**
+
+- [ ] In the first ten seconds the lands of ten places come one after the other. The picture may stutter a little then, but should never stand still for longer than a blink. Write down how bad it is on a slow machine.
+- [ ] Stand on a hill halfway to the Tourney Grounds and turn round slowly, on "Performance", "Balanced" and "Ultra". Write the frame rates down.
+- [ ] Ride at a gallop for two minutes: no jolt every few seconds as new ground is made.
+- [ ] Riding up to the King's Approach, his castle is there before you can make it out, and does not pop up before your eyes. Going away it stays until the haze has it.
+
+**The open country**
+
+- [ ] Grass, sand and river banks go over into each other softly, and the grass of home is the same as the grass outside: no line at 200 m from the middle, and none at the edge of a world's square.
+- [ ] No gaps or steps in the ground, also far off, and no far trees that stand in the air.
+- [ ] Trees near you are real ones, those far off dark cones. Where the one becomes the other (about 170 m) it should not catch the eye.
+- [ ] You cannot walk into deep water or out to sea. There are three fords, and one bridge on the road to the north-east. Cross that on foot, on horseback and with a cart.
+- [ ] The two wheel ruts of the roads look like earth and lie on the ground, not over or in it. On a road you are faster.
+- [ ] Travelers come along these roads and go on at the forks.
+
+**From one place into the next**
+
+- [ ] Go into each of the eight worlds by its gate. A trail leads over the pass and down to the road there. Say where it goes through a rock, a tree, water, or up a slope you cannot climb: it is found by the game itself.
+- [ ] The mountains of no world stand in another's, or hang over its edge.
+- [ ] "You come to ..." is said once, the first visit brings its gift, and the errand that asks for a visit counts it.
+- [ ] Ride across an edge, push a cart across, take Tam across, lead a prisoner across: all of them stay with you. A horse you leave in the country is still there when you come back.
+- [ ] Buildings and settlements of an old save stand where they stood in their valley, the right way round. So do its fields, its flag, its camp of outlaws.
+- [ ] The Queen's Gardens and the Jewel Deeps can be seen from afar and walked into. The mine is dark, and light again as you come out.
+
+**The gates of the challenge grounds and the maps**
+
+- [ ] Six gates with two blue pennants and torches stand by the road to the Tourney Grounds. The first lets you in, the later ones say what opens them. Going home from one you come back out at that gate.
+- [ ] The round map shows river, roads, woods and shore as you go, and home's bead on its ring. The large map shows the country round you.
+- [ ] The travel map shows every place where it really is, and the names can be read in all eight styles, also on a phone.
+
+## 18. Traveling by horse and by the merchant's cart
+
+From `claude/one-realm`. The rules it follows are in `docs/rules/realm.md` ("Traveling"). The signpost no longer takes you anywhere for nothing, and E in a place no longer takes you home from wherever you stand.
+
+**How to see it:** press M and then "Travel", or use a signpost: there is one at home, one by the road before every place, and one where you arrive in it.
+
+- [ ] A place you have been to: with a horse of yours within 30 m (at home, one in the stable) the button says "Ride there", from anywhere. Without one, at a signpost, it says what the cart costs. It says how far it is and when you would be there, and the clock is right about that afterwards.
+- [ ] A ride: you see yourself ride off for a moment along the road, it goes dark, and you come riding along the last stretch and stop where you arrive. No jerk, no moment under the ground, no look at a wall. From behind a house or a wall it only goes dark.
+- [ ] With "less movement" switched on, and on the cart, it only goes dark for a moment.
+- [ ] A place you have never been to only offers "Show me the way". The round map then leads you out of the gate and along the road, and stops once you are there.
+- [ ] Tam, a prisoner on the rope and a hitched cart are with you at the end. So is a guard who has a horse and the order to follow, unless you go into a place: guards stay outside of it and go home.
+- [ ] After two or three days, with some gold on you, robbers stop you now and then on a ride (seldom at first). You stand in the open country, they come up, and afterwards the map takes you on from there.
+- [ ] Ride to a challenge ground: you are in it, and come back out at its gate.
+- [ ] The travel map has a pin for home, whose name lies on no other. Look at it in all eight styles and on a phone, and at the button "Travel" on the large map.
+
+## 19. A sky for every place
+
+From `claude/one-realm`. The rules it follows are in `docs/rules/drawing.md` ("Light, sky, haze, grass"); the colors are one table, `src/game/data/airs.ts`. Nobody has seen them drawn: say which are too strong or too weak.
+
+**How to see it:** ride from place to place in clear weather around noon. In the console `__kkenv.time = 0.27` is dawn, `0.5` noon, `0` midnight, and `__kkenv.raining = true` brings a shower.
+
+- [ ] Each place looks different from afar and from within: a little gold at the King's Approach, deep blue at the Tourney Grounds, smoky brown at the Siege Camp, dark gray at the Rival Castle, rose at the Sister Keep, white at the Frozen Pass, green and dim at the Old Ruins, warm in the Queen's Gardens, cold blue at the Jewel Deeps. Buildings, people and grass keep their colors, but for the Rival Castle, where it is darker.
+- [ ] Walk slowly into a place and out again: sky, haze and light go over bit by bit, with no jump at the edge. On the way to the Frozen Pass the high mountains of its painted sky come up slowly, with no dark flash as they do.
+- [ ] What is far off always goes into the sky without a line, in each place, at noon, dusk and night, and in rain.
+- [ ] A little snow always falls at the Frozen Pass, and nothing but snow. On the road there, rain ends before snow begins.
+- [ ] Mist lies on the River Landing about dawn and dusk, a little at any hour in the Old Ruins.
+- [ ] A shower goes on as you ride from one place into the next, and lightning still comes from one side.
+
+## 20. Three new places: the First Builders' Field, the Barrow Moor and the Hollow Wood
+
+From `claude/one-realm`. The rules they follow are in `docs/rules/own-places.md` ("The wild places"). Nobody has seen them drawn with the game's real bricks.
+
+**How to see them:** follow the road from home (the travel map's "Show me the way" leads there): the Field lies to the west, the Moor to the southwest behind it, the Wood far to the northeast. In the console `__kkenv.time = 0` is midnight. An old game has to load as before.
+
+- [ ] Walk into each from the road and out over its edge on another side: the ground goes on without a step or a line, and no tree stands on a brick or a way.
+- [ ] Each is on the large map, the round map and the travel map, with its name, and its card has a picture. Its sky is its own: clear over the Field, gray over the Moor, green in the Wood.
+- [ ] Watch the frame rate in the middle of each, on "Balanced" and on "Performance", above all in the hollow of the Wood.
+
+**The First Builders' Field**
+
+- [ ] Giants' bricks as large as houses stand half sunk in the grass. One can climb the ones with steps, and is stopped by the others.
+- [ ] Three stone tables: E opens a riddle, to be laid with a handful of bricks. Try it in all eight styles, with the mouse and with a finger. A wrong try says what is wrong, and a solved one pays: 40 gold, then 60 gold and a jewel, then a royal drawing (or 150 gold for whoever has them all).
+- [ ] Mistress Hawise, Piers and Young Tibb are there and talk.
+
+**The Barrow Moor**
+
+- [ ] The abbey has no roof, but its bell tower stands. One can walk through it, over the planks, and round the black pools, which are deep.
+- [ ] After dark lights go about. Follow one: it goes on ahead and waits. Four of them come to rest over an old grave, where E digs something up (again after five days). Two of them go out over the water.
+- [ ] By night up to five skeletons get up there, and are gone in the morning.
+- [ ] The door in the barrow is the Crypt's: shut until its quest is done, and then one goes down by it and comes out at it again.
+
+**The Hollow Wood**
+
+- [ ] Six very large trees with a village on platforms round their trunks. One gets up by the stairs from the west, over every bridge, and into both houses, and nobody falls through a floor.
+- [ ] Talk to Master Fulk by the round floor in the hollow, with a longbow or a crossbow. Ten marks come up one after the other, each with a light about it. All can be seen and hit from the floor, and 80 seconds are hard but enough. The first win pays 80 gold and 24 arrows, and after that 15 gold and 8 arrows once a day.
+- [ ] Dame Isolde gives a falcon for a raw fish to whoever has none.
+- [ ] Three old yews out in the wood (west, south and north of the hollow) give wood and a plank, again after three days.
+
+## 21. The road at home and at the challenge grounds, with the real grass up to its edge
+
+From `claude/one-realm`. It is `src/components/world/RoadPlates.tsx`: whatever is green on a road plate is not drawn, and the ground shows there. It was made without seeing the plates' own pictures.
+
+- [ ] At home, from above in the build view and at the start of a new game: no dark green square beside the road, only grass, in one piece with the field. The road itself is as it was, with no holes in it and no green dots left along its edge. (If there are, `GREENER` in that file is the number to change.)
+- [ ] The same at Richard's six challenge grounds, where the road also lies a little lower than before.
+- [ ] The edge does not flicker, near by or from far above, and in autumn and winter the grass by the road goes over with the rest.
+- [ ] The frame rate at home is what it was, on "Performance" too.
+
+## 22. A living village: the infirmary, newcomers, ravens and guards for the settlements
+
+From `claude/leo-cedric-war`. The rules are in `docs/rules/village.md` (from "Who comes to live with the player" on) and `docs/rules/chronicle.md` ("Ravens"). Nobody has seen any of it drawn. The numbers in it are first guesses: say what is too hard or too easy.
+
+**How to see it:** a save with some villagers, a defender or two and at least one settlement. In the console `__kksettlements.nextDay()` turns a day over, and `__kksettlements.besiege('template-08')` puts raiders around the settlement at the Old Ruins (`template-07` is the Frozen Pass, `template-04` the Siege Camp).
+
+- [ ] The infirmary can be built once Building 2 is learned: white walls and a green roof. Inside are three beds, a table and Ottilie, who has two errands. You can walk in, around the beds and out again.
+- [ ] With an infirmary at home, a guard who is knocked down is up again in half the time, and the wounds of a guard who still stands heal while he has nobody to fight.
+- [ ] The roster says what a guard is content with, and how much harder he strikes for it.
+- [ ] With six people at home and life not good, nobody else comes, and the window of the land says why. With beds, fires, supper and huts for them more come, one a day, up to twelve.
+- [ ] Roster, a defender, the page Watch: under Post stand the settlements. Send one: he is gone from the homestead, and when you ride there he stands near its flag, with his own weapon and armor. Talk to him. Call him home again.
+- [ ] The lore (key L) has two new pages, Ravens and The realm. A raven's word appears at once at the edge of the screen and stands on its page as new until you have looked. In all eight styles, and on a phone.
+- [ ] Besiege a settlement by the console: the realm's page and its people say so, it pays nothing, and no caravan can be sent there. Ride there: near its flag the fight begins, the card says how many are to be beaten, and your guards there fight beside you. When enough are down it is free.
+- [ ] Besiege it and turn two days over: it is lost, a raven says so, and its guards are at home. Ride there and take it back.
+- [ ] A save from before has all of this too, and nobody attacks its settlements in the first three days.
+
+## 23. The Amber Coast
+
+From `claude/one-realm`. The rules are the same as in section 20.
+
+**How to see it:** follow the road from home to the south (the travel map's "Show me the way"). It is a beach with palms, in a light a little warmer than at home.
+
+- [ ] The beach goes down into the sea without a step, and the sand goes over into the grass of the dunes. The palms look like palms from near by and from afar.
+- [ ] The wreck: walk in through the hole in its side to the hold, where E finds something, again after a week.
+- [ ] Five pieces of amber lie at the edge of the water each morning and glint. E picks them up. Marit by the hut buys them for more than the merchant pays.
+- [ ] Three wild horses graze on the dunes. Ride one: it cannot be put into a stable.
+- [ ] Speak to Joscelin from the saddle and ride the race: the next pole is golden with a light about it, the one after it white. A trot alone is too slow. The first win pays 90 gold and 3 leather, and after that 18 gold once a day. Leaving the coast, or running out of time, ends it.
+- [ ] Little Oda and Old Harl are there and talk.
+
+## 24. The Lantern Harbor
+
+From `claude/one-realm`. The rules are the same as in section 20.
+
+**How to see it:** the travel map's "Show me the way" leads there from home. It is best in the evening, when the lanterns are lit.
+
+- [ ] The quay, the long pier, seven houses, the inn and the lighthouse. One walks up from the road on to the quay and out along the pier, and falls through nothing. Two ships lie at the pier.
+- [ ] After dark seventeen lanterns and the lighthouse shine, and all go out in the morning. The frame rate stays as it was by day.
+- [ ] Three nets hang from the pier: E hauls each in once a day.
+- [ ] Captain Yrsa by her ship sells three things a day, each once, for less than the merchant, and buys one thing for more than he does. The next day both are others.
+- [ ] Widow Tansy at the inn has a supper (5 gold, one is well again) and a bed until the morning (12 gold).
+- [ ] Old Corvin, Bosun Wat and Merle are there and talk.
+
+## 25. The Ember Isle and its ferry
+
+From `claude/one-realm`. **How to see it:** speak to Ferryman Joss at the end of the harbor's pier, with 12 gold and without a cart.
+
+- [ ] The travel map shows the isle out in the sea with no road to it, and says that only the ferry goes there. "Show me the way" leads to the ferryman.
+- [ ] The crossing goes dark, some hours go by, and one stands on black ground by a landing stage. Joss is there too and takes one back. With less than 12 gold he does it for nothing.
+- [ ] A mountain with fire and smoke in its top, and two glowing streams of it that flow down to the sea. Whoever steps into the fire is hurt again and again, and nobody is hurt on the path.
+- [ ] By night a low red light stands over the sea in the north-east, seen from the coast and from high ground at home. It does not flicker, no hill in front of it glows, and it is gone by day.
+- [ ] Follow the path past the smith Brand to the far side. In a ring of black rocks lies the dragon: it is on the ground (neither sunk in nor above it), its wings lie flat to both sides and its head is down, and it breathes slowly. (If not, `LIES` and `UP` in `src/components/places/IsleDragon.tsx` are the numbers to change. Nobody has seen it lie yet.)
+- [ ] Walk up to it, and stand still whenever it stirs: it stays asleep. E takes something from its bed (gold and a jewel, again after eight days), and that nearly wakes it.
+- [ ] Run up to it: it wakes, rises, turns to you and breathes fire at where you stand. Whoever keeps moving is not burned. Go far away and it lies down again. It cannot be killed.
+- [ ] The frame rate on the isle, on "Performance" too.
+
+## 26. The war: who holds what, errands, markets, the siege of the Rival Castle, the last battle and three endings
+
+From `claude/leo-cedric-war`. The rules are in `docs/rules/war.md`. Nobody has seen any of it drawn. All numbers are first guesses.
+
+**How to see it:** in the console `__kkwar.begin()` finishes the story up to the founding of the keep, and the war is on. `__kkwar.sway('template-07', 'leo')` moves the Frozen Pass toward King Leo (`'cedric'`, or `'own'` for away from both). `__kkwar.errand('goods')` gives you such an errand of John's: `letter`, `escort`, `goods`, `camp`, `foes` or `relief`.
+
+- [ ] The travel map says on each of the eight places whom its people hold with, and what moved them last. The pins have a sign for it: a crown, a bull, or a flag for a settlement of yours.
+- [ ] The lore (key L), page The realm, begins with all eight and whose they are.
+- [ ] Burn down a camp of outlaws, or do an errand for somebody away from home: the place moves toward your side, and a raven comes when it is won. If you have sworn to nobody, it moves away from both houses.
+- [ ] Four new quests follow after the keep: The Drums of War, Those in Between, Guards on the Border and Five Banners. An old save in which all quests were done has the first of them.
+- [ ] Everybody who lives at one of the eight places has an errand of the realm once the war is on, beside their own, and another one two days later.
+- [ ] A letter: carry it there and hand it in with whoever lives there. After its last day it is forgotten, and you are told so.
+- [ ] A traveler: somebody walks behind you, through every world, and is beside you again when you have ridden ahead. Where they want to go three robbers wait. Beat them, then talk to somebody there to be paid. If the traveler is knocked down, the errand is lost.
+- [ ] The King's Approach (John), the River Landing, the Siege Camp, the Frozen Pass and the Old Ruins each have a market: ask "What do you buy and sell here?" The window names the place, and says of a good how much more or less than at home they give for it.
+- [ ] A caravan's desk names what the goods bring where it goes: wheat brings more at the Frozen Pass than at the Old Ruins.
+
+**The siege of the Rival Castle.** `__kkwar.begin('bulls_castle')` brings the story to it. Ride to the Rival Castle.
+
+- [ ] The castle is shut, also for a knight sworn to Cedric: King Leo's knights hold it then.
+- [ ] Beside the way to the gate, some twelve meters before the bridge, E held sets up a siege camp. **Look where it stands,** and whether the ram stands before the bridge with room to push it: both places were chosen by numbers alone. If either is in something, say where it should be.
+- [ ] Push the ram against the raised bridge. At the top it says how much of the gate is left. Two at a time the defenders come from the sides.
+- [ ] Engines that stand finished at home can be set up at the camp, and hit the gate.
+- [ ] When the gate is down (or `__kkcastle.gate()`), the bridge comes down and twelve come out, and then the one who keeps the castle: Gilbert the Bad, or Sir Baldwin the Tall.
+- [ ] Afterwards the castle is yours: the realm's page has it among your settlements, guards can be sent there, and at the spot of the camp one collects its gold. Cedric is not at his camp any more, unless you have sworn to him.
+- [ ] Get knocked out in the middle: the siege is over, and on the same day the gate is as far down as it was.
+
+**The last battle.** `__kkwar.begin('last_battle')`, then the Tourney Grounds.
+
+- [ ] A golden banner stands on the field between the two pennants. E held sounds the horn, and the words say for whom you fight.
+- [ ] Your soldiers and up to four of your guards stand behind the banner and fight. Watch how smoothly it runs with about sixteen fighters.
+- [ ] After 24 foes (30 for your own house) comes Cedric, or Sir Roland, or first the one and then the other.
+- [ ] Try it sworn to King Leo, sworn to Cedric, and sworn to nobody. For King Leo there is a ceremony at the King's Approach. Then a window tells how the war has ended and what has become of the realm, in all eight styles and on a phone.
+- [ ] Play on: errands and outlaws are still there, neither house attacks you any more, taxes and settlements pay a quarter more, and the lore has the ending again on the page The realm. The main menu offers New Game+.
+- [ ] Lose it, or ride away: it can be begun again.
+
+## 27. Cedric's castle in his own colors, his storm, and his engines
+
+From `claude/cedrics-castle`. Play as a guest who has earned a knight's arms (or put `knights_arms` among the finished quests): Cedric and his engines are there from then on, the castle and the storm from the first day.
+
+While it was built, the colors, the bull, the cloud with its bolts, the fog and the engines were laid over the game of commit `d809f63` in Chrome on David's PC, on the real models, and mended there until they looked right: by day from home and in the valley, and by night in the valley. The cloud cost a tenth of a millisecond a frame. What has not been seen yet is the finished thing as it runs: how the storm comes and goes, when it strikes and thunders, the drizzle, the switch for less motion, and the way through the engines on foot.
+
+**How to see it:** stand at home and look south-west. Then ride to the Rival Castle.
+
+- [ ] From home a great dark cloud stands over the mountains in the south-west, by day and by night. It is a heap that is widest low down, turns slowly, has no hard edge, and glows now and then where lightning is in it. No thunder is heard at home, and nothing at home lights up.
+- [ ] On the way there the sky goes over into the storm bit by bit. In the valley the cloud is overhead, it drizzles, and the fog is so thick that the castle comes out of it as one walks up from where one arrives. One still finds the way.
+- [ ] Lightning strikes somewhere in the valley every 7 to 20 seconds, never right beside you, and the thunder comes a moment later. Each bolt is one flash and does not flicker.
+- [ ] Switch on "Stronger contrast" in the options, or "reduce motion" on the device: there are no bolts and no bright flashes, only a slow, soft glow in the cloud.
+- [ ] The castle is black, gray and red. Nothing on it is blue, yellow or white any more, and one can still tell its stones apart by day. The hill it stands on is of dark ash with gray stones in place of the green one, and the great window in the tower over the gate is red. King Leo's castle and the Sister Keep look as they always did.
+- [ ] The great banner on its back is red and shows Cedric's bull in its orange ring where the lion was, and so do the shields on its walls: the right way up, not cut off and not stretched. Three more flags with the bull fly over the castle: either side of the keep, and on the tower behind it.
+- [ ] The half-built walls beside it are in the same colors.
+- [ ] Round Cedric stand his siege tower, a ram with a bull's head, a catapult, a stone thrower, a cannon and a cart with blades, all looking at whoever comes. Each stands on the ground and in no tree. One walks to Cedric, round him and on to the gate without being stopped by any of them.
+- [ ] While the story asks for the siege of the castle, and after it is yours, the engines are gone and the siege camp has the room.
+- [ ] Beat Cedric: within half a minute the cloud thins out and a plain gray day is left. When he escapes, it comes back.
+- [ ] The frame rate in the valley and at home, on "Performance" too, is as it was.
+
+## 28. New buildings: the windmill, the chapel, the ravens' tower, the Lion Gate, the scribe's house and a tourney yard
+
+From `claude/new-buildings`. You chose all six from the catalog's page. None of them has been seen in a browser yet: how they look is known only from drawings made of the same bricks.
+
+**How to see them:** in the console this gives a guest's game all that they cost, and lets it build them; then set them down in the build view as anything else, and finish them with the hammer:
+
+```js
+const s = __kk.getState(); __kk.setState({ unlocks: [...new Set([...s.unlocks, 'building2', 'mining', 'smithing', 'keep'])], inventory: { ...s.inventory, wood: 100, plank: 100, stone: 200, iron_bar: 20, gold: 300, wheat: 20 } });
+```
+
+**The windmill** (Essentials; 12 wood, 24 planks, 24 stone; learned with "Cozy Beginnings", like the tavern).
+
+- [ ] It stands on a foot of stone with a gallery round it and a red cap, and nothing in it hangs in the air or sticks through something else.
+- [ ] Its four white sails turn slowly in front of it, clear of the gallery and of your head. When it rains they turn faster, and in a storm they race. While the game is paused they stand still.
+- [ ] The sails are there only once it is finished. (The see-through picture of it before you build has none.)
+- [ ] One goes in by its green door: two millstones on a shaft, crates and barrels. Villagers run in there from the rain as into other houses.
+- [ ] Bake bread at a campfire: one baking of 2 wheat gives 2 loaves, where it gave 1. The crafting window says so and shows 2. Other dishes are as they were.
+- [ ] The people of the homestead have two new things to say about it.
+
+**The chapel** (Essentials; 6 wood, 18 planks, 36 stone; learned with "Stone Age").
+
+- [ ] Pale stone on a gray foot, a steep blue-gray roof, three tall windows to either side, and before it a tower with a golden bell under a spire. The door is in the foot of the tower.
+- [ ] At eight in the evening (`__kkenv.time = 0.832` and wait a moment) the bell swings and rings five times. **Listen to it:** the sound is reckoned by the game and nobody has heard it. It is louder nearby, comes from the side the chapel is on, and is still to be heard at the edge of the homestead. It follows the slider for effects.
+- [ ] In the Roster everybody who lives there, the guards too, has "the evening bell" among what makes them content. Without a chapel nobody asks for one.
+- [ ] Inside there are benches, and a table between two torches. Before the table, by day, it says that one keeps watch there by night. By night hold E: it is dawn, and a notice says that whatever strikes you does 15% less harm until midnight. The next day it does as much as ever.
+- [ ] Villagers run in there from the rain, and speak of the bell.
+
+**The ravens' tower** (Essentials; 6 wood, 14 planks, 32 stone; learned with "Stone Age"). It does something once you have a settlement: `__kkwar.begin()` gives you some.
+
+- [ ] A slim, eight-sided tower of dark stone with a battlement, and on it a loft under a dark pointed roof, open to all sides.
+- [ ] Three black ravens live up there. By day they take turns to fly a round, by night and in the rain they sit. (They are the original's parrot, painted black: do they pass for ravens?)
+- [ ] Look at the tower and press E: the lore opens at the page of the ravens.
+- [ ] A raven brings word the day before somebody attacks one of your settlements. Turn days over with `__kksettlements.nextDay()` until one comes, turn one more, and the attack is there. With guards sent there in time it is beaten back.
+- [ ] `__kksettlements.besiege('template-08')`: now the tower offers to send a raven for help for 30 gold. Hold E. One raven is gone from the loft until the next morning, and with the next day riders have driven the raiders off. After that the raven rests for three days, and the tower says so.
+
+**The Lion Gate** (Defense; 60 stone, 12 planks, 5 iron bars; learned with the keep). On the page it had another arch: this one is the gate of King Leo's castle, because its portcullis can move.
+
+- [ ] It fills five squares of the building grid between two walls, with no gap on either side that one gets through. The golden lions' heads look outward, as the battlements of the walls do.
+- [ ] E opens and shuts it, and the portcullis goes up slowly and down at a run. One walks and rides through while it is open.
+- [ ] Roster, a guard's page, Post: "Lion gate, left tower" and "right tower". A guard climbs up behind the gate on a ladder and stands under the pointed roof behind the battlement, clear of its posts. One with a crossbow shoots out from there. You can climb the ladder too.
+- [ ] Every guard on it adds to the warning before a raid, as one on a Watch Tower does.
+- [ ] In a raid with a ram: the ram needs about sixteen blows before it breaks open, where any other gate bursts at the first. The gate can be repaired afterwards.
+- [ ] Take the gate away while guards are posted on it: they walk round the homestead again.
+
+**The Scribe's House** (Essentials; 8 wood, 16 planks, 8 stone; learned with "Cozy Beginnings").
+
+- [ ] It is open to the front under a wide arch. One walks in up to the desk between the two bookcases, where the chronicle lies open.
+- [ ] E at the house, "Read your chronicle", opens the chronicle straight away.
+- [ ] While it stands, the chronicle keeps the last two hundred things that happened instead of the last forty. What was written down there stays when the house is taken away.
+- [ ] Two of the villagers' talks are about it.
+
+**The Tourney Yard** (Build, blueprints, beside the Rival Gatehouse). 21 pieces placed at once: a stand of honour, the bridge two duel on, a quintain, two banners, a long table, a market stall, and a fence with four torches. It costs 14 wood, 39 planks, 17 stone and 2 flowers together, and needs "Stone Age", "Cozy Beginnings" and "Forge Ahead".
+
+- [ ] The outline shows the whole yard, about 25 by 14 metres. It turns with the turning key, and is red as long as one piece cannot stand.
+- [ ] Nothing in it stands in anything else, and one walks in between the two torches at the front, round the quintain and over the bridge.
+- [ ] Undo takes all 21 away at once and gives the materials back.
+
+## 29. Settlements that grow: from a camp to a city
+
+From `claude/settlement-phases`, all five parts of your plan "From a camp to a city". The rules are in `docs/rules/settlements.md`. **Nobody has seen it in the game yet:** the houses are known from drawings, the places of the houses from plans on level ground. The ground was measured in the game on January 1, 2027 (an older version of it): all three places are level for 40 m and more to most sides. Whether every piece really finds its place there is the first thing to find out.
+
+**How to see it:** go to the Old Ruins (`template-08`), the Frozen Pass (`template-07`) or the siege camp (`template-04`), with a save that has a settlement there. Without one, stand there and type `__kksettlements.found('template-08')` in the console: it is founded for nothing, with the people who come with it. `__kksettlements.grow('template-08')` takes it one phase further for nothing, and `__kksettlements.nextDay()` finishes what is being built.
+
+- [ ] **A camp** (as soon as one comes to a new settlement): three tents, a fire and two barrels round whoever founded it.
+- [ ] **A farmstead** (after the errand that made it earn more until now): four huts, a well, a stockpile, six field plots beside the road and a paddock with two horses, first as building sites. A builder who lives there raises them, your hammer helps, and by the next morning all of it stands. A save from before gets camp and farmstead on the next visit, and nothing that you built there is moved or built over.
+- [ ] **A hamlet:** talk to the founder: "How can this place grow?" It takes 6 people, 40 planks and 20 stone. A wall of stakes with an open gateway in the King's colors goes up round the plot, with three cottages, a long table, a stable, a windmill and a pond with three swans.
+- [ ] **A village:** 8 people, 60 planks, 60 stone and level 3 in building. A tavern, a smithy, a market stall, an infirmary, a chapel, six trees and three more cottages. The tents are gone.
+- [ ] **A fort:** 10 people, 40 planks, 160 stone, 10 iron bars, and all riddles of the First Builders' Field solved (the founder says so). The stakes come down and walls of stone go up a little further out: a corner tower at each end, the Lion Gate in front, and a smaller gate between two towers at the back. The huts make room for a weapons tower, a jail and two houses with two floors; four more such houses and two crossbow stations stand before the walls. The Old Ruins get an orchard besides, the Frozen Pass a mine, the Siege Camp a yard where engines are built.
+- [ ] **A market town:** 12 people, 120 planks, 120 stone and level 5 in building. A fountain with water in it, lanterns that burn, three more market stalls before the gate, a storehouse, a scribe's house and three more houses. At the Old Ruins a garden begins behind the town, with an arch, flowers, trees and two ruined walls; at the Siege Camp two catapults stand there.
+- [ ] **A river port:** 14 people, 160 planks, 80 stone, 20 iron bars, and a trade with the captain in the Lantern Harbor. None of the places has water, so a river of about 47 m is laid beside the town, to the right as one looks out of the gate: a quay with cranes, a trader's ship, a rowboat, three bridges with torches, a water mill, a lighthouse with a fire, a ravens' tower and two harbor houses.
+- [ ] **A walled city:** 16 people, 80 planks, 320 stone, 40 iron bars and level 7 in building. High walls with spired turrets and a second Lion Gate go round all of it but the river, with a moat in front and on the left, a bridge with torches to the gate, two cannons and four more houses. Besides: a pond with swans in the garden of the ruins, two watch towers before the gate at the pass, a second wall with a gate behind the siege camp. The moat is missing where the ground is not level, and the wall where there is a hill: look whether that is acceptable, above all on the left of the Old Ruins.
+- [ ] **A castle town:** 18 people, 120 planks, 400 stone, 60 iron bars, and Cedric's castle taken. A castle of the original's pieces on a hill behind a drawbridge, with four towers, a jewel tower, a jail tower, a catapult and a yard for tournaments: behind the town at the Old Ruins, to the left of it at the Frozen Pass, across the river at the Siege Camp. The keep and the towers stand on the hill and neither in it nor over it.
+- [ ] **A city:** 21 people, 240 planks, 480 stone, 80 iron bars and level 9 in building. A great church with two towers, an aqueduct whose water falls into a basin, houses with three floors where the cottages were, two more of them and one of the harbor, a stone thrower and a small castle before the back gate. Besides: a fountain in the garden of the ruins, four more watch towers at the pass, a siege tower, another engine and a second yard at the siege camp.
+- [ ] The water of the aqueduct runs on from one length to the next, and falls from the spout into the middle of the basin without a gap. The great church can be entered: benches to either side, a table with a cup at the end, and lights.
+- [ ] **Raiders breach the walls:** `__kksettlements.besiege('template-08')`, and then `__kksettlements.nextDay()` until the place falls. Four lengths of its stone walls are breached or in ruins then. Win it back: they are building sites, and whole the next morning. Walls of your own are untouched.
+- [ ] **A tournament** is held on every day whose number can be divided by seven, from the castle town on. Its gold is twice as much on that day, and a raven tells of it if you are elsewhere.
+- [ ] Guards who fight without you stand longer behind walls: by a tenth in a hamlet, by a quarter in a fort, by half in a walled city and by four fifths in a city.
+- [ ] The river: its water drifts and lies within its banks, its ends are round, and the lengths join without a gap. One wades through it, and walks and rides over the bridges. The villagers go round it.
+- [ ] The ship sits in the water and not on it, and sways a little. Three gulls fly round its mast by day, and none by night or in the rain. (They are the original's parrot in white: do they pass for gulls?)
+- [ ] The wheel of the water mill stands over the water, turns, and turns faster while it rains.
+- [ ] At home a river can be laid by lengths with an end at either side, and ship, rowboat, mill and bridge can be set down on it.
+- [ ] The town houses come in nine colorings, three of them with three floors, and all of it can be built at home too: great church, aqueduct and its waterfall, mine, engine yard, moat, nine town houses, fountain, lantern, cottages, well, tent, pond, paddock and the gateway for a palisade. Inside, a town house has one room.
+- [ ] The walls of stone are closed all round, stand on the ground everywhere, and both gates open, shut and let people and riders through. At the Frozen Pass the trees and rocks that were in their way stand further out.
+- [ ] The wall of stakes is closed all round, but for where a tree or a rock stands in it (the Frozen Pass has some there). One gets out through its gateway on foot and on horseback, and its people do too. (It cannot be shut. The fort gets a gate that can.)
+- [ ] Nothing hangs in the air or sinks into the ground out before the wall, and nothing stands on the road, in water or in a rock.
+- [ ] The people who live there sleep in the tents, huts and cottages. Inside a cottage there is a fireplace, a bed, a chest and a table.
+- [ ] The swans swim round the pond, look where they swim, and rest now and then.
+- [ ] A hamlet has room for 8 people and 5 guards, a village for 10 and 6, a fort for 12 and 7, a market town for 14 and 8, a river port for 16 and 9, a walled city for 18 and 10, a castle town for 21 and 11, a city for 24 and 12. From the village on they hold out for three days against raiders, smaller ones for two, a river port and a walled city for four, a castle town and a city for five.
+- [ ] A hamlet makes 2 of its own goods a day, a village 4, a fort 6, a market town 8, a river port 10, a walled city 12, a castle town 14, a city 16: wheat at the ruins, iron ore at the pass, planks at the camp. They come with its gold, for five days at the most.
+- [ ] The lore's page "The realm" says what each settlement is and what comes next. The chronicle, the villagers, people on the road and, if you are elsewhere, a raven tell that it has grown.
+- [ ] Frames a second in a river port and in a finished city with everything in view, by day and at night. A city is some 180 pieces, and this has not been measured.
+
+**Another place than in the plan:** the bridge with torches, which it had in the village, came with the river.
+
+## 30. Music
+
+From `claude/game-music`. The rules are in `docs/rules/music.md`. Which recordings there are says `public/music/pieces.json`. **The eight recordings are not in the repo:** David has them as `castle-game-music.zip`, and they go into `public/music`. Without them the game is silent and nothing else changes. **Nobody has heard it in the game yet:** which piece plays when is known from the tests, and the recordings themselves were chosen by what Suno's own listening tool says of them.
+
+**How to see what plays:** `__kkmusic.state` in the console: `wanted` is the piece that goes with where you are, `piece` the one that is heard (null while it is quiet), `quietFor` how many seconds of quiet are left.
+
+- [ ] **Without the recordings** the game runs as before; the console shows one missing file for each piece that was wanted, once, and no error of the game's.
+- [ ] **The front door:** after the first click or key the title's piece plays, and goes on from screen to screen without a break. (No browser plays anything before the first click.)
+- [ ] **At home by day** there is a calm piece. It ends by itself, and then it is quiet for one to three minutes.
+- [ ] **On the road, in the night, in the great hall, at the Tourney Grounds and the Lantern Harbor, in the Crypt and at Cedric's castle** another piece comes in, softly, within a few seconds. Walk to and fro across the edge of a place: it does not change each time.
+- [ ] **A raid** (`__kkdirectors.raidForce.current = true` in the evening): the drums come in at once as the raiders come near, and leave about ten seconds after the last of them. Then the piece from before goes on where it was. One robber on the road brings no drums.
+- [ ] **Somebody speaks** (talk to King Leo): the music drops, and comes back after the last word.
+- [ ] **The pause and the options** make it softer, and a hidden tab stops it. Back in the game it goes on.
+- [ ] **Options, Sound, "Music":** at 0 nothing plays and the network tab shows no file from `/music/`. "Surroundings" does what it did before. An old save and old settings keep all their values.
+- [ ] Is the music behind the other sounds at the usual volumes? All pieces about as loud as one another? A piece that is too loud or too soft gets a `level` in `pieces.json`.
+- [ ] On an iPhone or iPad the slider works too.
+
+## 31. New voices for the people of the realm
+
+From `claude/character-voices`. The rules are in `docs/rules/voices.md`.
+
+**How to see it:** the recordings are not in the repository. David has them as `castle-voices.zip`: unpack it in `public/`, so that there is `public/voices/man_old/hello_day.mp3`. Without them the game has to be as it was before. To hear one line at once: `__kkvoices.hear('man_old', 'hello_day')` in the console; `__kkvoices.linesOf('man_old')` names them. Nobody has heard any of it in the game yet, so sound has to be on, and somebody has to listen.
+
+**What to check**
+
+- [ ] Without the folder `voices`: villagers, Tam, the merchant, raiders and guards sound as before, and the console names three missing files at the most.
+- [ ] Whoever of your people you talk to greets you by the hour, in a voice of their own that stays the same. Talked to again within a minute and a half they say something else, and it is what the window shows.
+- [ ] Women have a woman's voice and men a man's, also with the newer names (Denise, Gilda, Maude). Those names wear women's clothes now too; they wore men's before.
+- [ ] As you walk by somebody, one of them says a word about their work or the day, with the words on the screen. Not everybody, not all the time, and nobody twice in a row the same.
+- [ ] At the table in the evening they speak of supper, at night of bed.
+- [ ] No two speak at the same time, also in a raid.
+- [ ] A raid: somebody cries out as it is announced; a captain calls out and the band shouts after it; the thief at your stores, the raider at your wall, one who sees you; your guards answer an order, see the enemy and say so when they are knocked down; a cheer when it is beaten back, and none when it is lost.
+- [ ] Captains: a man and a woman (Edith Adder, Agnes Heron) each in their own voice. At their camp they call out too.
+- [ ] Tam: talk to him several times; in a fight, hurt, struck down, up again, and as night falls.
+- [ ] The merchant: as you open his window, buy, sell, have no gold for anything on his page "Buy", and leave.
+- [ ] Alric, Beda, Fenwick, Torvald, Garrick, Wyeth, Bess, Ottilie, Corwin, Cutter, Perrin and Aldous; the people of the Queen's Gardens, the mine and the newer places; and travelers on the road.
+- [ ] How loud they are beside the King's court, the surroundings and a fight. Where somebody is 40 meters off they are half as loud, and they come from the side they stand on.
+- [ ] Nothing of a line is cut off at its beginning or end, and nothing strange sounds behind it (soft music lay under eight of the twelve recordings and was taken out).
+- [ ] Options, Sound, "Voices in passing" off: all of these are silent, and the words of those who call out are still to be read.
+
+**Not in it:** new voices for Marit, Captain Yrsa and Mistress Hawise, two lines of the captains who are women, and the children.
+
 ## Mended while testing
 
-Nothing yet.
+On December 31, 2026 commit `d809f63` was played through in Chrome on David's PC (RTX 2070, 1360 by 599, quality "Ultra" unless it says otherwise), as a guest. Sections 2 to 7, 9 and 11 to 13 were gone through, and of 15 to 19 what is told below; sound was off, and none of it was seen on a real phone.
+
+**Seen and in order:** the great hall, its stones, windows, pictures and shield; the living chessboard, a full game against Wystan as a page and one begun against him as a knight; every element on bow and crossbow; the seven metals; names; guards and Tam with their own pieces, also in a fight; the Crypt, the mine, dragon fire (the green one's and the black one's), cannon, powder and lightning at night, a raid with torches, Cedric's camp fire; all six challenges from the first word to Cedric in his jail, with the gathering race (31 of its 75 seconds at a run) and the ring race (all five on foot, 53 gold); all ten places of the realm, the bridge, a ford and deep water, the cart and the ride; the windows in metal, chrome, leather, vellum and almanac.
+
+**Milliseconds a frame** (16.7 are 60 frames a second): at home 10, by night in a raid 13; the great hall 9 to 10; the Crypt 5; the mine's hall 18, its lake 14; the challenge grounds 5 to 8; the other places 5 to 12; open country 7 to 11; all of the chessboard in view 18 to 20 on every quality. A gallop of 1.1 kilometers had ten jolts of 40 to 134.
+
+**Mended:**
+
+- [ ] The red plume of a helmet turned to metal with it. It stays red.
+- [ ] The dragon's breath was a dotted line of single flames. It is a jet.
+- [ ] At the gate of the Queen's Gardens a frame took 23 milliseconds, a third of it for the people of the chessboard, whom one hardly sees from there. Each of them is one shape from afar now (15.6 in a trial). Look at them from the gate, and as you come nearer than 45 meters: nobody should jump or change color.
+- [ ] Whoever stood in the daylight on the island in the mine's lake saw everything through gray. The beam is thin now where one stands in it, and as bright as before from the shore.
+- [ ] In chrome, leather and brick the button "Map" fell into a second row at the foot of a middling window. The letters of the keys go first now.
+- [ ] In the almanac style "Essentials" and "Windows, decor" were cut in two in the build view.
+- [ ] React's warning about a `key` in the satchel's goods.
+
+- [ ] Roads and trails had hard, jagged edges, the ground came through the trails, and these ended in a point on top of a paved road (the King's Approach, the River Landing, the Rival Castle). They thin out into the grass now, and at their end into the road. Look at them on slopes too, by night and in rain, and at the bridge.
+- [ ] The merchant's cart set one down with one's back to the place. One looks at it now, as after a walk through its gate. (On horseback one still looks along the road one came by.)
+- [ ] Far out in the open country the sign by the round map said "The Homestead". It says "The Open Country".
+
+**Not mended:** on the chrome style's travel map the pins of the challenge grounds lie on the names beside them in a low window (1360 by 599).
+
+**A matter of taste:** the Crypt has no roof, one looks up into a dark sky. It never had one.

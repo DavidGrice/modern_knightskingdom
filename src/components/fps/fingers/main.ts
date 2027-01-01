@@ -20,8 +20,8 @@ export interface MainDoes { act: 'attack' | 'interact'; mark: MarkName; words: s
 
 const MARKS: Partial<Record<InteractKind, MarkName>> = {
   tree: 'axe', rock: 'pick', fishing: 'rod', herb: 'herb', dig: 'pail', construct: 'hammer', keep_work: 'hammer', keep_socket: 'keep', repair: 'hammer', set_part: 'hammer', workshop: 'hammer',
-  npc: 'people', villager: 'people', wayfarer: 'people', prisoner: 'people', talk_companion: 'people', horse: 'horse', gate: 'gate', campaign_gate: 'gate', interior_enter: 'gate',
-  travel_board: 'map', merchant: 'coin', draw_water: 'pail', water_plot: 'pail', plant_plot: 'wheat', plot: 'wheat', torch: 'flame', detonate: 'flame', bed: 'moon', chest: 'key', buy_ground: 'scroll',
+  npc: 'people', villager: 'people', wayfarer: 'people', prisoner: 'people', talk_companion: 'people', horse: 'horse', gate: 'gate', campaign_gate: 'gate', challenge_gate: 'flag', interior_enter: 'gate',
+  travel_board: 'map', merchant: 'coin', draw_water: 'pail', water_plot: 'pail', plant_plot: 'wheat', plot: 'wheat', torch: 'flame', detonate: 'flame', bed: 'moon', vigil: 'moon', raven_help: 'raven', lore: 'book', chest: 'key', buy_ground: 'scroll',
   climb: 'arrow', climb_down: 'arrow',
 };
 

@@ -5,7 +5,7 @@ import { worldEnv } from '@/game/env';
 import { MAX_WATERWORKS } from '@/game/waterworks';
 import { meshesOf } from '@/lib/meshesOf';
 import { mountScene } from '@/testing/scene';
-import { digGrass, GRASS, GRASS_SHADOW, growGrass, paintGrass } from './grass';
+import { COUNTRY, digGrass, GRASS, growGrass, paintGrass } from './grass';
 import { TerrainRegions } from './TerrainRegions';
 
 const { dayCount } = worldEnv;
@@ -55,9 +55,9 @@ describe('the grass', () => {
     season().forEach((v, i) => expect(v).toBeCloseTo(spring[i], 2));
   });
 
-  it('is left out wherever a waterway is dug, of what it looks like and of the shadow it throws', () => {
+  it('is left out wherever a waterway is dug, on the hills and in the field', () => {
     digGrass([{ x: 10, z: -20, halfX: 3, halfZ: 6 }, { x: -4, z: 0, halfX: 4, halfZ: 4 }]);
-    for (const shader of [shaderOf(GRASS, 'lambert'), shaderOf(GRASS_SHADOW, 'depth')]) {
+    for (const shader of [shaderOf(GRASS, 'lambert'), shaderOf(COUNTRY, 'lambert')]) {
       const { dug, dugCount } = shader.uniforms;
       expect(dugCount.value).toBe(2);
       expect((dug.value as THREE.Vector4[]).slice(0, 2).map((v) => v.toArray())).toEqual([[7, 13, -26, -14], [-8, 0, -4, 4]]);

@@ -18,6 +18,7 @@ import { getMountedRegion } from '@/game/ground';
 import { standingIn } from '@/game/indoors';
 import { playerState } from '@/game/playerState';
 import { inTalkWith, stepVillageTalk } from '@/game/villageTalk';
+import { stepVoices } from '@/game/villageVoices';
 import { footing } from '@/game/walking';
 import { useGameStore } from '@/game/store/gameStore';
 import { inWorld, type FigureLook, type ItemId, type Villager } from '@/game/types';
@@ -199,6 +200,7 @@ export default function Villagers() {
   const destination = useGameStore((s) => s.destination);
   useGroundVersion();
   useWorldFrame(stepVillageTalk);
+  useWorldFrame(stepVoices);
   // nobody is there before the ground is: with it a plot out of reach is brought in (game/claims.ts), and their homes on it
   if (destination !== null && getMountedRegion() !== destination) return null;
   const villagers = allVillagers.filter((v) => v.job !== 'defender' && inWorld(v, destination));

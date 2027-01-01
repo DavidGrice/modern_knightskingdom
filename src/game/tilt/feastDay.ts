@@ -31,6 +31,8 @@ import { onKnockOut } from '../knockOutHooks';
 import { onSessionReset } from '../store/sessionHooks';
 import { useGameStore, type GameState } from '../store/gameStore';
 import { callOut, useSubtitle } from '../subtitles';
+import { lineOf } from '../data/voiceLines';
+import { folkSpeaks, say } from '../voices';
 import { eatsHere } from '../supper';
 import { whatIs } from '../villageTalk';
 import { isRoomBeside, LISTS, LISTS_WORLD } from './grounds';
@@ -99,9 +101,11 @@ function invite({ villagers, completedQuests, chronicle }: GameState): void {
 
 /** what somebody has to say who has seen the player ride, or has not */
 function talkTo(folk: Folk, { says, follows, saw }: Guest): void {
-  audio.play('villager', 0.8, false);
+  const hello = `${hail()}.`;
+  const who = folkSpeaks(folk.name, folk.look);
+  say(who, lineOf(who.voice, hello), { words: null, cuts: true, or: () => audio.play('villager', 0.8, false) });
   const words = saw ? [SEEN[saw.how].at(follows === 'mine' ? 0 : -1)!(saw.foe), ...says] : says;
-  openTalk(folk, sayings(words, `${hail()}.`, LEAVE, () => gesture(folk, 'anim_c_pleased', 2.4)), '0', 'At the lists');
+  openTalk(folk, sayings(words, hello, LEAVE, () => gesture(folk, 'anim_c_pleased', 2.4)), '0', 'At the lists');
 }
 /** ...and what whoever wants to ride against them does */
 function challenge(folk: Folk, foe: Opponent): void {

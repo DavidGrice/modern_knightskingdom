@@ -1,4 +1,5 @@
 // What a place is called, for whoever is there: the words beside its round map, and those that stand on the large one.
+import { wildPlace } from '../wilds';
 import type { MapName } from '@/lib/mapMarks';
 import { ownToWorld } from '@/lib/math';
 import { memoEach } from '@/lib/memo';
@@ -12,7 +13,7 @@ import { CULTIVATED_PLOTS } from '../data/cultivatedPlots';
 import { sizeOf, type SetDown } from '../data/dressing';
 import { GROUNDS } from '../data/grounds';
 import { HIDEOUT_AT, hideoutSpot } from '../data/hideouts';
-import { doorLabelOf, INTERIORS } from '../data/interiors';
+import { doorLabelOf, INTERIORS, NAMED } from '../data/interiors';
 import { TERRAIN_REGIONS } from '../data/terrainRegions';
 import { MERCHANT_SPOT } from '../data/trade';
 import { POND, VILLAGE_HUT_HALF, VILLAGE_HUTS } from '../data/world';
@@ -28,11 +29,12 @@ import { HALF as LISTS_HALF } from '../tilt/course';
 import { isListsClear, LISTS, LISTS_WORLD } from '../tilt/grounds';
 import { isBuilt, type PlacedBuilding, type Villager } from '../types';
 import { inWorld, type Area } from './ownPlaces';
+import { HOME_REACH } from '../realm/plan';
 
 interface Spot { readonly x: number; readonly z: number }
 
 /** Where the player is: in a room by the name of its building; at home by that of the plot of land or the hill they stand on, if it
- *  is one that has a name. */
+ *  is one that has a name. Past the homestead's own ground lies country that is nobody's. */
 export function nameHere(st: Pick<GameState, 'destination' | 'interior' | 'buildings' | 'villagers'>, { x, z }: Spot): string {
   const world = st.destination, inside = st.interior !== null && st.buildings.find(({ id }) => id === st.interior);
   if (inside) return capital(doorLabelOf(inside, st.villagers));
@@ -40,6 +42,7 @@ export function nameHere(st: Pick<GameState, 'destination' | 'interior' | 'build
     const plot = [...GROUNDS, ...CULTIVATED_PLOTS].find((of) => Math.abs(x - of.x) <= of.halfX && Math.abs(z - of.z) <= of.halfZ);
     const hill = TERRAIN_REGIONS.find((of) => Math.abs(x - of.x) <= of.half && Math.abs(z - of.z) <= of.half);
     if (plot ?? hill) return (plot ?? hill)!.name;
+    if (Math.max(Math.abs(x), Math.abs(z)) > HOME_REACH) return 'The Open Country';
   }
   return nameOfAll(world);
 }
@@ -120,7 +123,7 @@ const LAID: Readonly<Record<string, (beneath: boolean) => readonly (readonly [na
 /** Of the houses one can go into only those have a name that is worth reading: the keep is on a pin, a wall has a tower at each of its
  *  corners, and a hut is one of many until somebody lives in it. */
 const isWorthNaming = ({ type, owner }: PlacedBuilding, villagers: readonly Villager[]): boolean => (
-  !!INTERIORS[type] && type !== 'keep' && type !== 'tower' && (type !== 'hut' || villagers.some(({ id }) => id === owner))
+  !!INTERIORS[type] && type !== 'keep' && type !== 'tower' && (!NAMED[type] || villagers.some(({ id }) => id === owner))
 );
 
 /** All that has a name on the large map of the place the player is at and no pin there, for one sees what it is: castles, stretches of
@@ -136,6 +139,7 @@ export function namesIn(st: Pick<GameState, 'destination' | 'buildings' | 'villa
   return [
     ...(isChallengeGround(world) ? atGround(world) : BUILT[world] ?? []), ...(world === LISTS_WORLD && isListsClear(st.buildings) ? [named('The lists', 'place', LISTS, [2, LISTS_HALF])] : []),
     ...(LAID[world]?.(beneath) ?? []).map(([name, of, where]) => { const { halfX, halfZ, ...at } = inWorld(where, origin); return named(name, of, at, [halfX, halfZ]); }),
+    ...(wildPlace(world)?.names ?? []).map(({ name, of, x, z, halfX, halfZ }) => named(name, of, { x: origin.x + x, z: origin.z + z }, [halfX, halfZ])),
     // (only a camp that the player has found: what they have not is on no map)
     ...(camp && hideoutOf(st.hideouts, world)?.scouted ? [named(capital(`${camp.band}' camp`), 'place', hideoutSpot(camp), [12, 12])] : []),
     ...(arrival ? [named('The road out', 'place', arrival, [1, 1])] : []), ...houses,

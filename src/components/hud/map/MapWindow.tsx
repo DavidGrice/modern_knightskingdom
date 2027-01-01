@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { chartHere } from '@/game/atlas/chart';
 import { nameOfAll } from '@/game/atlas/names';
 import { dateLabel } from '@/game/env';
+import { inRealm } from '@/game/realm/plan';
 import { useGameStore } from '@/game/store/gameStore';
 import { calm } from '@/lib/calm';
 import GameWindow from '../GameWindow';
@@ -19,7 +20,8 @@ let nearBefore: number | null = null;
 export default function MapWindow() {
   const [look] = useState(() => gaze(nearBefore, !calm())), [first] = useState(() => chartHere(useGameStore.getState())), chart = useRef(first);
   const name = useGameStore((s) => nameOfAll(s.destination)), date = useGameStore((s) => dateLabel(s.dayCount, s.timeOfDay));
+  const travels = useGameStore((s) => !s.interior && inRealm(s.destination));
   useRafPoll(LOOKS, () => { chart.current = chartHere(useGameStore.getState(), chart.current); });
   useEffect(() => () => { nearBefore = look.near(); }, [look]);
-  return <GameWindow title="Map" filled className="map-sheet"><MapSheet chart={chart} look={look} name={name} date={date} /></GameWindow>;
+  return <GameWindow title="Map" filled className="map-sheet"><MapSheet chart={chart} look={look} name={name} date={date} onTravel={travels ? () => useGameStore.getState().setPanel('travel') : undefined} /></GameWindow>;
 }

@@ -7,11 +7,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GUILD_BY_ID, SWITCH_TITHE } from '@/game/data/guilds';
 import { BUY_OFFERS } from '@/game/data/trade';
 import type { GameState } from '@/game/store/gameStore';
+import { listen } from '@/testing/voices';
 import { audio } from '@/lib/audio';
 import { begin, game } from '@/testing/session';
 import Panels from '../Panels';
 
-beforeEach(() => { vi.spyOn(audio, 'play').mockImplementation(() => null); return () => { vi.restoreAllMocks(); }; });
+beforeEach(() => { listen(); vi.spyOn(audio, 'play').mockImplementation(() => null); return () => { vi.restoreAllMocks(); }; });
 const open = (more: Partial<GameState>) => { begin(more); render(h(Panels)); };
 const button = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement;
 const press = (name: string | RegExp) => fireEvent.click(button(name));

@@ -12,6 +12,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import type { MarkName } from '@/lib/marks';
 import { percent } from '@/lib/math';
 import { useReading } from './useReading';
+import { guardsHome } from '@/game/data/villagers';
 
 function Chip({ mark, role, children }: { mark: MarkName; role?: 'status'; children: ReactNode }) {
   return <p className="ui-chip small" role={role}><Icon name={mark} /><span>{children}</span></p>;
@@ -33,7 +34,7 @@ function SoundWalls() {
 
 /** what the defenders at home have been told to do, all together, and how many of them something else */
 function Orders() {
-  const villagers = useGameStore((s) => s.villagers), defenders = villagers.filter((v) => v.job === 'defender');
+  const villagers = useGameStore((s) => s.villagers), defenders = villagers.filter(guardsHome);
   const { all, others } = useReading(() => ({ all: defenderOrders.order, others: defenders.filter((v) => orderFor(v.id) !== defenderOrders.order).length }), 500);
   const told = DEFENDER_ORDERS.find(({ id }) => id === all);
   return told && defenders.length ? <Chip mark={told.mark}>Defenders: {told.label}{others > 0 && `, ${others} on orders of their own`}</Chip> : null;

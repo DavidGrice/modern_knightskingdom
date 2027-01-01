@@ -2,7 +2,11 @@
 import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { AIRS } from '@/game/data/airs';
 import { worldEnv } from '@/game/env';
+import { playerState } from '@/game/playerState';
+import { LOTS } from '@/game/realm/plan';
+import { useGameStore } from '@/game/store/gameStore';
 import { audio } from '@/lib/audio';
 import { browserToPaintIn } from '@/testing/pen';
 import { mountScene, type Mounted } from '@/testing/scene';
@@ -62,4 +66,41 @@ it('thunders from far off down there', async () => {
   expect(above).toBeGreaterThan(0.8);
   expect(below).toBeGreaterThan(0);
   expect(below).toBeLessThan(0.2);
+});
+
+/** the player goes from place to place without a break */
+const goTo = (destination: string | null, x: number, z: number) => mounted.change(() => { useGameStore.setState({ destination }); Object.assign(playerState, { x, z }); });
+
+it('goes on over every edge of a place, and is left behind only at a door', async () => {
+  await goTo(null, 0, 0);
+  expect(worldEnv.rain).toBe(1);
+  await goTo('template-01', LOTS['template-01'].x, LOTS['template-01'].z);
+  expect([worldEnv.raining, worldEnv.rain]).toEqual([true, 1]);
+  await goTo('challenge-1', 0, 0);
+  expect([worldEnv.raining, worldEnv.rain]).toEqual([false, 0]);
+});
+
+it('is always snow at the Frozen Pass, and a little of it falls there all the time', async () => {
+  Object.assign(worldEnv, { raining: false, rain: 0 });
+  await goTo('template-07', LOTS['template-07'].x, LOTS['template-07'].z);
+  await mounted.frames(20, 1);
+  expect(worldEnv.raining).toBe(false);
+  expect(worldEnv.rain).toBeCloseTo(AIRS['template-07'].falls, 1);
+  const { seen, heard } = await rainAt(0);
+  expect([seen > 0.25, heard]).toEqual([true, 0]);
+  await goTo(null, 0, 0);
+  await mounted.frames(20, 1);
+  expect((await rainAt(0)).seen).toBe(0);
+});
+
+it('drizzles all the time under Cedric’s storm, which is no rain to anybody’s plans, and leaves the lightning to that', async () => {
+  Object.assign(worldEnv, { raining: false, rain: 0 });
+  await goTo('template-05', LOTS['template-05'].x, LOTS['template-05'].z);
+  await mounted.frames(20, 1);
+  const { seen, heard } = await rainAt(0);
+  expect([worldEnv.rain, seen > 0.1, heard > 0.08]).toEqual([0, true, true]);
+  Object.assign(worldEnv, { raining: true, rain: 1 });
+  played.length = 0;
+  await mounted.frames(30, 1);
+  expect(played.filter(([name]) => name === 'lightning')).toEqual([]);
 });

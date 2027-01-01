@@ -11,8 +11,8 @@ export interface Spot { x: number; y: number; z: number }
 /** for how long the dragon blows, and how long a flame is on its way (seconds) */
 export const BLOWS = 1.1, FLIES = 0.5;
 export const BREATH_SECONDS = BLOWS + FLIES;
-/** how many flames there are to a breath */
-export const TONGUES = 22;
+/** how many flames there are to a breath: so many that they run into each other on their way, for it goes over some 30 metres */
+export const TONGUES = 64;
 
 /** one breath: how long ago it began (seconds), and what it goes over */
 export interface Breath { t: number; readonly over: readonly Spot[] }
@@ -34,7 +34,7 @@ export function tongueAt(breath: Breath, i: number, mouth: Spot, out: Spot): num
   if (along < 0 || along >= 1) return null;
   aimedAt(breath, left, out);
   // (the farther, the wider apart they are)
-  const strays = 0.9 * along * (1 - along), way = i * 2.4;
+  const strays = 1.4 * along * (1 - along), way = i * 2.4;
   out.x = mouth.x + (out.x - mouth.x) * along + strays * Math.sin(way);
   out.y = mouth.y + (out.y - mouth.y) * along + strays * Math.cos(way * 1.7);
   out.z = mouth.z + (out.z - mouth.z) * along + strays * Math.cos(way);

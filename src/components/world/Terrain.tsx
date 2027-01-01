@@ -1,11 +1,9 @@
 'use client';
-import { Suspense, useLayoutEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { WORLD_HALF, POND } from '@/game/data/world';
+import { POND } from '@/game/data/world';
 import { landHalf, landSouthHalf, troddenR } from '@/game/data/landTiers';
 import { useGameStore } from '@/game/store/gameStore';
-import { GRASS, growGrass } from './grass';
-import { DugWater, HomeMeadow, Stream } from './HomeMeadowWater';
+import { DugWater, Stream } from './HomeMeadowWater';
 import { TerrainRegions } from './TerrainRegions';
 import { useRippleTexture } from './useRippleTexture';
 
@@ -42,31 +40,16 @@ export default function Terrain() {
   const waterTexture = useRippleTexture();
   waterTexture.repeat.set(3, 3);
 
-  // who comes home finds the grass as it has become meanwhile, and sees a season come that comes while he is there
-  useLayoutEffect(() => { growGrass(Infinity); }, []);
   useFrame((_, dt) => {
-    growGrass(dt);
     waterTexture.offset.x += dt * 0.012;
     waterTexture.offset.y += dt * 0.005;
   });
 
   return (
     <group visible={!isIndoors}>
-      {/* until the field is loaded there is a plain one: never nothing under the player's feet */}
-      <Suspense
-        fallback={
-          <mesh rotation-x={-Math.PI / 2} material={GRASS} receiveShadow>
-            <planeGeometry args={[WORLD_HALF * 2, WORLD_HALF * 2, 1, 1]} />
-          </mesh>
-        }
-      >
-        <HomeMeadow />
-      </Suspense>
-      {/* Wave 12 · and the corners of it that are not flat (Wave 31: now a
-          data-driven list, TERRAIN_REGIONS). Outside the Suspense above
-          deliberately: it is generated, not loaded, so it is ready the
-          instant Terrain mounts, and until it is there the ground under the
-          player is flat. */}
+      {/* Wave 12 · the corners of the field that are not flat (Wave 31: now a
+          data-driven list, TERRAIN_REGIONS). The field itself is of a piece
+          with the open country (components/realm/Country.tsx). */}
       <TerrainRegions />
       <Stream />
       {/* homestead dirt patch — pinned at the homestead's true (fixed) centre,

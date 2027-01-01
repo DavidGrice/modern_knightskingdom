@@ -1,7 +1,7 @@
 // Blueprints: a patch of the player's buildings kept as a pattern, to be laid again elsewhere, turned by quarter turns.
 // The rules alone: what of a patch a blueprint holds, and where its pieces fall when it is stamped. The store's
 // build-tools slice (store/slices/buildToolsSlice.ts) takes the patch from the game, asks evalPlacement about each piece
-// a stamp would lay, and lays them. The two starters are in data/blueprints.ts.
+// a stamp would lay, and lays them. The starters are in data/blueprints.ts.
 //
 // A piece's height is not in the pattern, only its place in the order: the lowest first, so whatever a piece rests on is
 // laid before it, and each comes to rest on what is under it wherever the pattern is stamped — on the ground, or on a

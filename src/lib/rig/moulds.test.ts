@@ -119,6 +119,12 @@ describe.skipIf(!hasFile('/assets/minifigs/minifigkingleo01.obj'))("the original
         "steel": "5 to 8",
       }
     `);
+    expect(await where({ mould: 'helmet', metal }, 'z')).toMatchInlineSnapshot(`
+      {
+        "own": "-19 to -8",
+        "steel": "-10 to 9",
+      }
+    `);
   });
 
   it("have the picture on a chest left as it is, whatever metal the rest is made of", async () => {

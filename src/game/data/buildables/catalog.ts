@@ -14,9 +14,13 @@ import { GRID_UNIT, UNIT, WORLD_SCALE } from '@/lib/scale';
 import type { Buildable } from '../../types';
 import GENERATED from '../bricks.generated.json';
 import { GATE, GATEHOUSE, just, layOut, type Build } from '../builds';
-import { CAMPFIRE } from '../campBuilds';
-import { HUT, LONG_TABLE, PALISADE, STABLE, STOCKPILE, STOREHOUSE, TAVERN } from '../farmBuilds';
+import { CAMPFIRE, ridgeTent } from '../campBuilds';
+import { HUT, INFIRMARY, LONG_TABLE, PALISADE, STABLE, STOCKPILE, STOREHOUSE, TAVERN } from '../farmBuilds';
 import { BED, railOf } from '../hallBuilds';
+import { AQUEDUCT, ENGINE_YARD, GREAT_CHURCH, MINE, WATERFALL } from '../cityBuilds';
+import { LIGHTHOUSE, MOAT, QUAY, RIVER, RIVER_END, ROWBOAT, TRADE_SHIP } from '../harborBuilds';
+import { CHAPEL, LION_GATE, RAVEN_TOWER, SCRIBES_HOUSE, WINDMILL } from '../landmarkBuilds';
+import { COTTAGE, FOUNTAIN, HARBOR_HOUSE, LANTERN, PADDOCK, STAKE_GATE, STONE_COTTAGE, floorsOf, SWAN_POND, townHouse, TOWN_HOUSES, WATERMILL, WELL } from '../townBuilds';
 import { fieldAt, MARKET_STALL, SMITHY } from '../workBuilds';
 import { drawnAt, fileOf, pictureOf, urlOf, type ModelFile } from '../modelSizes';
 import { GRID, STUD } from './region';
@@ -88,6 +92,41 @@ const CRAFTED: Buildable[] = [
     requiresUnlock: 'building2',
   },
   {
+    // with one, whoever is knocked down is soon up again, and the guards' wounds heal (game/infirmary.ts)
+    id: 'infirmary', name: 'Infirmary', mark: 'herb', ...built(INFIRMARY),
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 6, plank: 12, stone: 10, herb: 4 }, buildXp: 55,
+    requiresUnlock: 'building2',
+  },
+  {
+    // bread is baked of what it grinds, and there is more of it (game/mill.ts); its sails turn (components/world/Windmill.tsx)
+    id: 'windmill', name: 'Windmill', mark: 'wheat', ...built(WINDMILL),
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 12, plank: 24, stone: 24 }, buildXp: 90,
+    requiresUnlock: 'building2',
+  },
+  {
+    // its bell calls the village in the evening, and people are more content for it; and one can keep watch there (game/chapel.ts)
+    id: 'chapel', name: 'Chapel', mark: 'star', ...built(CHAPEL),
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 6, plank: 18, stone: 36 }, buildXp: 100,
+    requiresUnlock: 'mining',
+  },
+  {
+    // ravens bring word sooner with it, and fetch help (game/ravenTower.ts)
+    id: 'raven_tower', name: "Ravens' Tower", mark: 'raven', ...built(RAVEN_TOWER),
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 6, plank: 14, stone: 32 }, buildXp: 90,
+    requiresUnlock: 'mining',
+  },
+  {
+    // where the chronicle is read, and where more of it is kept (game/chronicle.ts)
+    id: 'scribes_house', name: "Scribe's House", mark: 'quill', ...built(SCRIBES_HOUSE),
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 8, plank: 16, stone: 8 }, buildXp: 55,
+    requiresUnlock: 'building2',
+  },
+  {
     // where villagers bring what they have gathered (the middle of the homestead, as long as none is built)
     id: 'stockpile', name: 'Stockpile', mark: 'wood', ...built(STOCKPILE),
     category: 'essentials', snap: GRID, stackable: false,
@@ -134,6 +173,9 @@ const CRAFTED: Buildable[] = [
     // 4 × Roof Slope 2×1 (the rails) = 4 plank, 1 × Wall Section 2×2 (the footing) = 1 stone
     pieces: [{ id: 'gen_00_l304000', qty: 4 }, { id: 'gen_10_l235700', qty: 1 }],
   },
+  { id: 'stake_gate', name: 'Palisade Gateway', mark: 'gate', ...built(STAKE_GATE),
+    category: 'walls', snap: GRID, stackable: false,
+    cost: { plank: 6, stone: 1 }, buildXp: 16, requiresUnlock: 'building2' },
   {
     // (a wall of 8 m costs 10 stone whichever model it is)
     id: 'stonewall', name: 'Castle Wall (Crenellated)', ...wall('buildings/mc007'),
@@ -157,6 +199,14 @@ const CRAFTED: Buildable[] = [
     category: 'defense', snap: GRID, stackable: true,
     cost: { stone: 4, iron_bar: 1 }, buildXp: 25,
     requiresUnlock: 'smithing',
+  },
+  {
+    // The same between two towers of its own, each with a post for a guard (data/stations.ts). It takes a ram a good while to break it
+    // open (siege.ts), where any other gate bursts at the first blow
+    id: 'lion_gate', name: 'Lion Gate', mark: 'gate', ...built(LION_GATE),
+    category: 'defense', snap: GRID, stackable: false,
+    cost: { stone: 60, plank: 12, iron_bar: 5 }, buildXp: 130,
+    requiresUnlock: 'keep',
   },
   {
     // the same between two towers, as wide as a run of a castle's walls: what the Gatehouse of the Grand Keep and of an
@@ -273,6 +323,82 @@ const PREFABS: Buildable[] = [
   { id: 'hut', name: 'Hut', mark: 'keep', ...built(HUT), sleeps: true,
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 4, plank: 6, stone: 4 }, buildXp: 30 },
+  // ...and larger ones, with a chimney
+  { id: 'cottage', name: 'Cottage', mark: 'keep', ...built(COTTAGE), sleeps: true,
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 6, plank: 12, stone: 10 }, buildXp: 45, requiresUnlock: 'building2' },
+  { id: 'stone_cottage', name: 'Stone Cottage', mark: 'keep', ...built(STONE_COTTAGE), sleeps: true,
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 4, plank: 8, stone: 18 }, buildXp: 50, requiresUnlock: 'mining' },
+  // the houses of a town, one like the other but for their colors
+  ...Object.entries(TOWN_HOUSES).map(([color, house]): Buildable => ({
+    id: townHouse(color), name: `${color} Town House`, mark: 'keep', ...built(house), sleeps: true,
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: floorsOf(color) > 2 ? { wood: 8, plank: 32, stone: 20 } : { wood: 6, plank: 22, stone: 14 }, buildXp: 30 * floorsOf(color), requiresUnlock: 'mining' })),
+  { id: 'harbor_house', name: 'Harbor House', mark: 'keep', ...built(HARBOR_HOUSE), sleeps: true,
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 10, plank: 24, stone: 12 }, buildXp: 60, requiresUnlock: 'mining' },
+  { id: 'watermill', name: 'Water Mill', mark: 'waves', ...built(WATERMILL), afloat: true,
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 16, plank: 24, stone: 14 }, buildXp: 70, requiresUnlock: 'mining' },
+  { id: 'lighthouse', name: 'River Lighthouse', mark: 'sun', ...built(LIGHTHOUSE),
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 40, plank: 6, iron_bar: 2 }, buildXp: 80, requiresUnlock: 'mining' },
+  // what a city has (data/cityBuilds.ts)
+  { id: 'great_church', name: 'Great Church', mark: 'star', ...built(GREAT_CHURCH),
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { stone: 120, plank: 40, iron_bar: 6, gold: 60 }, buildXp: 200, requiresUnlock: 'mining' },
+  { id: 'aqueduct', name: 'Aqueduct', mark: 'waves', ...built(AQUEDUCT),
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 36 }, buildXp: 50, requiresUnlock: 'mining' },
+  { id: 'waterfall', name: 'Aqueduct Waterfall', mark: 'waves', ...built(WATERFALL), goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 26, flowers: 2 }, buildXp: 50, requiresUnlock: 'mining' },
+  { id: 'mine', name: 'Mine', mark: 'hammer', ...built(MINE),
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 30, wood: 6, iron_bar: 2 }, buildXp: 50, requiresUnlock: 'mining' },
+  { id: 'engine_yard', name: "Engine Builder's Yard", mark: 'hammer', ...built(ENGINE_YARD),
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { wood: 14, plank: 16, stone: 6 }, buildXp: 45, requiresUnlock: 'building2' },
+  // one lies in it on the ground, as in the open but out of the rain
+  { id: 'tent', name: 'Tent', mark: 'moon', ...built(ridgeTent()), sleeps: true,
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 4, flowers: 1 }, buildXp: 10 },
+  { id: 'well', name: 'Well', mark: 'pail', ...built(WELL),
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { wood: 3, stone: 8 }, buildXp: 20 },
+  // (the villagers go round the water, which one can wade through)
+  { id: 'swan_pond', name: 'Swan Pond', mark: 'waves', ...built(SWAN_POND), goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 12, flowers: 2 }, buildXp: 25 },
+  { id: 'town_fountain', name: 'Town Fountain', mark: 'waves', ...built(FOUNTAIN), goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 30, gold: 20 }, buildXp: 50, requiresUnlock: 'mining' },
+  { id: 'lantern', name: 'Lantern', mark: 'sun', ...built(LANTERN),
+    category: 'essentials', snap: 1, stackable: false,
+    cost: { stone: 2, iron_bar: 1 }, buildXp: 10, requiresUnlock: 'smithing' },
+  // a river is laid by lengths, and what floats on it stands over those
+  { id: 'river', name: 'River', mark: 'waves', ...built(RIVER), flows: true, goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 20 }, buildXp: 30, requiresUnlock: 'mining' },
+  { id: 'river_end', name: 'River End', mark: 'waves', ...built(RIVER_END), flows: true, goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 14 }, buildXp: 20, requiresUnlock: 'mining' },
+  { id: 'moat', name: 'Moat', mark: 'waves', ...built(MOAT), flows: true, goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 14 }, buildXp: 22, requiresUnlock: 'mining' },
+  { id: 'quay', name: 'Quay', mark: 'waves', ...built(QUAY), goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 16, plank: 4, iron_bar: 1 }, buildXp: 30, requiresUnlock: 'mining' },
+  { id: 'trade_ship', name: 'Trading Ship', mark: 'waves', ...built(TRADE_SHIP), afloat: true, goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { wood: 20, plank: 60, flowers: 4 }, buildXp: 90, requiresUnlock: 'mining' },
+  { id: 'rowboat', name: 'Rowboat', mark: 'waves', ...built(ROWBOAT), afloat: true, goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { wood: 2, plank: 8 }, buildXp: 15 },
+  { id: 'paddock', name: 'Paddock', mark: 'horse', ...built(PADDOCK), goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { wood: 4, plank: 14 }, buildXp: 25 },
   { id: 'mc005', name: 'Castle Wall (Low)', ...wall('buildings/mc005'),
     category: 'walls', snap: GRID, stackable: true,
     cost: { stone: 7 }, buildXp: 28, requiresUnlock: 'mining' },
@@ -349,7 +475,7 @@ const PREFABS: Buildable[] = [
   { id: 'oc6095-1', name: 'Skeleton Display', ...castle('buildings/oc6095-1'),
     category: 'prefab', snap: GRID, stackable: false,
     cost: { stone: 6, wood: 2 }, buildXp: 25, requiresUnlock: 'building2' },
-  { id: 'oc6096b5', name: 'Springboard', ...castle('buildings/oc6096b5'),
+  { id: 'oc6096b5', name: 'Springboard', ...castle('buildings/oc6096b5'), afloat: true,
     category: 'prefab', snap: GRID, stackable: false,
     cost: { wood: 10, plank: 4 }, buildXp: 35, requiresUnlock: 'building2' },
   // the tallest of the original's arches, with a portcullis in it: a castle's gatehouse...

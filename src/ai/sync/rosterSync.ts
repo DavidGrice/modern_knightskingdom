@@ -27,7 +27,8 @@ export function syncVillagerAgents(villagers: Villager[], claimedWorlds: Record<
   lastClaims = claimedWorlds;
 
   const liveIds = new Set<string>();
-  for (const v of villagers) {
+  // (a guard who keeps watch in a settlement fights there as one of a band does: game/allies.ts)
+  for (const v of villagers.filter(({ job, garrison }) => job !== 'defender' || !garrison)) {
     liveIds.add(v.id);
     const existing = agentManager.get(v.id);
     // their plot was brought in from out of reach (game/claims.ts): they begin anew, at their home on it

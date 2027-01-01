@@ -11,6 +11,7 @@ import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { within } from '@/game/solidGeometry';
 import { solidsIn } from '@/game/solids';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
+import { turned } from '@/game/realm/plan';
 import type { MeleeTier } from '@/game/data/melee';
 import KEEP_SAVE from '@/game/keepGolden.main-save.json';
 import RUINS_SAVE from '@/game/ruins.main-save.json';
@@ -347,6 +348,59 @@ describe('the migrations (F-09)', () => {
     it('and one that is damaged, or asks for a million swords, holds nobody up', () => {
       expect(brought({ inventory: { sword: 1e300, spear: -4, shield: 'x' as never, helmet: 1 } }).pieces).toHaveLength(1001);
       expect(checkSave({ ...old({}), armory: 3, villagers: [null, { id: 'v1', gear: 7 }], companion: 'no', durability: [] }).ok).toBe(true);
+    });
+  });
+
+  describe('take what is in one of the eight worlds along to where the realm has it now (version 9)', () => {
+    const was = (k: number) => 1000 + 300 * (k - 1); // (they lay 300 m apart)
+    const piece = (id: string, world: string | null, x: number, z: number, more: Partial<PlacedBuilding> = {}): PlacedBuilding =>
+      ({ id, type: 'stonewall', x, z, y: 21.5, rot: 0, built: 1, world, ...more });
+    const brought = (more: Partial<SaveGame>) => {
+      const { buildings, claimedWorlds, cultivatedPlots } = migrateSave(JSON.parse(JSON.stringify({ ...realSave(), version: 9, ...more })), SAVE_MIGRATIONS, 10) as unknown as SaveGame;
+      return { buildings, claimedWorlds, cultivatedPlots };
+    };
+
+    it('the plot, what is built on it and what is planted, as far from the middle of that world as ever', () => {
+      expect(brought({
+        claimedWorlds: { 'template-01': { x: was(1) + 42, z: 1056, groundY: 21.5 } }, buildings: [piece('a', 'template-01', was(1) + 44, 1058), piece('b', 'template-08', was(8) - 4, 996, { rot: 3, yaw: 0.3 })],
+        cultivatedPlots: { field: { id: 'field', x: was(4) + 3, z: 1005, halfX: 2, halfZ: 5, world: 'template-04' } } as never,
+      })).toEqual({
+        claimedWorlds: { 'template-01': { x: 972 + 42, z: -904 + 56, groundY: 21.5 } },
+        buildings: [piece('a', 'template-01', 972 + 44, -904 + 58), piece('b', 'template-08', -1828 - 4, -8 - 4, { rot: 3, yaw: expect.closeTo(0.3, 9) as unknown as number })],
+        cultivatedPlots: { field: { id: 'field', x: -1432 + 3, z: -1436 + 5, halfX: 2, halfZ: 5, world: 'template-04' } },
+      });
+    });
+
+    it('turned with the three worlds that are turned', () => {
+      // 10 m east and 3 m south of the middle, looking north
+      const at = (k: number) => piece(`${k}`, `template-0${k}`, was(k) + 10, 1003, { rot: 0, yaw: 0 }), half = Math.PI / 2;
+      expect(brought({ buildings: [at(5), at(6), at(7)] }).buildings.map(({ x, z, rot, yaw }) => [x, z, rot, Math.abs(yaw!) > 3 ? Math.PI : yaw])).toEqual([
+        [-800 - 10, 680 - 3, 2, Math.PI], [-48 - 3, 1800 + 10, 3, expect.closeTo(-half, 9)], [-148 + 3, -1484 - 10, 1, expect.closeTo(half, 9)],
+      ]);
+      const fields = { f: { id: 'f', x: was(6), z: 1000, halfX: 2, halfZ: 5, world: 'template-06' } } as never;
+      expect(brought({ cultivatedPlots: fields }).cultivatedPlots).toEqual({ f: { id: 'f', x: -48, z: 1800, halfX: 5, halfZ: 2, world: 'template-06' } });
+    });
+
+    it('stands where the maps of the worlds have been put: a piece in front of each captain is in front of them still', () => {
+      for (let k = 1; k <= 8; k++) {
+        const { origin, quarters = 0 } = WORLD_DESTINATION_BY_ID[`template-0${k}`], off = turned({ x: 6, z: -14 }, quarters);
+        const [b] = brought({ buildings: [piece('a', `template-0${k}`, was(k) + 6, 1000 - 14)] }).buildings;
+        expect([b.x, b.z]).toEqual([origin.x + off.x, origin.z + off.z]);
+        // and what stood on both of the grids that he builds on, which meet every 14 m, does so still
+        const on = brought({ buildings: [piece('b', `template-0${k}`, 14 * Math.round(was(k) / 14 + 3), 14 * 75)] }).buildings[0];
+        expect([on.x % 14, on.z % 14].map(Math.abs)).toEqual([0, 0]);
+      }
+    });
+
+    it('and leaves all that is at home and elsewhere; a damaged save is told for one as ever', () => {
+      const kept = {
+        buildings: [piece('h', null, 4, 6), piece('c', 'challenge-2', -3512, -4250), piece('g', 'queens-gardens', 50, 760)],
+        claimedWorlds: { 'challenge-2': { x: -3512, z: -4250, groundY: 0 } }, cultivatedPlots: { f: { id: 'f', x: 20, z: 5, halfX: 2, halfZ: 2 } } as never,
+      };
+      expect(brought(kept)).toEqual(kept);
+      const old = { ...realSave(), version: 9 };
+      expect(checkSave({ ...old, buildings: 'none' })).toEqual({ ok: false, problem: 'its buildings is missing or damaged' });
+      expect(checkSave({ ...old, buildings: [null, { world: 'template-01' }], claimedWorlds: { 'template-01': null }, cultivatedPlots: 3 }).ok).toBe(true);
     });
   });
 });

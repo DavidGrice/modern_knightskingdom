@@ -1,45 +1,15 @@
 'use client';
-// The homestead's field and its water: the brook, and the waterways the player has dug. Terrain.tsx puts them together (and
+// The homestead's water: the brook, and the waterways the player has dug. Terrain.tsx puts them together (and
 // draws the natural pond).
 import { useEffect, useMemo } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useModel } from '@/game/models';
 import { FALL } from '@/game/data/landBuilds';
 import { BROOK, SPRING_AT } from '@/game/data/world';
 import { BANK_Y, PIT_DEPTH, WATER_BANK, WATER_Y } from '@/game/waterworks';
 import { useGameStore } from '@/game/store/gameStore';
-import { useAppStore } from '@/game/store/appStore';
-import { meadowBake } from '@/game/templateBake';
-import { materialsOf, meshesOf } from '@/lib/meshesOf';
-import { digGrass, GRASS, GRASS_SHADOW, paintGrass } from './grass';
 import { useGroundY } from './useGround';
 import { useRippleTexture } from './useRippleTexture';
-
-/** The land the homestead stands on is the one empty, level field among the original's landscapes, "The Far Meadow". It lies
- *  with its middle at the origin of the world and its ground at height 0 there (templateBake.ts). */
-export function HomeMeadow() {
-  const scene = useModel('/assets/worlds/template-09.glb');
-  const { gl } = useThree();
-  const waterways = useGameStore((s) => s.waterworks);
-  useEffect(() => { digGrass(waterways); }, [waterways]);
-
-  const field = useMemo(() => {
-    const bake = meadowBake(scene);
-    for (const mesh of meshesOf(bake)) {
-      const [{ map }] = materialsOf(mesh) as THREE.MeshLambertMaterial[];
-      // a ground is always looked along, where a picture without this is a blur. (How much of it the player wants is asked
-      // once: it takes hold as the picture is first drawn.)
-      if (map) map.anisotropy = Math.min(useAppStore.getState().settings.anisotropy, gl.capabilities.getMaxAnisotropy());
-      paintGrass(map);
-      mesh.material = GRASS;
-      mesh.customDepthMaterial = GRASS_SHADOW;
-    }
-    return bake;
-  }, [scene, gl]);
-
-  return <primitive object={field} />;
-}
 
 // A brook running from a rocky spring northeast of the pond down into it.
 // The brook surface reuses the pond's spr199 ripple (it reads as flat water);

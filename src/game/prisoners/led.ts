@@ -9,6 +9,7 @@ import type { Folk, Spot } from '../encounters/types';
 import { traveled } from '../encounters/ways';
 import { playerState } from '../playerState';
 import { useGameStore } from '../store/gameStore';
+import { onCrossing } from '../realm/crossing';
 import { onSessionReset } from '../store/sessionHooks';
 import type { Prisoner } from '../types';
 import { runsOff } from './freed';
@@ -23,6 +24,9 @@ const BEHIND = 2.2, ROUND = [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, Math.PI];
 const GETS_UP_IN = 2.4;
 
 let led: { folk: Folk; id: number } | null = null;
+
+// (over the edge of a place they come along on their own feet)
+onCrossing((to) => { if (led) led.folk.region = to; });
 
 export const ledFolk = (): Folk | null => led?.folk ?? null;
 

@@ -7,11 +7,13 @@
 // It takes the step (nx, nz) from where their feet are, and hands it back.
 import { clamp } from '@/lib/math';
 import type { useGameStore } from '@/game/store/gameStore';
-import { FISHING_DOCK, PLAYER_RADIUS, POND, WORLD_HALF } from '@/game/data/world';
-import { isOpenWorld, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
+import { FISHING_DOCK, PLAYER_RADIUS, POND } from '@/game/data/world';
+import { isOwnPlace, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { INTERIORS, KEEP_OFF_WALLS, pocketFor } from '@/game/data/interiors';
 import { pushOutOfWater } from '@/game/waterworks';
-import { destinationGroundY, getMountedRegion, isInRock, keepOffVisitedGround, roomOnVisitedGround, visitedGroundBounds } from '@/game/ground';
+import { destinationGroundY, getMountedRegion, homeGroundY, isInRock, isLaid, keepOffVisitedGround, roomOnVisitedGround } from '@/game/ground';
+import { isTooDeep, WADE, WATER } from '@/game/realm/country';
+import { inRealm, isWild, placeOn } from '@/game/realm/plan';
 import { STEP } from '@/game/valley';
 import { nearestRoom, putOutOf, roomFor, topUnder, type Round, type Solid } from '@/game/solidGeometry';
 import { solidsHere, standingSolids } from '@/game/solids';
@@ -25,7 +27,11 @@ interface Feet extends Spot { y: number }
 export function collide(st: State, riding: boolean, feet: Feet, nx: number, nz: number): { nx: number; nz: number } {
   const about = whatIsAbout(st, riding, feet);
   const gone = pastWhatIsSolid(about, feet, nx, nz);
-  const within = (to: Spot) => (st.interior ? inTheRoom(st, to) : st.destination ? inTheWorld(st.destination, feet, to) : atHome(to));
+  const within = (to: Spot) => {
+    if (st.interior) return inTheRoom(st, to);
+    if (!inRealm(st.destination)) return behindTheDoor(st.destination!, to);
+    return dryOf(about, feet, st.destination ? inAPlace(st.destination, feet, to) : atHome(to));
+  };
   const kept = within(gone);
   // (where the edge of the world would put them into something solid they stay where they were)
   const there = (kept.x === gone.x && kept.z === gone.z) || roomFor(about.solids, about.rounds, kept.x, kept.z, bodyIn(about)) ? kept : within(feet);
@@ -112,25 +118,32 @@ function inTheRoom(st: State, { x, z }: Spot): Spot {
   return { x: clamp(x, pocket.x - ix, pocket.x + ix), z: clamp(z, pocket.z - iz, pocket.z + iz) };
 }
 
-/** how close they come to the edge of the land (metres) */
-const EDGE = 1;
-
-/** In a visited world: in the eight that are open as far as their land goes, over hill and mountain and some way past
- *  them (missingGround.ts), wherever nothing in it stops them; everywhere else (a challenge ground, the Crypt, the arena)
- *  within the circle about its origin.
+/** In a place behind a door of its own: a challenge ground, the Crypt, the arena. There it is within the circle about its origin.
  *
- *  Not before the place's ground is laid. `destination` is another the moment they travel, its bake loads for some frames
- *  after, and until then nothing says how far its land goes. They stand where the travel put them until then (relocate, at
- *  the top of PlayerController.tsx's frame). */
-function inTheWorld(destination: string, feet: Feet, { x, z }: Spot): Spot {
+ *  Not before its ground is laid. `destination` is another the moment they travel, and the ground is laid some frames after. They
+ *  stand where the travel put them until then (relocate, at the top of PlayerController.tsx's frame). */
+function behindTheDoor(destination: string, { x, z }: Spot): Spot {
   const dest = WORLD_DESTINATION_BY_ID[destination];
   if (!dest || getMountedRegion() !== destination) return { x, z };
-  const land = isOpenWorld(destination) ? visitedGroundBounds() : null;
-  if (land) {
-    return outOfLand(feet, { x: clamp(x, land.minX + EDGE, land.maxX - EDGE), z: clamp(z, land.minZ + EDGE, land.maxZ - EDGE) });
-  }
   const dx = x - dest.origin.x, dz = z - dest.origin.z, d = Math.hypot(dx, dz);
   return d > dest.radius ? { x: dest.origin.x + (dx / d) * dest.radius, z: dest.origin.z + (dz / d) * dest.radius } : { x, z };
+}
+
+/** In a place of the realm they go wherever nothing in it stops them, over hill and mountain, and on over its edge into the next
+ *  (realm/walk.ts). As above, not before its land is laid. (What the game has laid itself is of bricks, and stops them by itself.) */
+const inAPlace = (destination: string, feet: Feet, to: Spot): Spot => (
+  getMountedRegion() !== destination || isOwnPlace(destination) ? to : outOfLand(feet, to));
+
+/** All of the realm: nobody wades into deep water, nor gets into the square of a place whose land is not there yet. They go along
+ *  the edge of either, as along a wall. A bridge is no water. */
+function dryOf({ solids, from, step }: About, feet: Feet, to: Spot): Spot {
+  const isShut = ({ x, z }: Spot): boolean => {
+    const place = placeOn(x, z);
+    if (place && (!isWild(place) || !isLaid(place))) return !isLaid(place) && placeOn(feet.x, feet.z) !== place;
+    return (place ? homeGroundY(x, z) < WATER - WADE : isTooDeep(x, z)) && topUnder(solids, x, z, FOOTING, from + step) < WATER - WADE;
+  };
+  if (!isShut(to)) return to;
+  return [{ x: to.x, z: feet.z }, { x: feet.x, z: to.z }].find((at) => !isShut(at)) ?? { x: feet.x, z: feet.z };
 }
 
 /** What stands in a world's landscape — an engine, a fence, a rock, a hill's steepest side — pushes the
@@ -165,10 +178,10 @@ function onTheDock({ x, z }: Spot): boolean {
   const along = clamp(((x - startX) * DOCK.x + (z - startZ) * DOCK.z) / (DOCK.x ** 2 + DOCK.z ** 2), 0, 1);
   return Math.hypot(x - startX - DOCK.x * along, z - startZ - DOCK.z * along) < halfWidth;
 }
-/** how far from the middle of the pond its bank is, and from the middle of the homestead the last of its ground (metres) */
-const BANK = POND.radius - 0.4, LAST = WORLD_HALF - 2;
+/** how far from the middle of the pond its bank is (metres) */
+const BANK = POND.radius - 0.4;
 
-/** at home out of the pond and of every waterway they have had cut, and within its ground */
+/** at home, and out in the open country, which is the homestead's: out of the pond and of every waterway they have had cut */
 function atHome(to: Spot): Spot {
   let { x, z } = to;
   const dx = x - POND.x, dz = z - POND.z, d = Math.hypot(dx, dz);
@@ -177,5 +190,5 @@ function atHome(to: Spot): Spot {
     z = POND.z + (dz / d) * BANK;
   }
   ({ x, z } = pushOutOfWater(x, z, PLAYER_RADIUS));
-  return { x: clamp(x, -LAST, LAST), z: clamp(z, -LAST, LAST) };
+  return { x, z };
 }

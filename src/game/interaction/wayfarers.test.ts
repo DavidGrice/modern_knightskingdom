@@ -55,12 +55,10 @@ describe('whoever is met on the road', () => {
     expect([offered(0, -1)!.kind, offered(0, 1)!.kind]).toEqual(['wayfarer', 'dismount']);
   });
 
-  it('a step out of reach in another world, does not send one home at a touch', () => {
+  it('a step out of reach in another place, is not taken for the way home', () => {
     useGameStore.setState({ destination: 'template-04' });
-    const home = () => { const t = offered(0, -1)!; return [t.kind, t.duration > 0]; };
-    expect(home()).toEqual(['travel_return', false]);
     hob(0, -5, 'template-04');
-    expect(home()).toEqual(['travel_return', true]);
+    expect(offered(0, -1)).toBeNull();
   });
 
   it('may be a thing that lies there', () => {

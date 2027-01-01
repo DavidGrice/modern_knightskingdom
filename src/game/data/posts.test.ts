@@ -57,7 +57,7 @@ describe('the post of a piece', () => {
         expect([type, spot, levelRound(solids, x, z, y, r), roomFor(solids, [], x, z, { r, low: y + 0.5, high: y + 1.8 })]).toEqual([type, spot, true, true]);
       }
       for (const { x, z } of [post.gap, post.bow]) {
-        const before = Array.from({ length: 11 }, (_, i) => topUnder(solids, x, z - 0.3 - i / 10, 0, Infinity) - y);
+        const before = Array.from({ length: 11 }, (_, i) => topUnder(solids, x, z - 0.3 - i / 10, 0, y + 1.8) - y); // (but no roof over their heads)
         expect(Math.max(...before), type).toBeGreaterThanOrEqual(0.5);
         expect(Math.max(...before), type).toBeLessThanOrEqual(CHEST);
       }
@@ -83,8 +83,8 @@ describe('the post of a piece', () => {
   });
 
   it('is there for all of a castle that is to be manned, and not for what has no parapet', () => {
-    expect(manned.map(postOf)).not.toContain(null);
-    expect(['mc005', 'mc001', 'gate', 'barrel', 'palisade'].map(postOf)).toEqual([null, null, null, null, null]);
+    expect(manned.map((type) => postOf(type))).not.toContain(null);
+    expect(['mc005', 'mc001', 'gate', 'barrel', 'palisade'].map((type) => postOf(type))).toEqual([null, null, null, null, null]);
   });
 
   it('goes with the piece wherever that stands, however it is turned and however large', () => {

@@ -17,6 +17,7 @@ import { planOf } from '../challengeGrounds/plan';
 import { dungeonState } from '../dungeon';
 import { MAZE } from '../gardens/plan';
 import { goByFloorOf, mountGround, unmountGround } from '../ground';
+import { HOME_REACH } from '../realm/plan';
 import { useGameStore } from '../store/gameStore';
 import type { PlacedBuilding, ResourceNodeState } from '../types';
 import { layWoods, mapHere, wholeOf } from './atlas';
@@ -73,7 +74,7 @@ describe('which land it is', () => {
       nodes: [grows(20, 0, { scale: 1.5 }), grows(30, 0, { respawnAt: 99 }), grows(1010, 1000, { world: 'template-01' }), grows(5, 5, { kind: 'rock' })],
       buildings: [built('stonewall', 8, 8), built('tower', 1020, 1000, { world: 'template-01' })],
     });
-    const wood = [...land().trees];
+    const wood = land().trees.filter(({ x, z }) => Math.max(Math.abs(x), Math.abs(z)) < HOME_REACH); // (the woods of the open country are past that)
     const [wide, , deep] = measured('scenery/l243500');
     expect(wood).toEqual([{ x: 20, z: 0, r: expect.closeTo((Math.max(wide, deep) / 2) * WORLD_SCALE * 1.5, 6) }]); // (as wide as it is drawn)
     expect(wood[0].r * 2).toBeCloseTo(1.77 * 1.5, 1);

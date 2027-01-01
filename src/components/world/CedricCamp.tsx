@@ -16,7 +16,9 @@ import { useGameStore } from '@/game/store/gameStore';
 import { useEnemyStore } from '@/game/combat';
 import { KIND_FIGURE } from '@/game/data/enemies';
 import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD } from '@/game/data/world';
+import { isGathering } from '@/game/war';
 import { playerState } from '@/game/playerState';
+import { turnOf } from '@/game/data/worlds';
 import { CAMP_HAIL, nearCamp } from '@/game/barks';
 import { figureTurn, NORTH } from '@/game/facing';
 import Grounded from './Grounded';
@@ -28,12 +30,13 @@ export default function CedricCamp() {
   const defeatedCedric = useGameStore((s) => s.defeatedCedric);
   const destination = useGameStore((s) => s.destination);
   const cedricAlive = useEnemyStore((s) => s.enemies.some((e) => e.kind === 'cedric'));
+  const isAway = useGameStore((s) => isGathering(s));
   const revealed = completedQuests.includes(CEDRIC_REVEAL_QUEST);
   // Phase 20: the camp pitches at the foot of The Rival Castle — mounted
   // only while visiting
   const hailed = useRef(false);
   useFrame(() => {
-    const standing = revealed && destination === CEDRIC_WORLD && !defeatedCedric && !cedricAlive;
+    const standing = revealed && destination === CEDRIC_WORLD && !defeatedCedric && !cedricAlive && !isAway;
     nearCamp(hailed, standing && Math.hypot(playerState.x - CEDRIC_CAMP.x, playerState.z - CEDRIC_CAMP.z) < CAMP_HAIL);
   });
   // drives the idle boss AND the jailed-after-defeat figure below with a
@@ -47,7 +50,7 @@ export default function CedricCamp() {
   if (!revealed || destination !== CEDRIC_WORLD) return null;
 
   return (
-    <Grounded x={CEDRIC_CAMP.x} z={CEDRIC_CAMP.z}>
+    <Grounded x={CEDRIC_CAMP.x} z={CEDRIC_CAMP.z} yaw={turnOf(CEDRIC_WORLD)}>
       {/* his chargers. The rig lab tags these two `traits.mount.faction:
           'cedric'` — red saddle and red face-mask barding — so they belong
           tethered at the Bull's camp, not grazing in the player's meadow. */}
@@ -55,7 +58,7 @@ export default function CedricCamp() {
         <PropModel url="/assets/props/lab/l7339231.glb" position={[-4.6, 0, 3.2]} yaw={0.7} />
         <PropModel url="/assets/props/lab/l7339232.glb" position={[-6.2, 0, 1.4]} yaw={1.2} />
       </Suspense>
-      {!defeatedCedric && !cedricAlive && (
+      {!defeatedCedric && !cedricAlive && !isAway && (
         <Suspense fallback={null}>
           <group rotation-y={figureTurn(NORTH)}>
             <RiggedFigure config={KIND_FIGURE.cedric} clip={idle.clip} loop={idle.loop} onClipEnd={idle.onClipEnd} />

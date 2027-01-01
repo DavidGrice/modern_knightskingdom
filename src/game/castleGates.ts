@@ -1,6 +1,6 @@
 // Whether the castles of the worlds (data/castles.ts) stand open: the drawbridge is down then and the portcullis up, and one can
 // walk in. Nobody works them but the people within. King Leo's castle and Storm's are open while the court sits, and shut for the
-// night. Cedric's is shut, but to his own men, and once he is beaten there is nobody left to shut it.
+// night. Cedric's is shut, but to his own men, and once he is beaten there is nobody left to shut it, until the war comes to it.
 //
 // The castles of Richard's challenge grounds (challengeGrounds/plan.ts) stand as his challenge has them (campaign.ts, campaignGates):
 // at the first the player works the bridge and then the gate themselves, at others both are shut until the danger is over.
@@ -20,19 +20,23 @@ import { CASTLE_AT, type CastleWorld, type Footing } from './data/castles';
 import { isCourtHours } from './data/npcs';
 import { isChallengeGround } from './data/worlds';
 import { worldEnv } from './env';
-import { useGameStore } from './store/gameStore';
+import { CASTLE_QUEST, isGateDown } from './castleState';
+import { activeQuestOf, useGameStore } from './store/gameStore';
 
 /** whether each of the two is open: the bridge down, the gate up */
 export type Stands = Readonly<Record<GateName, boolean>>;
 const both = (open: boolean): Stands => ({ drawbridge: open, portcullis: open });
 
 const whileTheCourtSits = () => isCourtHours(worldEnv.time);
-const toCedricsMen = () => {
-  const { alliance, defeatedCedric } = useGameStore.getState();
-  return defeatedCedric || alliance === 'cedric';
+/** the Rival Castle: to Cedric's men, or once he is beaten; but not while the war is about it (castleSiege.ts): then somebody holds it
+ *  against the player, until they have broken its gate, or it is theirs */
+const asTheWarHasIt = () => {
+  const { alliance, defeatedCedric, war, completedQuests } = useGameStore.getState();
+  if (war.castle !== undefined || war.ending || isGateDown()) return true;
+  return activeQuestOf(completedQuests)?.id !== CASTLE_QUEST && (defeatedCedric || alliance === 'cedric');
 };
 const SHOULD_BE_OPEN: Readonly<Record<CastleWorld, () => boolean>> = {
-  'template-01': whileTheCourtSits, 'template-05': toCedricsMen, 'template-06': whileTheCourtSits,
+  'template-01': whileTheCourtSits, 'template-05': asTheWarHasIt, 'template-06': whileTheCourtSits,
 };
 const isOfTheWorlds = (world: string): world is CastleWorld => world in SHOULD_BE_OPEN;
 /** where the castle of a world is told from; null for a world that has none */

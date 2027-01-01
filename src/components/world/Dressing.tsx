@@ -44,12 +44,12 @@ export default function Dressing({ of }: { of: readonly SetDown[] }) {
   return (
     <>
       {/* (each goes by what it is and where: what is left of a list as something of it is taken away stays the same) */}
-      {alone.map(({ what, x, y = 0, z, yaw = 0, mirrored, colour, open }) => (
+      {alone.map(({ what, x, y = 0, z, yaw = 0, mirrored, colour, open, livery }) => (
         <group key={`${what} ${x} ${y} ${z}`} position={[x, y, z]} rotation-y={yaw} scale-x={mirrored ? -1 : 1}>
           <Suspense fallback={null}>
             {isLaid(what) ? <Laid build={LAID[what](colour)} />
               : isMade(what) ? MAKERS[what]()
-              : open === undefined ? <PropModel url={MODELS[what].model} /> : <OpeningProp url={MODELS[what].model} open={open} />}
+              : open === undefined ? <PropModel url={MODELS[what].model} livery={livery} /> : <OpeningProp url={MODELS[what].model} open={open} livery={livery} />}
           </Suspense>
         </group>
       ))}

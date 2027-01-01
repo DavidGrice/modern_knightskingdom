@@ -7,7 +7,7 @@ There is one land and there are nine painters, and neither knows the other. `src
 ## What the land is
 
 - `mapHere(state, reach)` gives the land where the player is and how far one sees on it. Everything is in meters and in world coordinates, x to the east and z to the south. It is the same object as long as nothing on it has changed: the map is painted again only for another one, so nothing belongs on it that changes by itself.
-- A room and the arena are shown whole, whichever reach is chosen: then the map has a `middle` of its own, and the player walks about on it. At home the farther reach shows all of the homestead from its middle.
+- A room and the arena are shown whole, whichever reach is chosen: then the map has a `middle` of its own, and the player walks about on it. At home the farther reach shows all of the homestead from its middle. Out in the open country the map has what lies some 300 m round the player (`atlas/country.ts`), which is made anew every 160 m, and the large map shows just that.
 - **The ground comes first, then what lies on it.** A land has its ground (`grid`, or `beyond` where there is none) and patches on that, the later over the earlier. A painted floor on snow is a patch, and so is a moat dug into a meadow. `layers()` of a piece tells them in that order, and `kindAt` agrees with it everywhere.
 - Nothing is drawn for the map by hand. The ground of a landscape is read off its own model once, on arrival (`surveyHome`, `surveyVisited` in `ground.ts`), a road off its plates, a place laid of bricks off its bricks, a room off `INTERIORS`. What is built comes from the store, what is set out from `sceneryIn`. So a new world, place or room is on the map by itself. Past the end of a landscape the map goes on with what lies at the corners of it.
 - Where one floor lies over another, the map has the one the player is on: the hill with its quarry, or the mine under it (`isBeneath`, `isTwofold`).
@@ -43,8 +43,8 @@ There is one land and there are nine painters, and neither knows the other. `src
 
 ## The travel map
 
-- `components/hud/travel/realm.ts` is the realm as a land like any other, so each style paints it with its own painter (`RealmChart.tsx`). The places lie where David's plan of the one realm has them (`plan`, in meters from home: east, south), so that the map stays true when one can walk from one to the next; the six challenge grounds stand on either side of the road to the Tourney Grounds, as that plan says, and only the arena stands where there was room. A new place that one can travel to gets a row in `SPOTS`; `TravelWindow.test.ts` says so when one is missing, or lies too near to another or on a name.
-- A pin only shows its place. One travels by the button beside the map.
+- `components/hud/travel/realm.ts` is the realm as a land like any other, so each style paints it with its own painter (`RealmChart.tsx`). The places, the roads, the river and the shore lie where they are (`onChart`), a little flattened from north to south; the six challenge grounds stand on either side of the road to the Tourney Grounds, farther from it than their gates are, so that a finger finds each, and only the arena stands where there was room. A new place that one can travel to gets a row in `SPOTS`; `TravelWindow.test.ts` says so when one is missing, or lies too near to another or on a name.
+- A pin only shows its place. One travels by the button beside the map: what it says, and whether it does anything, is `offerTo`'s (`game/travel/setOut.ts`, and [realm.md](realm.md), Traveling). The large map has a button that opens this one.
 
 ## The large map
 

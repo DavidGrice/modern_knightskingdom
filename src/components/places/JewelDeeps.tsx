@@ -15,6 +15,7 @@ import {
 } from '@/game/deeps/plan';
 import { skyLight, worldEnv } from '@/game/env';
 import { theDeeps } from '@/game/ownPlaces';
+import { LOTS } from '@/game/realm/plan';
 import { groupBy } from '@/lib/groupBy';
 import { loadRiggedProp } from '@/lib/propRig';
 import { mulberry32 } from '@/lib/rng';
@@ -123,15 +124,16 @@ function Winding() {
   );
 }
 
-/** Air with light in it: the brighter the more of it one looks through, so that nobody sees where it ends, and fading to its foot */
+/** Air with light in it: the brighter the more of it one looks through, so that nobody sees where it ends, and fading to its foot. Little
+ *  of it lies before the eyes of whoever stands in it (its farther side is near them), or all they see would be washed out. */
 class BeamMaterial extends THREE.ShaderMaterial {
-  constructor(foot: number, top: number) {
+  constructor(foot: number, top: number, radius: number) {
     super({
       uniforms: { colour: { value: new THREE.Color() } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide,
       vertexShader: /* glsl */`varying vec3 at; varying vec3 out_; varying float high;
 void main() { vec4 v = modelViewMatrix * vec4( position, 1.0 ); at = v.xyz; out_ = normalMatrix * normal; high = position.y; gl_Position = projectionMatrix * v; }`,
       fragmentShader: /* glsl */`uniform vec3 colour; varying vec3 at; varying vec3 out_; varying float high;
-void main() { float through = abs( dot( normalize( out_ ), normalize( at ) ) ); gl_FragColor = vec4( colour * through * through * mix( 0.35, 1.0, smoothstep( ${foot.toFixed(2)}, ${top.toFixed(2)}, high ) ), 1.0 ); }`,
+void main() { float through = abs( dot( normalize( out_ ), normalize( at ) ) ); gl_FragColor = vec4( colour * through * through * smoothstep( ${(1.2 * radius).toFixed(2)}, ${(3.5 * radius).toFixed(2)}, length( at ) ) * mix( 0.35, 1.0, smoothstep( ${foot.toFixed(2)}, ${top.toFixed(2)}, high ) ), 1.0 ); }`,
     });
   }
 }
@@ -139,8 +141,8 @@ void main() { float through = abs( dot( normalize( out_ ), normalize( at ) ) ); 
 const SHINES = { x: TOWER.x * STUD, z: TOWER.z * STUD, top: heightOf(SHAFT.top), foot: heightOf(LAKE.floor) };
 /** The daylight that falls through the shaft onto the island in the lake: as much of it as there is in the sky. This is the
  *  lamp, a light of three's own and always there: one of those more or less, and the shader of every material is made anew.
- *  It shines on nothing but the lake. */
-function DayOnTheLake() {
+ *  It shines on nothing but the lake. (So it hangs there whether the mine is drawn or not: components/realm/Lands.tsx.) */
+export function DayOnTheLake() {
   const lamp = useRef<THREE.SpotLight>(null), island = useMemo(() => new THREE.Object3D(), []);
   useWorldFrame(() => { lamp.current?.color.setRGB(...skyLight()); });
   return (
@@ -153,8 +155,8 @@ function DayOnTheLake() {
 /** ...and this the light in the air */
 function Beam() {
   const { x, z, top, foot } = SHINES, { beam, air } = useMemo(() => {
-    const beam = new THREE.CylinderGeometry(SHAFT.w * 0.46 * STUD, SHAFT.w * 0.72 * STUD, top - foot, 32, 1, true).translate(0, (top + foot) / 2, 0);
-    return { beam, air: new BeamMaterial(foot, top) };
+    const radius = SHAFT.w * 0.72 * STUD, beam = new THREE.CylinderGeometry(SHAFT.w * 0.46 * STUD, radius, top - foot, 32, 1, true).translate(0, (top + foot) / 2, 0);
+    return { beam, air: new BeamMaterial(foot, top, radius) };
   }, [top, foot]);
   useEffect(() => () => { beam.dispose(); air.dispose(); }, [beam, air]);
   useWorldFrame(() => {
@@ -216,6 +218,30 @@ ROUND_THE_MOUTH.setDrawRange(0, 4 * 6); // (its sides come before its ends)
 
 const NOTHING: readonly Brick[] = [];
 
+/** the level strip from the end of the land to the edge of the place's square */
+const Edge = () => <Plain half={LAND.half * STUD} y={0} to={LOTS['jewel-deeps'].halfX} />;
+const Woods = () => (
+  <Suspense fallback={null}>
+    <InstancedProp url="/assets/props/scenery/l347100.glb" nodes={WOODS.tall} />
+    <InstancedProp url="/assets/props/scenery/l243500.glb" nodes={WOODS.low} />
+  </Suspense>
+);
+
+/** What there is of them to be seen from outside: the hill, with no hole in it, and what grows there. (The quarry and the mine take a
+ *  moment to lay, and are only there while somebody is near: components/realm/Lands.tsx.) */
+export function DeepsFromAfar({ ground }: { ground?: Ref<THREE.Group> }) {
+  return (
+    <>
+      <group name="ground" ref={ground}>
+        <Land half={LAND.half * STUD} fine={LAND.cell * STUD} heightAt={heightAt} />
+        <Edge />
+      </group>
+      <Track middle={wayIn} long={(LAND.half - 6) * STUD - FROM} heightAt={lies} />
+      <Woods />
+    </>
+  );
+}
+
 /** `ground` and `over`: are given what holds the ground there, and the hill that lies over the mine's (useVisitedGround) */
 export default function JewelDeeps({ ground, over }: { ground?: Ref<THREE.Group>; over?: Ref<THREE.Group> }) {
   const { parts, levels, asleep, crystals } = useMemo(() => {
@@ -233,11 +259,11 @@ export default function JewelDeeps({ ground, over }: { ground?: Ref<THREE.Group>
     <>
       <group name="ground" ref={ground}>
         <Land half={LAND.half * STUD} fine={LAND.cell * STUD} heightAt={heightAt} where={onLand} />
+        <Edge />
         <Levels of={levels} />
       </group>
       <Brickwork of={parts.get('mouth') ?? NOTHING} />
       <mesh geometry={ROUND_THE_MOUTH} material={DARK} position={[CHAMBERS.turning.x * STUD, heightOf(11) / 2, (INNER - 1) / 2 * STUD]} />
-      <DayOnTheLake />
       <Suspense fallback={null}>
         <InstancedProp url={POLE.model} painted nodes={POLES} />
         <InstancedProp url={urlOf(WHEEL)} painted nodes={WHEELS} />
@@ -251,14 +277,10 @@ export default function JewelDeeps({ ground, over }: { ground?: Ref<THREE.Group>
             <group name="the hill over it" ref={over}>
               <Land half={LAND.half * STUD} fine={LAND.cell * STUD} heightAt={heightAt} where={overMine} />
             </group>
-            <Plain half={LAND.half * STUD} y={0} />
             <Track middle={wayIn} long={(LAND.half - 6) * STUD - FROM} heightAt={lies} />
             <Track middle={upTheHill} long={(PATH_LONG - BRANCHES) * STUD} heightAt={liesOver} broad={1.5} />
             <Brickwork of={parts.get('open') ?? NOTHING} />
-            <Suspense fallback={null}>
-              <InstancedProp url="/assets/props/scenery/l347100.glb" nodes={WOODS.tall} />
-              <InstancedProp url="/assets/props/scenery/l243500.glb" nodes={WOODS.low} />
-            </Suspense>
+            <Woods />
           </>
         )}
         deep={(

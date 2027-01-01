@@ -103,7 +103,7 @@ export default function MainMenu() {
             </Button>
           )}
           <Button kind={canGoOn ? undefined : 'main'} mark="sword" large onClick={beginAnew}>Begin a new tale</Button>
-          {save && rankOf(save) === TOP_RANK && <Button mark="crown" large disabled={busy} onClick={() => beginNewGamePlus(save)}>Begin New Game+</Button>}
+          {save && (rankOf(save) === TOP_RANK || save.war?.ending) && <Button mark="crown" large disabled={busy} onClick={() => beginNewGamePlus(save)}>Begin New Game+</Button>}
           <Button mark="cog" large onClick={() => push('options')}>Options</Button>
           <Button mark="book" large onClick={() => push('help')}>How to play</Button>
           <Button mark="people" large onClick={() => push('credits')}>Credits</Button>

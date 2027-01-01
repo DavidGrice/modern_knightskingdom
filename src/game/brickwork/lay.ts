@@ -97,7 +97,7 @@ export function heap(
 
 /** those of the bricks, course on course, that something holds: the lowest on their `stem`, and whatever is over or under one that is
  *  held */
-function held(courses: readonly (readonly Brick[])[], stem: (x: number, z: number) => boolean): Brick[] {
+export function held(courses: readonly (readonly Brick[])[], stem: (x: number, z: number) => boolean = () => true): Brick[] {
   const key = ([x, z]: readonly [number, number]) => `${x} ${z}`;
   const on = courses.map((bricks) => new Map(bricks.flatMap((brick) => studsUnder(brick).map((stud) => [key(stud), brick] as const))));
   const lowest = courses.findIndex((bricks) => bricks.length), first = courses[lowest]?.filter((brick) => studsUnder(brick).some(([x, z]) => stem(x, z)));
@@ -111,6 +111,21 @@ function held(courses: readonly (readonly Brick[])[], stem: (x: number, z: numbe
     }
   }
   return courses.flatMap((bricks) => bricks.filter((brick) => course.has(brick)));
+}
+
+/** ...and the same of bricks that lie at any height, as whatever is built of more than one kind of them: those that hang together with
+ *  what `stands` by itself */
+export function hanging(bricks: readonly Brick[], stands: (brick: Brick) => boolean): Brick[] {
+  const high = ({ what }: Brick): number => Math.round(measured(what)[1] / 3.2), key = (up: number, x: number, z: number): string => `${up} ${Math.floor(x)} ${Math.floor(z)}`;
+  const feet = new Map<string, Brick>(), tops = new Map<string, Brick>();
+  for (const brick of bricks) for (const [x, z] of studsUnder(brick)) { feet.set(key(brick.at[1], x, z), brick); tops.set(key(brick.at[1] + high(brick), x, z), brick); }
+  const those = new Set(bricks.filter(stands));
+  for (const brick of those) for (const [x, z] of studsUnder(brick)) {
+    const over = feet.get(key(brick.at[1] + high(brick), x, z)), under = tops.get(key(brick.at[1], x, z));
+    if (over) those.add(over);
+    if (under) those.add(under);
+  }
+  return bricks.filter((brick) => those.has(brick));
 }
 
 /** the studs a brick covers, each by its north-west corner */

@@ -1,8 +1,10 @@
 'use client';
 import { Suspense } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
-import { skyOver } from '@/game/data/skies';
+import { hasSkyOver } from '@/game/data/skies';
 import { KEEP_SITE_ID } from '@/game/sites/sites';
+import Country from '../realm/Country';
+import { useIsHomeAbout } from '../realm/useAbout';
 import Terrain from './Terrain';
 import { GameSky } from './Sky';
 import DayNight from './DayNight';
@@ -12,6 +14,7 @@ import FpsMeter from './FpsMeter';
 import PerfMeter from './PerfMeter';
 import Weather from './Weather';
 import { FireSound } from './Crackle';
+import Music from './Music';
 import Wildlife from './Wildlife';
 import AmbientWildlife from './AmbientWildlife';
 import ResourceNodes from './ResourceNodes';
@@ -61,6 +64,7 @@ import Bolts from '../combat/Bolts';
 import ArenaSpawner from '../combat/ArenaSpawner';
 import ChallengeRunner from '../combat/ChallengeRunner';
 import SettlementRaidRunner from '../combat/SettlementRaidRunner';
+import Allies from '../combat/Allies';
 import HideoutAssaultRunner from '../combat/HideoutAssaultRunner';
 import Roads from '../encounters/Roads';
 import AiRuntime from '@/ai/AiRuntime';
@@ -69,7 +73,8 @@ import AIPerceptionGizmos from '@/ai/debug/AIPerceptionGizmos';
 export default function GameWorld() {
   const buildMode = useGameStore((s) => s.buildMode);
   const destination = useGameStore((s) => s.destination);
-  const sky = skyOver(destination);
+  const isHomeAbout = useIsHomeAbout(); // whether the player is at home, or can see it from where they are
+  const hasSky = hasSkyOver(destination);
 
   return (
     <>
@@ -80,22 +85,19 @@ export default function GameWorld() {
       <Lights />
       <Weather />
       <FireSound />
+      <Music />
       <Wildlife />
       {/* Wave 53 (E1) — the real Agent-driven songbird flock; home-meadow
-          only, same gate Merchant/StarterVillage/MerchantCamp already use
-          below. Self-wrapped in its own Suspense (see its own file), so it
+          only, same gate Merchant/StarterVillage/MerchantCamp use below. Self-wrapped in its own Suspense (see its own file), so it
           needs no outer boundary here, same as Wildlife above. */}
-      {!destination && <AmbientWildlife />}
+      {isHomeAbout && <AmbientWildlife />}
       <Suspense fallback={null}>
-        {sky && <GameSky variant={sky} />}
+        {hasSky && <GameSky />}
       </Suspense>
-      {/* Wave 18 #5 · home-only environment pieces, gated at THIS mount site
-          rather than with an internal `if (destination) return null` —
-          Terrain owns its own useFrame (seasonal tint + water scroll), and a
-          real unmount is what actually tears that down instead of leaving it
-          ticking behind a hidden mesh. See PROJECT_CONTEXT.md's "Instance
-          separation" note for the full render-guarantee this completes. */}
-      {!destination && <Terrain />}
+      {/* the open country, all round the homestead and under it, and what of the homestead's own ground lies on that: the hills,
+          the pond, the brook. (Terrain owns its own useFrame, for its water: a real unmount is what tears that down.) */}
+      <Country />
+      {isHomeAbout && <Terrain />}
       <ResourceNodes />
       <Grounds />
       <SiteAssembly siteId={KEEP_SITE_ID} />
@@ -116,19 +118,19 @@ export default function GameWorld() {
       </Suspense>
       <Suspense fallback={null}>
         <Npc />
-        {!destination && <Merchant />}
+        {isHomeAbout && <Merchant />}
         <Villagers />
         <Defenders />
-        {!destination && <PostLadders />}
+        {isHomeAbout && <PostLadders />}
         <DepositFloaties />
-        {!destination && <Road />}
+        {isHomeAbout && <Road />}
         {/* real simulation, not decoration — its useFrame drives actual
             raid-defense fire/detonation via siege.ts and renders nothing
             itself, so there is no GPU cost to save by gating it; only the
             tick would be lost, silently disabling home defense while away */}
         <Emplacements />
-        {!destination && <StarterVillage />}
-        {!destination && <MerchantCamp />}
+        {isHomeAbout && <StarterVillage />}
+        {isHomeAbout && <MerchantCamp />}
         <Roads />
         <Scenery />
         <CedricCamp />
@@ -191,6 +193,7 @@ export default function GameWorld() {
           ChallengeRunner just above — ticks rival raids against a founded
           settlement (game/settlementRaid.ts). */}
       <SettlementRaidRunner />
+      <Allies />
       {/* G-16a · the same again, for the storming of an outlaw band's camp (game/hideoutAssault.ts) */}
       <HideoutAssaultRunner />
       {/* G-16b · and the siege of a band's stronghold, which hands on to that storm at its breach (game/strongholdSiege.ts) */}

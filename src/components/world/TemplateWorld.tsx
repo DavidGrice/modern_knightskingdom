@@ -1,65 +1,31 @@
 'use client';
-// The landscape of the place the player is visiting, drawn while they are there and not before: a bake (game/templateBake.ts),
-// a place or a challenge ground that the game has laid itself (components/places/), or what the Crypt and the arena draw of
-// their own. (What stands about in it is Scenery.tsx's, the light over it DayNight.tsx's.)
-import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentType, type Ref } from 'react';
-import * as THREE from 'three';
-import { forgetModel, useModel } from '@/game/models';
+// Where the player is, as far as that is another place than the homestead. The places of the realm lie there all the time
+// (components/realm/Lands.tsx): there is no more to do here than to say that they stand in one. What is behind a door of its own is
+// drawn while they are in there and not before: a challenge ground that the game has laid (components/places/), the Crypt, the
+// arena. (What stands about in a place is Scenery.tsx's, the light over it DayNight.tsx's.)
+import { useLayoutEffect } from 'react';
+import { isFree } from '@/game/garrisons';
+import { layTown } from '@/game/growing';
 import { useGameStore } from '@/game/store/gameStore';
-import { isChallengeGround, isOwnPlace, WORLD_DESTINATION_BY_ID, type WorldDestination } from '@/game/data/worlds';
+import { isChallengeGround, WORLD_DESTINATION_BY_ID, type WorldDestination } from '@/game/data/worlds';
 import { arenaState } from '@/game/arena';
-import { layWoods } from '@/game/atlas/atlas';
-import { visitedBake } from '@/game/templateBake';
-import { destinationGroundY, getMountedRegion, homeGroundY, sampleTemplateGroundY, visitedValley } from '@/game/ground';
+import { destinationGroundY, getMountedRegion, homeGroundY, isLaid, sampleTemplateGroundY, standIn, visitedValley } from '@/game/ground';
+import { inRealm } from '@/game/realm/plan';
 import ChallengeGround from '../places/ChallengeGround';
-import JewelDeeps from '../places/JewelDeeps';
-import QueensGardens from '../places/QueensGardens';
+import Lands from '../realm/Lands';
 import DungeonScene from './DungeonScene';
 import ArenaScene from './ArenaScene';
-import { useVisitedGround } from './useGround';
+import { useGroundVersion } from './useGround';
 import { exposeDebug } from '@/lib/debugHooks';
-import { disposeObject3D } from '@/lib/disposeObject3D';
 
-function Bake({ dest }: { dest: WorldDestination }) {
-  const scene = useModel(dest.model);
-  const { land, rest, trees } = useMemo(() => visitedBake(scene, dest), [scene, dest]);
-  const ground = useRef<THREE.Group>(null);
-  useVisitedGround(dest.id, ground);
-  useLayoutEffect(() => { useGameStore.getState().bringPlotIn(dest.id); }, [dest.id]);
-  useLayoutEffect(() => { layWoods(dest.id, trees); }, [dest.id, trees]);
-  // A place they leave lets go of all it had on the graphics card (some 1.7 MB of it stayed there after every visit once:
-  // lib/disposeObject3D.ts), and of its file: a journey round the realm would keep every one of them.
-  useEffect(() => () => {
-    disposeObject3D(land);
-    disposeObject3D(rest);
-    forgetModel(dest.model);
-  }, [land, rest, dest.model]);
+/** (built anew on every visit) */
+function BehindADoor({ dest }: { dest: WorldDestination }) {
   return (
-    <>
-      {/* the ground there, and nothing else: whoever walks into anything in here stands on top of it */}
-      <group ref={ground}><primitive object={land} /></group>
-      <primitive object={rest} />
-    </>
+    <group key={dest.id} position={[dest.origin.x, 0, dest.origin.z]}>
+      {dest.id === 'dungeon' ? <DungeonScene /> : dest.id === 'arena' ? <ArenaScene envId={arenaState.env} />
+        : isChallengeGround(dest.id) && <ChallengeGround dest={dest} />}
+    </group>
   );
-}
-
-/** the places the game has laid itself */
-const OWN: Record<string, ComponentType<{ ground: Ref<THREE.Group>; over: Ref<THREE.Group> }>> = { 'queens-gardens': QueensGardens, 'jewel-deeps': JewelDeeps };
-
-function OwnPlace({ id }: { id: string }) {
-  const ground = useRef<THREE.Group>(null), over = useRef<THREE.Group>(null), Place = OWN[id];
-  useVisitedGround(id, ground, over);
-  return <Place ground={ground} over={over} />;
-}
-
-function TemplateWorldRoot({ dest }: { dest: WorldDestination }) {
-  const at = [dest.origin.x, 0, dest.origin.z] as const;
-  // built anew on every visit, and with no plot in it to claim
-  if (dest.id === 'dungeon') return <group position={at}><DungeonScene /></group>;
-  if (dest.id === 'arena') return <group position={at}><ArenaScene envId={arenaState.env} /></group>;
-  if (isChallengeGround(dest.id)) return <group position={at}><ChallengeGround key={dest.id} dest={dest} /></group>;
-  if (isOwnPlace(dest.id)) return <group position={at}><OwnPlace key={dest.id} id={dest.id} /></group>;
-  return <group position={at}><Bake key={dest.id} dest={dest} /></group>;
 }
 
 // debug/test access only: a live check asks the ground itself how high it is
@@ -68,7 +34,18 @@ exposeDebug('__kkworld', {
 });
 
 export default function TemplateWorld() {
-  const destination = useGameStore((s) => s.destination);
-  const dest = destination ? WORLD_DESTINATION_BY_ID[destination] : null;
-  return dest ? <TemplateWorldRoot dest={dest} /> : null;
+  const destination = useGameStore((s) => s.destination), laid = useGroundVersion();
+  // (a place behind a door lays its own ground as it comes: useVisitedGround)
+  useLayoutEffect(() => { if (inRealm(destination)) standIn(destination); }, [destination]);
+  // a plot that lies where nobody can get to it is brought down into the valley as soon as they come there
+  useLayoutEffect(() => { if (destination && isLaid(destination)) useGameStore.getState().bringPlotIn(destination); }, [destination, laid]);
+  // ...and then what is built there for the phase that it is in, or is growing to, is set out (game/growing.ts)
+  const phase = useGameStore((s) => { const it = destination ? s.settlements[destination] : undefined; return it && isFree(it) ? Math.max(it.growthTier ?? 0, it.growing?.to ?? 0) : -1; });
+  useLayoutEffect(() => { if (phase >= 0) layTown(destination); }, [destination, laid, phase]);
+  return (
+    <>
+      <Lands />
+      {!inRealm(destination) && <BehindADoor dest={WORLD_DESTINATION_BY_ID[destination!]} />}
+    </>
+  );
 }

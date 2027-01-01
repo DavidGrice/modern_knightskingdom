@@ -13,7 +13,7 @@
 import { useGameStore } from './store/gameStore';
 import { useEnemyStore } from './combat';
 import { onSessionReset } from './store/sessionHooks';
-import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST } from './data/world';
+import { CEDRIC_REVEAL_QUEST, inCedricsCamp } from './data/world';
 import { CEDRIC_SIEGE_TIER, difficultyState } from './difficulty';
 import { exposeDebug } from '@/lib/debugHooks';
 import { registerMajorEvent } from './majorEvents';
@@ -44,7 +44,7 @@ const CEDRIC_JAILBREAK_COOLDOWN_DAYS = 3;
  *  dead" to "currently jailed" — see storySlice.ts's freeCedric/
  *  markCedricDefeated) and the cooldown since his capture having elapsed. */
 export function cedricJailbreakAllowed(st: GameState): boolean {
-  return st.defeatedCedric && st.dayCount - st.cedricCapturedAtDay >= CEDRIC_JAILBREAK_COOLDOWN_DAYS;
+  return st.defeatedCedric && !st.war.ending && st.dayCount - st.cedricCapturedAtDay >= CEDRIC_JAILBREAK_COOLDOWN_DAYS;
 }
 
 /** cross-component signalling, same pattern as dragonAir/raiderRamState */
@@ -87,12 +87,14 @@ export function cedricFinalStandReady(st: GameState): boolean {
  *  flavor text. */
 export function startCedricDuel(st: GameState): boolean {
   const finalStand = cedricFinalStandReady(st);
-  useEnemyStore.getState().spawn('cedric', CEDRIC_CAMP.x, CEDRIC_CAMP.z + 1.5, false, undefined, false, finalStand);
+  const cedric = inCedricsCamp(0, 1.5);
+  useEnemyStore.getState().spawn('cedric', cedric.x, cedric.z, false, undefined, false, finalStand);
   if (finalStand) {
     cedricWarState.finalStandActive = true;
     cedricWarState.reinforced = false;
-    useEnemyStore.getState().spawn('gilbert', CEDRIC_CAMP.x + 2, CEDRIC_CAMP.z - 1, false);
-    useEnemyStore.getState().spawn('bandit', CEDRIC_CAMP.x - 2, CEDRIC_CAMP.z - 1.5, false);
+    const [gilbert, bandit] = [inCedricsCamp(2, -1), inCedricsCamp(-2, -1.5)];
+    useEnemyStore.getState().spawn('gilbert', gilbert.x, gilbert.z, false);
+    useEnemyStore.getState().spawn('bandit', bandit.x, bandit.z, false);
   }
   return finalStand;
 }

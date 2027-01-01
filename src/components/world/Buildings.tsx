@@ -18,16 +18,29 @@ import { isBuilt, isDoorLike, type PlacedBuilding } from '@/game/types';
 import { groupBy } from '@/lib/groupBy';
 import { same } from '@/lib/same';
 import Campfire from './Campfire';
+import Chapel from './Chapel';
 import ConstructionSite from './ConstructionSite';
 import Engine from './Engine';
 import { InstancedPiece } from './InstancedProps';
+import { usePlacesAbout } from '../realm/useAbout';
 import JailModel from './JailModel';
 import LitWindows, { glowOf, somebodyIn } from './LitWindows';
 import { Jail, Opening, Quintain } from './MovingPieces';
 import Piece from './Piece';
 import { WeaponRail } from './Rail';
+import RavenTower from './RavenTower';
 import Torch from './Torch';
 import { useWorldFrame } from './useWorldFrame';
+import Lantern from './Lantern';
+import Paddock from './Paddock';
+import River, { Moat } from './River';
+import RiverLight from './RiverLight';
+import TownFountain from './TownFountain';
+import TradeShip from './TradeShip';
+import Watermill from './Watermill';
+import SwanPond from './SwanPond';
+import Waterfall from './Waterfall';
+import Windmill from './Windmill';
 import { FarmPlot, MarketStall, Smithy } from './Workplaces';
 
 /** Where a piece is told from: a destination may be drawn in a frame of its own, which is moved to its `origin`
@@ -40,6 +53,20 @@ const NOWHERE_ELSE = { x: 0, z: 0 };
 const OWN: Readonly<Record<string, (b: PlacedBuilding) => ReactNode>> = {
   campfire: () => <Campfire />,
   forge: () => <Smithy />,
+  chapel: (b) => <Chapel {...b} />,
+  raven_tower: () => <RavenTower />,
+  windmill: ({ id }) => <Windmill id={id} />,
+  swan_pond: ({ id }) => <SwanPond id={id} />,
+  paddock: () => <Paddock />,
+  town_fountain: () => <TownFountain />,
+  lantern: () => <Lantern />,
+  river: () => <River />,
+  river_end: () => <River end />,
+  moat: () => <Moat />,
+  watermill: () => <Watermill />,
+  waterfall: () => <Waterfall />,
+  trade_ship: () => <TradeShip />,
+  lighthouse: () => <RiverLight />,
   torch: () => <Torch />,
   market_stall: () => <MarketStall />,
   weapons_rack: () => <WeaponRail />,
@@ -172,10 +199,9 @@ function PiecesOf({ world, origin }: { world: string | null } & From) {
   );
 }
 
-/** the pieces of the world the player is in, unless that is drawn in a frame of its own */
+/** the pieces of the place the player is in, and of those they can see from there, but for what is drawn in a frame of its own */
 export default function Buildings() {
-  const destination = useGameStore((s) => s.destination);
-  return !SCOPED_DESTINATIONS.has(destination ?? '') && <PiecesOf world={destination ?? null} origin={NOWHERE_ELSE} />;
+  return usePlacesAbout().filter((world) => !SCOPED_DESTINATIONS.has(world ?? '')).map((world) => <PiecesOf key={world} world={world} origin={NOWHERE_ELSE} />);
 }
 
 /** ...and those of one that is (Stage 1, 2026-08-20): mounted in that frame */

@@ -5,7 +5,7 @@ import { pickWith } from '@/lib/rng';
 import { worldEnv } from '../env';
 import { majorEventOn } from '../majorEvents';
 import { playerState } from '../playerState';
-import { callOut } from '../subtitles';
+import { callAs, folkSpeaks } from '../voices';
 import { addFolk, gesture, go, removeFolk } from './folk';
 import { deedsSoFar, freshNews, newsOf } from './news';
 import { hail, roadNow } from './now';
@@ -47,7 +47,7 @@ let about: Passer[] = [], next = 3;
 export const isMet = (world: string | null, f: Folk): boolean => away(f) <= GREETS && !playerState.riding && !unseen(world, f);
 export function greet(f: Folk, words: string, rnd: () => number = Math.random): void {
   gesture(f, rnd() < 0.5 ? 'anim_r_greet1' : 'anim_r_greet2', 1.8);
-  callOut(f.name, words);
+  callAs(folkSpeaks(f.name, f.look), words, { at: f });
 }
 
 export function forgetPassers(): void {

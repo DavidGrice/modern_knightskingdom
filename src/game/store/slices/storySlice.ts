@@ -1,13 +1,14 @@
 // CLN-07 · the store's story slice: allegiance and reputation, the guilds, Cedric's and Leo's arcs, lore,
 // and the dragons' and Cedric's sieges — and (G-06) what raiders got away with.
 import type { Alliance, ItemId } from '../../types';
-import { NPC_BY_ID, sideQuestBlocker, sideQuestsOf } from '../../data/npcs';
+import { NPC_BY_ID, errandById, sideQuestBlocker } from '../../data/npcs';
 import { GUILD_BY_ID, guildEligible, guildRankIndex, SWITCH_TITHE } from '../../data/guilds';
 import { ITEMS } from '../../data/items';
 import { rankFromTotalLevel, totalSkillLevel } from '../../data/ranks';
 import { audio } from '@/lib/audio';
 import { aName } from '@/lib/words';
 import { ALLEGIANCE_MAX, ALLEGIANCE_MIN, allegianceTier } from '../../data/allegiance';
+import { CEDRIC_BLEEDS_AT } from '../../data/war';
 import { CAMPAIGN, CAMPAIGN_BEATS } from '../../data/campaign';
 import { SET_PLANS } from '@/lib/setBuild';
 import { BUILDABLES } from '../../data/buildables';
@@ -367,7 +368,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       // needsAlliance:'leo', actually requires it) — so this checks the real
       // gate under the NEW alliance rather than guessing a fixed npcId list.
       const activeDef = st.sideQuest
-        ? sideQuestsOf(st.sideQuest.npcId).find((q) => q.id === st.sideQuest!.questId) : null;
+        ? errandById(st.sideQuest.npcId, st.sideQuest.questId) : null;
       const stillValid = !!activeDef
         && !sideQuestBlocker(
           activeDef, st.completedSideQuests, st.completedQuests, st.allegiance, 'cedric',
@@ -445,6 +446,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
         dirty: true,
       });
       st.recordEvent(routed ? 'cedricRouted' : 'cedricLeft');
+      if (routed) st.swayPlace(CEDRIC_BLEEDS_AT, 'cedricBeaten', st.alliance === 'leo' ? 'leo' : 'own');
       get().checkDeeds();
     },
 

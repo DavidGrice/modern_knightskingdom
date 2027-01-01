@@ -35,7 +35,7 @@ import {
 import type { WaveDeps } from './waveDefense';
 import { eventOf } from '@/components/hud/eventWords';
 import { gameClock } from './clock';
-import { yawTo } from './facing';
+import { inFrontOf, yawTo } from './facing';
 
 // G-15a · the outlaw bands' hideouts. (With both at nothing everything is as it was: hideouts.golden.test.ts.)
 
@@ -781,7 +781,7 @@ describe('the travel map', () => {
     begin();
     useGameStore.setState({ completedQuests: ['knights_arms'] });
     game().travelTo('template-05', 'cedric_camp');
-    expect([game().destination, game().discoveredPois, land()!.z]).toEqual(['template-05', ['cedric_camp'], CEDRIC_CAMP.z - 2.4]);
+    expect([game().destination, game().discoveredPois, land()!.z]).toEqual(['template-05', ['cedric_camp'], inFrontOf(CEDRIC_CAMP).z]);
 
     begin();
     game().travelTo('challenge-2', 'challenge-2_richard');
@@ -830,7 +830,7 @@ describe('the sites', () => {
   it('are sound, two of them, for two bands', () => {
     expect(validateGameData()).toEqual([]);
     expect(new Set(HIDEOUTS.map((h) => h.band)).size).toBe(2);
-    expect(HIDEOUTS.map((h) => Object.values(hideoutSpot(h)).map(Math.round))).toEqual([[1595, 1025], [2444, 1072]]);
+    expect(HIDEOUTS.map((h) => Object.values(hideoutSpot(h)).map(Math.round))).toEqual([[1147, 1165], [-120, 1744]]);
   });
 
   it("may not lie in Cedric's world, where a settlement can be, at a challenge ground, at each other's, or on top of anyone", () => {

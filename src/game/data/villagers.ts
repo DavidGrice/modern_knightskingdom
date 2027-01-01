@@ -17,6 +17,14 @@ import type { MeleeWeaponId } from './weapons';
 export const VILLAGER_NAMES = [
   'Cuthbert', 'Edda', 'Godwin', 'Hilda', 'Osric', 'Wynn',
 ];
+/** ...and of those who come once life is good (newcomers.ts), at home and in the settlements */
+export const LATER_NAMES = [
+  'Alfred', 'Berta', 'Cynric', 'Dunna', 'Edgar', 'Freda', 'Harold', 'Judith', 'Kenric', 'Mildred', 'Oswin', 'Tetta', 'Swithin', 'Elfrida', 'Wystan',
+  'Aldith', 'Bartle', 'Bennet', 'Cateline', 'Denise', 'Ebba', 'Edwin', 'Emeline', 'Everard', 'Felise', 'Gilda', 'Hamon', 'Hobb', 'Lettice', 'Lora',
+  'Magnus', 'Martin', 'Milo', 'Muriel', 'Nesta', 'Olive', 'Parnell', 'Ralf', 'Sabin', 'Selwin', 'Ulric', 'Yvette', 'Aylmer', 'Botolf', 'Dudda',
+  'Estrild', 'Hereward', 'Ingrith', 'Norman', 'Orrin', 'Amice', 'Averil', 'Bardolf', 'Clement', 'Dowsabel', 'Eadgyth', 'Godiva', 'Golda', 'Hesper', 'Idonea',
+  'Isolda', 'Kinna', 'Lucan', 'Maude', 'Milburga', 'Nigel', 'Reynold', 'Serle', 'Simond', 'Tibalt', 'Turstin', 'Umfrey',
+];
 
 // Working hours (shipped 2026-07-20): a workaday folk hour, not a night
 // shift — villagers down tools once dusk properly sets in and pick back up
@@ -100,9 +108,13 @@ export function strollPoint(v: Pick<Villager, 'id' | 'world'>, claimedWorlds: Re
   };
 }
 
-/** The world a villager lives in: their settlement's, or null for the homestead. The homestead alone keeps a watch
- *  (tradesFor), so a settler sworn a defender in a save from before that rule lives at home with the rest of it. */
-export const livesIn = (v: Pick<Villager, 'job' | 'world'>): string | null => (v.job === 'defender' ? null : v.world ?? null);
+/** The world a villager lives in: their settlement's, or null for the homestead. Guards come from the homestead alone
+ *  (tradesFor), so a settler sworn a defender in a save from before that rule lives at home with the rest of them; but one of
+ *  them can be sent to keep watch in a settlement, and lives there for as long. */
+export const livesIn = (v: Pick<Villager, 'job' | 'world' | 'garrison'>): string | null => (v.job === 'defender' ? v.garrison ?? null : v.world ?? null);
+
+/** whether somebody is one of the guards of the homestead, and is there: none who keeps watch in a settlement */
+export const guardsHome = (v: Pick<Villager, 'job' | 'garrison'>): boolean => v.job === 'defender' && !v.garrison;
 
 
 interface JobDef {
@@ -219,7 +231,7 @@ export function villagerRequirement(n: number): { beds: number; buildings: numbe
   return { beds: n, buildings: 3 + n * 2 };
 }
 
-export const MAX_VILLAGERS = 6;
+export const MAX_VILLAGERS = 12;
 
 /** F-18 · the homestead's own folk. A settlement's residents share the roster (their `world` is its destination) but
  *  live there: MAX_VILLAGERS and villagerRequirement count these alone, or founding the three settlements (nine

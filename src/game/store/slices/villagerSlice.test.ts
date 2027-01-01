@@ -73,14 +73,14 @@ describe('the homestead roster counts the homestead', () => {
     expect(game().inventory.wood).toBe(0);
   });
 
-  it('still stops at six at home', () => {
+  it('stops at twelve at home', () => {
     foundAll();
-    homeFolk(6); // the cap is not raised here (settlement caps are G-23's)
+    homeFolk(12);
     homeBuildings(20, 40);
     useGameStore.setState({ inventory: { ...game().inventory, wood: 6 } });
     game().checkVillagerArrival();
     game().recruitVillageFolk('farmer_alric');
-    expect(homeVillagers(game().villagers)).toHaveLength(6);
+    expect(homeVillagers(game().villagers)).toHaveLength(12);
     expect(game().inventory.wood).toBe(6);
   });
 });

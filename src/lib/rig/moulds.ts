@@ -59,7 +59,8 @@ const PIECES: Partial<Record<Mould, Pieces>> = {
   bolt: (low) => (low.z > 4.8 ? 'metal' : 'own'),
   horns: () => 'metal',
   // (but for the picture on each)
-  helmet: () => 'metal',
+  // the visor; the plume behind it keeps its red
+  helmet: (low, high) => (low.x > -0.9 && high.x < 0.9 && high.z < -7.5 ? 'own' : 'metal'),
   lionshield: () => 'metal',
   knightly: () => 'bare',
   gilded: () => 'bare',

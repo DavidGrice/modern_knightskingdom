@@ -2,13 +2,16 @@
 // inside the component; it takes the five refs of the component's it used — the player's position, velocity, facing,
 // footing and the talk cooldown — from `ctx`). One branch per kind of target (types.ts's InteractKind).
 import * as THREE from 'three';
+import { comeBy } from '../realm/challengeGates';
 import { useGameStore } from '@/game/store/gameStore';
 import { BUILDABLE_BY_ID, sizeFor } from '@/game/data/buildables';
 import {
   EYE_HEIGHT,
 } from '@/game/data/world';
 import { audio } from '@/lib/audio';
+import { traderGreets } from '../villageVoices';
 import { worldEnv } from '@/game/env';
+import { helpFor } from '@/game/ravenTower';
 import { fishingState, startFishing } from '@/game/fishing';
 import { ridingState, mountHorse, dismountHorse, canStable } from '@/game/riding';
 import { broughtTo, ledOut } from '@/game/stalls';
@@ -34,12 +37,15 @@ import { postLadders } from '../guardPost';
 import { campaignGateWorked, campaignPieceSet } from '@/game/campaign';
 import { workGate } from '@/game/castleGates';
 import { setAlight } from '@/game/hideoutAssault';
+import { castleAct } from '@/game/castleSiege';
+import { battleAct } from '@/game/lastBattle';
 import { siegeAct } from '@/game/strongholdSiege';
 import { bind } from '@/game/prisoners/bind';
 import { talkToPrisoner } from '@/game/prisoners/fate';
 import { isCaptainOut } from '@/game/combat/captain';
 import { endTilt, tiltOffer } from '../tilt/lists';
 import { gameClock } from '../clock';
+import { doDeed } from '../wilds/deeds';
 
 /** J49 · the most hammer swings any one piece can ask for. At the construct
  *  hold's duration (findTarget.ts) that is a bit over half a minute for the Grand Keep, and
@@ -76,10 +82,12 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     st.loseLed('let go', isCaptainOut);
   } else if (t.kind === 'prisoner') {
     talkToPrisoner(Number(t.id));
+  } else if (t.kind === 'deed') {
+    doDeed(t.id, st);
   } else if (t.kind === 'chess') {
     st.setPanel('chess');
   } else if (t.kind === 'merchant') {
-    audio.play('villager', 0.8, false);
+    traderGreets();
     st.setPanel('shop');
   } else if (t.kind === 'station') {
     st.openStationMenu(t.station as 'workbench' | 'forge' | 'campfire');
@@ -240,6 +248,13 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     st.enterInterior(t.id);
   } else if (t.kind === 'interior_exit') {
     st.exitInterior();
+  } else if (t.kind === 'vigil') {
+    st.keepVigil();
+  } else if (t.kind === 'raven_help') {
+    const help = helpFor(st, worldEnv.dayCount);
+    if (help) st.sendForHelp(help.world);
+  } else if (t.kind === 'lore') {
+    st.openLore(t.id === 'ravens' ? 'ravens' : 'late');
   } else if (t.kind === 'chest') {
     st.openTreasureChest();
   } else if (t.kind === 'collect_taxes') {
@@ -306,6 +321,9 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     }
   } else if (t.kind === 'travel_board') {
     st.setPanel('travel');
+  } else if (t.kind === 'challenge_gate') {
+    st.travelTo(t.id);
+    if (useGameStore.getState().destination === t.id) comeBy(t.id);
   } else if (t.kind === 'travel_return') {
     st.returnHome();
   } else if (t.kind === 'construct') {
@@ -322,7 +340,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
   } else if (t.kind === 'torch') {
     setAlight(t.id); // G-16a
   } else if (t.kind === 'siege') {
-    siegeAct(t.id); // G-16b
+    (t.id.startsWith('castle:') ? castleAct : t.id.startsWith('battle:') ? battleAct : siegeAct)(t.id); // G-16b
   } else if (t.kind === 'workshop') {
     st.setPanel('workshop');
   } else if (t.kind === 'set_part') {

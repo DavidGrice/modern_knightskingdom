@@ -11,13 +11,15 @@ import { hasTrait, traitsForJob, traitSlots, traitsOwnedInJob } from '@/game/dat
 import { DEFENDER_ORDERS, setDefenderOrder } from '@/game/data/defenderOrders';
 import { goodName } from '@/game/data/items';
 import { KEEP_SOCKETS } from '@/game/data/keep';
+import { stationsOn } from '@/game/data/stations';
 import { MERCHANT_CAMP_STATION } from '@/game/data/trade';
 import { JOB_BY_ID, LOADOUT_KIND, tradesFor } from '@/game/data/villagers';
 import { defenderOrders, orderFor } from '@/game/defenders';
+import { garrisonMost, garrisonOf, isFree, nameOfPlace } from '@/game/garrisons';
 import { horses, mountOf, stabledHorses } from '@/game/riding';
 import { KEEP_SITE_ID, siteById, sitePost } from '@/game/sites/sites';
 import { useGameStore } from '@/game/store/gameStore';
-import { isBuilt, isHomeBuilding, type DefenderLoadout, type Villager } from '@/game/types';
+import { isBuilt, isHomeBuilding, type DefenderLoadout, type PlacedBuilding, type Villager } from '@/game/types';
 import { capital, counted } from '@/lib/words';
 import Readable from '../shared/Readable';
 import Choices from './Choices';
@@ -104,13 +106,27 @@ export function TamsEquipment() {
   );
 }
 
+/** the posts up on what the player has built, by the names they are chosen by */
+function postsUp(manned: readonly PlacedBuilding[]): { id: string; name: string }[] {
+  const towers = manned.filter(({ type }) => type === 'tower'), gates = manned.filter(({ type }) => type === 'lion_gate');
+  return [
+    ...towers.map(({ id }, i) => ({ id, name: `Watch tower ${i + 1}` })),
+    ...gates.flatMap((gate, i) => stationsOn(gate).map(({ id, side }) => ({ id, name: `Lion gate${gates.length > 1 ? ` ${i + 1}` : ''}, ${side < 0 ? 'left' : 'right'} tower` }))),
+  ];
+}
+
 export function WatchPage({ v }: { v: Villager }) {
   // (whom each order is for, and who rides what, are kept outside of the store)
   const [, again] = useReducer((n: number) => n + 1, 0);
-  const { stationDefender, setDefenderShift, setDefenderMount } = useGameStore.getState();
-  const towers = useGameStore((s) => s.buildings).filter((b) => b.type === 'tower' && isBuilt(b) && isHomeBuilding(b)), keep = useGameStore((s) => s.keep);
+  const { stationDefender, setDefenderShift, setDefenderMount, postGuard } = useGameStore.getState();
+  const settlements = useGameStore((s) => s.settlements), villagers = useGameStore((s) => s.villagers);
+  const manned = useGameStore((s) => s.buildings).filter((b) => stationsOn(b).length && isBuilt(b) && isHomeBuilding(b)), keep = useGameStore((s) => s.keep);
   const castle = siteById({ keep, sites: [] }, KEEP_SITE_ID), walls = castle ? KEEP_SOCKETS.filter(({ id }) => sitePost(castle, id)) : [];
-  const post = (id: string | null, name: string, mark: 'keep' | 'coin' | 'eye' | 'gate') => ({ id: id ?? 'home', name, mark, on: (v.stationId ?? null) === id, pick: () => stationDefender(v.id, id) });
+  const post = (id: string | null, name: string, mark: 'keep' | 'coin' | 'eye' | 'gate') => ({ id: id ?? 'home', name, mark, on: !v.garrison && (v.stationId ?? null) === id, pick: () => { if (v.garrison) postGuard(v.id, null); if (id || !v.garrison) stationDefender(v.id, id); } });
+  const settlement = (world: string) => {
+    const many = garrisonOf(villagers, world).length, most = garrisonMost(world, settlements[world]), isSafe = isFree(settlements[world]), on = v.garrison === world;
+    return { id: world, name: capital(nameOfPlace(world)), mark: 'flag' as const, on, not: !isSafe || many >= most, words: !isSafe ? 'Raiders are there' : `${many} of ${most} guards`, pick: () => postGuard(v.id, world) };
+  };
   const own = defenderOrders.overrides[v.id], usual = DEFENDER_ORDERS.find(({ id }) => id === defenderOrders.order)!, shift = v.shift ?? 'night';
   const ride = (horse: string | null) => { setDefenderMount(v.id, horse); again(); };
   return (
@@ -119,9 +135,9 @@ export function WatchPage({ v }: { v: Villager }) {
         <p>{own ? 'They have an order of their own, whatever you tell the others.' : `They do as all the defenders are told: ${usual.label}.`}</p>
       </Choices>
       <Choices
-        title="Post" all={[post(null, 'Round the homestead', 'keep'), post(MERCHANT_CAMP_STATION, "The merchant's camp", 'coin'), ...towers.map(({ id }, i) => post(id, `Watch tower ${i + 1}`, 'eye')), ...walls.map(({ id, name }) => post(`keep:${id}`, name, 'gate'))]}
+        title="Post" all={[post(null, 'Round the homestead', 'keep'), post(MERCHANT_CAMP_STATION, "The merchant's camp", 'coin'), ...postsUp(manned).map(({ id, name }) => post(id, name, 'eye')), ...walls.map(({ id, name }) => post(`keep:${id}`, name, 'gate')), ...Object.keys(settlements).map(settlement)]}
       >
-        {!towers.length && !walls.length ? <p>Build a Watch Tower, or raise a piece of your castle&apos;s walls, and a defender can stand on it.</p> : v.loadout === 'bow' && <p>On a tower whoever shoots is well covered.</p>}
+        {v.garrison ? <p>They keep watch at {nameOfPlace(v.garrison)}. Their order, their hours and their horse wait for them at home.</p> : !manned.length && !walls.length ? <p>Build a Watch Tower, or raise a piece of your castle&apos;s walls, and a defender can stand on it.</p> : v.loadout === 'bow' && <p>On a tower whoever shoots is well covered.</p>}
       </Choices>
       <Choices
         title="Watch" all={[

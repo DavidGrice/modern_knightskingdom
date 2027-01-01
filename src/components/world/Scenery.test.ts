@@ -20,6 +20,7 @@ vi.mock('@/components/hud/useRafPoll', async () => {
 
 import { CEDRICS_CAMP, isMade, MADE, MODELS, type SetDown } from '@/game/data/dressing';
 import { layOut } from '@/game/data/builds';
+import { CEDRICS_ENGINES } from '@/game/data/cedricsEngines';
 import { CAMP_PARTS, HIDEOUTS, HIDEOUT_AT } from '@/game/data/hideouts';
 import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD } from '@/game/data/world';
 import { WORLD_DESTINATIONS, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
@@ -28,7 +29,10 @@ import { BURN_SECONDS, campBurn, resetCampBurn } from '@/game/hideoutCamp';
 import { tendCastle } from '@/game/castleGates';
 import { CASTLE_AT } from '@/game/data/castles';
 import { worldEnv } from '@/game/env';
-import { sceneryIn } from '@/game/scenery';
+import { playerState } from '@/game/playerState';
+import { COUNTRYSIDE, sceneryIn } from '@/game/scenery';
+import { BRIDGE } from '@/game/realm/country';
+import { SIGNPOSTS } from '@/game/realm/signposts';
 import { siegeState } from '@/game/siegeCamp';
 import { useGameStore } from '@/game/store/gameStore';
 import { campPlaces, campSpot } from '@/game/strongholdSiege';
@@ -42,10 +46,13 @@ import { mountScene, type Mounted } from '@/testing/scene';
 import { kindsOf } from './Dressing';
 import Scenery from './Scenery';
 
-const [SITE] = HIDEOUTS;
+const [SITE] = HIDEOUTS, ENGINES = CEDRICS_ENGINES.flatMap(({ of }) => of).length;
+/** what stands in a place, but for what is by the roads out in the open country */
+const standsIn = (world: string | null) => sceneryIn(world).filter((it) => !COUNTRYSIDE.includes(it));
 const NOTHING = { destination: null, completedQuests: [], defeatedCedric: false, hideouts: [], dayCount: 5 };
 let mounted: Mounted | null = null;
-beforeEach(() => useGameStore.setState(NOTHING));
+beforeEach(() => { useGameStore.setState(NOTHING); Object.assign(playerState, { x: 0, z: 0 }); });
+afterEach(() => { Object.assign(playerState, { x: 0, z: 0 }); });
 afterEach(async () => {
   await mounted?.unmount();
   mounted = null;
@@ -75,7 +82,7 @@ describe('what stands about in a world', () => {
   it('is all there, each thing where it was set down and turned as it was, on the ground there', async () => {
     for (const world of [null, 'template-01', 'template-02', 'template-03', 'template-05', 'template-06', 'template-07']) {
       await visit(world);
-      const list = sceneryIn(world), where = world ?? 'home';
+      const list = standsIn(world), where = world ?? 'home';
       expect(drawn().map((things) => things.length), where).toEqual(list.map(({ of }) => kindsOf(of).alone.length + kindsOf(of).many.length));
       expect(list.map(({ of }) => kindsOf(of).many.reduce((sum, [, nodes]) => sum + nodes.length, kindsOf(of).alone.length))).toEqual(list.map(({ of }) => of.length));
       list.forEach(({ x, z, y, yaw: turn = 0, of }, i) => kindsOf(of).alone.forEach((thing: SetDown, k) => {
@@ -110,24 +117,42 @@ describe('what stands about in a world', () => {
     for (const world of [null, ...WORLD_DESTINATIONS.map(({ id }) => id)]) {
       useGameStore.setState({ destination: world });
       mounted = await mountScene(createElement(Scenery));
-      expect(mounted.scene.children, `${world}`).toHaveLength(sceneryIn(world).length);
+      expect(mounted.scene.children, `${world}`).toHaveLength(standsIn(world).length);
       await mounted.unmount();
       mounted = null;
     }
   });
 
+  it('is by the roads of the open country as one comes by there, and not all of it at once', async () => {
+    Object.assign(playerState, { x: BRIDGE.x + 100, z: BRIDGE.z });
+    await visit(null);
+    await mounted!.frames(1);
+    const near = () => mounted!.scene.children.slice(standsIn(null).length).map(({ position: { x, z } }) => [x, z]);
+    const by = (x: number, z: number) => COUNTRYSIDE.filter((it) => Math.hypot(it.x - x, it.z - z) < 420).map((it) => [it.x, it.z]);
+    expect(near()).toEqual(by(BRIDGE.x + 100, BRIDGE.z));
+    expect(near()[0]).toEqual([COUNTRYSIDE[0].x, COUNTRYSIDE[0].z]);
+    Object.assign(playerState, { x: SIGNPOSTS[7].x, z: SIGNPOSTS[7].z });
+    await mounted!.frames(1);
+    expect(near()).toEqual([[SIGNPOSTS[7].x, SIGNPOSTS[7].z]]);
+    // nor is any of it there for whoever is behind a door
+    await mounted!.change(() => useGameStore.setState({ destination: 'arena' }));
+    await mounted!.frames(1);
+    expect(drawn()).toHaveLength(0);
+  });
+
   it('comes and goes as the game does', async () => {
+    Object.assign(playerState, { x: CEDRIC_CAMP.x, z: CEDRIC_CAMP.z });
     await visit(CEDRIC_WORLD);
     const before = count(), first = drawn().length; // (his castle, and the walls)
     await mounted!.change(() => useGameStore.setState({ completedQuests: [CEDRIC_REVEAL_QUEST] }));
     await mounted!.frames(1);
-    expect(count()).toBe(before + CEDRICS_CAMP.length);
+    expect(count()).toBe(before + CEDRICS_CAMP.length + ENGINES);
     const camp = mounted!.scene.children[first], [tower] = drawn()[first];
     expect([camp.position.x, camp.position.z]).toEqual([CEDRIC_CAMP.x, CEDRIC_CAMP.z]);
     // what was there stays as it is while something is added
     await mounted!.change(() => useGameStore.setState({ defeatedCedric: true }));
     await mounted!.frames(1);
-    expect(count()).toBeGreaterThan(before + CEDRICS_CAMP.length);
+    expect(count()).toBeGreaterThan(before + CEDRICS_CAMP.length + ENGINES);
     expect(drawn()[first][0]).toBe(tower);
   });
 });
@@ -156,7 +181,7 @@ describe("a world's castle", () => {
 
 describe('what the game makes itself', () => {
   /** the box of each thing of a kind that is drawn by itself in a world */
-  const boxes = (world: string, kind: SetDown['what']) => sceneryIn(world).flatMap(({ of }, i) => (
+  const boxes = (world: string, kind: SetDown['what']) => standsIn(world).flatMap(({ of }, i) => (
     kindsOf(of).alone.flatMap((thing, k) => (thing.what === kind ? { thing, box: boxOf(drawn()[i][k]), group: drawn()[i][k] } : []))
   ));
   /** (what is laid of bricks has its colours on its corners: lib/fold.ts) */

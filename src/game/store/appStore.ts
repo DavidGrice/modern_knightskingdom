@@ -25,7 +25,10 @@ export type MapReach = 'near' | 'far';
 
 interface Settings {
   masterVolume: number;
+  /** the "Surroundings": birds, wind, rain and fires. (It was named before there was any music, and is saved by that name.) */
   musicVolume: number;
+  /** the music (lib/music.ts) */
+  scoreVolume: number;
   sfxVolume: number;
   /** G-09 · silences the ambient barks — greetings, the court's random and collision lines, the raiders' and the
    *  defenders' voices, Cedric's taunts — but never a lore line the player asks for in dialogue (lib/audio.ts) */
@@ -76,6 +79,7 @@ interface Settings {
 const DEFAULT_SETTINGS: Settings = {
   masterVolume: 0.8,
   musicVolume: 0.5,
+  scoreVolume: 0.5,
   sfxVolume: 0.9,
   muteBarks: false,
   mouseSensitivity: 0.5,

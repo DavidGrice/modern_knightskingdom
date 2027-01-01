@@ -10,7 +10,9 @@ import { standDown } from '../standDown';
 import { guardOf, softens, through, type Strike } from '../crafting/guard';
 import { suitOf, type Piece } from '../crafting/pieces';
 import { PERK_FX } from '../data/effects';
+import { vigilTimes } from '../chapel';
 import { wakeAtDawn } from '../dayRollover';
+import { worldEnv } from '../env';
 import { fortDamageReduction } from '../fort';
 import { settleRaid } from '../directors/raidSettle';
 import { captainSawYouFall, isCaptainOut } from './captain';
@@ -69,8 +71,8 @@ export function damagePlayer(amount: number, opts?: { melee?: boolean; arrow?: b
   // (what the metal does is on top of that pool too: a gold plate keeps off a spell, however much it takes off any blow)
   const guard = playersGuard(st.pieces);
   let dmg = amount * (1 - armorReduction(st.pieces, st.perks)) * through(guard, strikeOf(opts ?? {})) * (1 - fortDamageReduction());
-  // what the shield of the great hall takes off as well (mosaic/gifts.ts)
-  dmg *= st.gifts.hurtTimes * (opts?.arrow ? st.gifts.arrowTimes : 1);
+  // what the shield of the great hall takes off as well (mosaic/gifts.ts), and a night of watching in a chapel
+  dmg *= st.gifts.hurtTimes * (opts?.arrow ? st.gifts.arrowTimes : 1) * vigilTimes(st.landmarks, worldEnv.dayCount);
   if (combatState.blocking && (st.inventory.shield ?? 0) > 0 && combatState.stamina > 10) {
     // Wave 40 (A6) · a parry is a MELEE-only skill-reward on top of the
     // existing hold-block (genre-correct scope, and every ranged/caster/

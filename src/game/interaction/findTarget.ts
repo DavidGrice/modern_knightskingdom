@@ -13,9 +13,11 @@ import {
 import { NPC_BY_ID, courtHere, isNpcPresent, INTERIOR_RESIDENTS } from '@/game/data/npcs';
 import { BENCH_LABEL, PAINT_LABEL, campaignBenchTarget, campaignGateTarget, campaignPaints } from '@/game/campaign';
 import { trialRunning } from '@/game/trials';
-import { INTERIORS, doorLabelOf, pocketFor } from '@/game/data/interiors';
+import { ALTAR, INTERIORS, doorLabelOf, pocketFor } from '@/game/data/interiors';
 import { cedricFinalStandReady } from '@/game/cedricSiege';
 import { worldEnv } from '@/game/env';
+import { nameOfPlace } from '@/game/garrisons';
+import { HELP_COSTS, helpFor } from '@/game/ravenTower';
 import { useEnemyStore } from '@/game/combat';
 import { fishingState } from '@/game/fishing';
 import { ridingState, horses, horseOnOffer } from '@/game/riding';
@@ -50,10 +52,18 @@ import { crewState } from '@/game/crew';
 import { TORCH_HOLD, torchParts } from '@/game/hideoutAssault';
 import { reloading } from '@/game/siege';
 import { siegeAt } from '@/game/siegeCamp';
+import { castleSiege } from '@/game/castleState';
+import { isGathering } from '@/game/war';
+import { castleTargets } from '@/game/castleSiege';
+import { battleTargets } from '@/game/lastBattle';
 import { SIEGE_HOLD, siegeTargets } from '@/game/strongholdSiege';
+import { WORLD_DESTINATION_BY_ID } from '../data/worlds';
+import { CHALLENGE_GATES } from '../realm/challengeGates';
+import { inRealm } from '../realm/plan';
+import { byASignpost, SIGNPOSTS } from '../realm/signposts';
 import type { Target } from './types';
 import { climbTargetFor } from './climb';
-import { neighbor, neighborsWithin } from './neighbors';
+import { neighbor } from './neighbors';
 import { wayfarerFrom, wayfarers } from './wayfarers';
 import { chessTarget } from './chess';
 import { bannerToTake, roseToDraw } from './finds';
@@ -62,6 +72,7 @@ import { looseJewels } from './jewels';
 import { captives, cellmate, letGo } from './prisoners';
 import { ledOne, takesOneMore } from '@/game/prisoners/rules';
 import { postLadders } from '../guardPost';
+import { deedsHere } from '../wilds/deeds';
 
 // scratch for the facing score — requested 2026-07-31: consider() runs once per interact candidate (every
 // resource node, NPC and horse in range) and used to allocate a fresh Vector3 each call. Never stored past the
@@ -93,8 +104,6 @@ function reachRangeFor(type: string, rot: number): number {
   return Math.max(INTERACT_RANGE, Math.max(sx, sz) / 2 + PLAYER_RADIUS + 0.5);
 }
 
-/** whoever is within so many metres, on the road or one of the player's own people, may be meant when nobody is in reach */
-const PASSING_BY = 8;
 
 /** how far off the bottom of a ladder is asked about: its climb is offered from INTERACT_RANGE, the way down from its top
  *  a little farther */
@@ -225,6 +234,14 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     // every wall of 3 of the 4 rooms from a centrally-placed resident, so
     // the "Leave" fallback right below could never win anywhere inside
     // them — a real, live-verified regression fixed here.
+    // the place in a chapel where one keeps watch for a night (game/chapel.ts)
+    if (building?.type === 'chapel') {
+      const { x, z } = pocketFor(building.type, building.id);
+      if (Math.hypot(x + ALTAR.x - p.x, z + ALTAR.z - p.z) < RESIDENT_TALK_RANGE) {
+        const night = worldEnv.night > 0.45;
+        return { id: 'vigil', kind: 'vigil', duration: 1.2, actionable: night, label: night ? 'Keep watch until dawn' : 'One keeps watch here by night' };
+      }
+    }
     const resident = building ? INTERIOR_RESIDENTS[building.type] : null;
     const pocket = building && resident ? pocketFor(building.type, building.id) : null;
     const host = pocket && { x: pocket.x + resident!.localX, z: pocket.z + resident!.localZ };
@@ -319,8 +336,9 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       consider(p.x, p.z, p.y + 0.9, { id: p.id, kind: 'torch', duration: TORCH_HOLD, actionable: true, label: `Set fire to ${p.name}` });
     }
     // G-16b · a besieged stronghold's siege camp: raised, the train deployed, a crew hired or the camp struck
-    for (const s of siegeTargets(st)) consider(s.x, s.z, s.y, s.t, s.range);
+    for (const s of [...siegeTargets(st), ...castleTargets(st), ...battleTargets(st)]) consider(s.x, s.z, s.y, s.t, s.range);
     for (const { x, y, z, t } of [...looseJewels(st), ...bannerToTake(st)]) consider(x, z, y, t);
+    for (const { x, y, z, t, range } of deedsHere(st)) consider(x, z, y, t, range);
   }
   // G-14a · Richard's workbench, while his challenge waits on the next piece of the jail: before Richard himself — and
   // before it a piece of the player's own he faces and can work: the bench answers from 9.5 m about, and a site or an
@@ -379,6 +397,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (
       st.destination === CEDRIC_WORLD
       && st.completedQuests.includes(CEDRIC_REVEAL_QUEST) && !st.defeatedCedric
+      && !isGathering(st) && !castleSiege.on
       && !useEnemyStore.getState().enemies.some((e) => e.kind === 'cedric')
       && Math.hypot(CEDRIC_CAMP.x - pos.current.x, CEDRIC_CAMP.z - pos.current.z) < CEDRIC_INTERACT_RANGE
     ) {
@@ -451,9 +470,9 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (siegeAt(st.destination)) {
       return { id: 'travel_return', kind: 'travel_return', duration: SIEGE_HOLD, actionable: true, label: 'Return home and give up the siege', aside: true };
     }
-    // (whoever walks by may be a step out of reach as one speaks to them: home is a held act then, not a slip of the key)
-    const passing = wayfarers(st.destination).some((w) => within(w, PASSING_BY)) || neighborsWithin(st, p, PASSING_BY);
-    return { id: 'travel_return', kind: 'travel_return', duration: passing ? SIEGE_HOLD : 0, actionable: true, label: 'Return home', aside: true };
+    // (out of a place of the realm one walks, or takes to the road from its signpost: a stray E would have them back home from miles away)
+    if (inRealm(st.destination)) return byASignpost(st.destination, p.x, p.z) ? { id: 'signpost', kind: 'travel_board', duration: 0, actionable: true, label: 'Look at the travel map', aside: true } : null;
+    return { id: 'travel_return', kind: 'travel_return', duration: 0, actionable: true, label: 'Return home', aside: true };
   }
   const homestead = buildingsIn(st.buildings, null);
   // a worn-out tool (durability hit 0) still works, just slower — a nudge
@@ -850,6 +869,18 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
         continue;
       }
     }
+    // the ravens' tower: word from everywhere, and help for whoever is surrounded (game/ravenTower.ts)
+    if (b.type === 'raven_tower') {
+      const help = helpFor(st, worldEnv.dayCount);
+      consider(b.x, b.z, 1.4, help
+        ? { id: b.id, kind: 'raven_help', duration: 1.2, actionable: !help.not, once: true, label: help.not ?? `Send a raven for help to ${nameOfPlace(help.world)} (${HELP_COSTS} gold)` }
+        : { id: 'ravens', kind: 'lore', duration: 0, actionable: true, once: true, label: 'Ask what the ravens have brought' }, reachRangeFor(b.type, b.rot));
+      continue;
+    }
+    if (b.type === 'scribes_house') {
+      consider(b.x, b.z, 1.2, { id: 'chronicle', kind: 'lore', duration: 0, actionable: true, once: true, label: 'Read your chronicle' }, reachRangeFor(b.type, b.rot));
+      continue;
+    }
     if (b.type === 'bed') {
       const night = worldEnv.night > 0.45;
       consider(b.x, b.z, 0.6, {
@@ -891,6 +922,10 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   consider(SIGNPOST.x, SIGNPOST.z, 1.4, {
     id: 'signpost', kind: 'travel_board', duration: 0, actionable: true, label: 'Look at the travel map',
   });
+  for (const { ground, x, z } of CHALLENGE_GATES) {
+    consider(x, z, 1.6, { id: ground, kind: 'challenge_gate', duration: 0, actionable: true, label: `Go to ${WORLD_DESTINATION_BY_ID[ground].name}` });
+  }
+  for (const { place, x, z } of SIGNPOSTS) consider(x, z, 1.4, { id: `signpost ${place}`, kind: 'travel_board', duration: 0, actionable: true, label: 'Look at the travel map' });
   // (Cedric's camp interaction moved into the destination branch above —
   // Phase 20 relocated his camp to The Rival Castle, template-05)
   return best ? (best as { t: Target }).t : neighbor(st, p, looksAt) ?? along;

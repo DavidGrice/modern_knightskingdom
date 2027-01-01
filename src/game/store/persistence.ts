@@ -223,11 +223,17 @@ export const PERSISTED_FIELDS = {
   // whom they have met on the open road, and what is remembered of it there (game/encounters/)
   road:                { fresh: () => ({ met: {}, notes: {}, calm: 0 }), load: 'merge' },
   // what they have done in the places that the game has laid itself (game/gardens/, game/deeps/)
-  places:              { fresh: () => ({ maze: -1, thanked: -1, dug: {}, chess: null, beaten: [] }), load: 'merge' },
+  places:              { fresh: () => ({ maze: -1, thanked: -1, dug: {}, chess: null, beaten: [], riddles: [], taken: {}, won: [] }), load: 'merge' },
   // what has happened in the realm of late, and on which day (game/chronicle.ts)
   chronicle:           { fresh: () => [] },
   // whom the player has bound, led or in a jail (game/prisoners/)
   prisoners:           { fresh: () => [] },
+  // the word that ravens have brought (game/data/ravens.ts)
+  ravens:              { fresh: () => [] },
+  // the war between King Leo and Cedric (game/war.ts)
+  war:                 { fresh: () => ({ leans: {}, moved: [], helped: {} }), load: 'merge' },
+  // what they have done at a chapel and a tower for ravens (game/chapel.ts, game/ravenTower.ts)
+  landmarks:           { fresh: () => ({}) },
 } satisfies { [K in PersistedKey]: FieldSpec<K> };
 
 /** Every persisted key, in wire order (derived — never hand-listed). */

@@ -156,8 +156,9 @@ describe("golden: Cedric's camp guards", () => {
   it('Gilbert and a bandit at his camp, on its cooldown, while it is known, he is free and the player not his', () => {
     const at = { destination: CEDRIC_WORLD, completedQuests: [CEDRIC_REVEAL_QUEST] };
     expect(run(at).calls).toEqual([
-      ['gilbert', CEDRIC_CAMP.x + 3, CEDRIC_CAMP.z + 2, false],
-      ['bandit', CEDRIC_CAMP.x - 3, CEDRIC_CAMP.z - 2, false],
+      // (changed: his world is turned by half in the realm)
+      ['gilbert', CEDRIC_CAMP.x - 3, CEDRIC_CAMP.z - 2, false],
+      ['bandit', CEDRIC_CAMP.x + 3, CEDRIC_CAMP.z + 2, false],
     ]);
     expect(run(at).timer).toBe('reset');
     expect(run(at, 5)).toEqual({ calls: [], timer: 4 });
@@ -188,7 +189,7 @@ describe('golden: the home keep as a site, and its solids', () => {
     `);
     expect(sitesIn(game(), 'template-03')).toEqual([]);
     expect(siteSolids('template-03')).toEqual([]);
-    expect(solidsIn(null).length).toBe(sceneryIn(null).length + VILLAGE_HUTS.length + MERCHANT_CAMP_WALLS.length + siteSolids(null).length);
+    expect(solidsIn(null).length).toBe(sceneryIn(null).flatMap(({ of }) => of).length + VILLAGE_HUTS.length + MERCHANT_CAMP_WALLS.length + siteSolids(null).length);
   });
 });
 
@@ -237,6 +238,6 @@ describe('golden: the home grid round the keep', () => {
 
 describe('golden: the save', () => {
   it('its fields, in their order', () => {
-    expect(Object.keys(JSON.parse(JSON.stringify(game().toSave()))).join(' ')).toMatchInlineSnapshot(`"version character difficulty inventory xp unlocks completedQuests questProgress buildings timeOfDay dayCount sideQuest trackedQuest deeds bestiary challengeTiers plots gateOpen buildingHp reputation destination visitedWorlds discoveredPois loreSeen defeatedCedric cedricCaptures cedricCapturedAtDay alliance allegiance completedSideQuests landTier keep sites workshop builtSets falconTamed companionRecruited companion betrayedCedric betrayedLeo guild guildRanks skillTree mosaic attrSpent dyes durability marketState perks stats claimedWorlds settlements caravans cultivatedPlots waterworks customBlueprints lastTaxAt villagers armory pieces treasureOpened dragonSeen dragonSieges dragonRouted blackDragonSieges blackDragonRouted cedricSieges cedricRouted plunder campaign jailPaint hideouts road places chronicle prisoners sizes stabled mounts savedAt"`);
+    expect(Object.keys(JSON.parse(JSON.stringify(game().toSave()))).join(' ')).toMatchInlineSnapshot(`"version character difficulty inventory xp unlocks completedQuests questProgress buildings timeOfDay dayCount sideQuest trackedQuest deeds bestiary challengeTiers plots gateOpen buildingHp reputation destination visitedWorlds discoveredPois loreSeen defeatedCedric cedricCaptures cedricCapturedAtDay alliance allegiance completedSideQuests landTier keep sites workshop builtSets falconTamed companionRecruited companion betrayedCedric betrayedLeo guild guildRanks skillTree mosaic attrSpent dyes durability marketState perks stats claimedWorlds settlements caravans cultivatedPlots waterworks customBlueprints lastTaxAt villagers armory pieces treasureOpened dragonSeen dragonSieges dragonRouted blackDragonSieges blackDragonRouted cedricSieges cedricRouted plunder campaign jailPaint hideouts road places chronicle prisoners ravens war landmarks sizes stabled mounts savedAt"`);
   });
 });

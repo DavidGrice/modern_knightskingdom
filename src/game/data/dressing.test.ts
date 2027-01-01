@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { UNIT } from '@/lib/scale';
+import { CEDRICS_ENGINES } from './cedricsEngines';
 import { hasFile, loadGlb } from '@/testing/assets';
 import { boxOf } from '@/testing/measure';
 import { modelName } from '@/lib/modelName';
@@ -65,6 +66,7 @@ const PLACES: Record<string, { list: readonly SetDown[]; under?: number }> = {
   'the court': { list: COURT },
   "John's stores": { list: JOHNS_STORES },
   "Cedric's camp": { list: CEDRICS_CAMP },
+  'his camp with his engines round it': { list: [...CEDRICS_CAMP, ...CEDRICS_ENGINES.flatMap(({ x, z, of }) => of.map((thing) => ({ ...thing, x: x + thing.x, z: z + thing.z })))] },
   'his bars': { list: CEDRICS_BARS },
   'a guild hall': { list: guildHall('#ffffff') },
   // (a post counts here as wide as its head from the ground up, and would stand in the panels beside it; scenery.test.ts has them

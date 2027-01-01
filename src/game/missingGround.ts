@@ -2,7 +2,8 @@
 //
 // Each of its eight places is a green bowl and a ring of mountains, set side by side, and where the two do not meet there
 // is nothing: holes as long as 190 m. Nor is there anything round the mountains. Whoever walks there needs ground under
-// their feet, so what is missing is made here, of the landscape's own grass: a floor to every hole, and a meadow all round.
+// their feet, so what is missing is made here, of the landscape's own grass: a floor to every hole, and a meadow all round, as
+// far as the place's lot in the realm goes (realm/plan.ts). There it lies at height 0, as the open country does that goes on.
 //
 // Both are level with the land where it ends, and in between they lie as a skin does that is stretched from rim to rim:
 // smooth, and nowhere higher or lower than those. They are made on squares, of two triangles each. A triangle that a rim
@@ -17,6 +18,7 @@ import { ROCKS } from '@/lib/landscape';
 import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { pictureOn } from '@/lib/modelPictures';
 import { indexGround, type GroundIndex, type Survey } from './groundIndex';
+import type { Lot } from './realm/plan';
 
 /** the pictures it may wear: grass, or snow where a landscape has no grass */
 const GRASS = 184, SNOW = 188;
@@ -27,10 +29,9 @@ const PICTURE = 100;
 const STEEP = 1;
 /** how wide the squares are, in the holes and round the land (metres) */
 const SQUARE_IN = 2, SQUARE_ROUND = 8;
-/** how far the meadow goes on past the farthest of the land: as far as anybody can walk (metres) */
-const MEADOW = 40;
-/** and how much farther there is some to look at: farther than the haze lets anybody see (metres) */
-const SEEN = 900;
+/** The meadow comes to its outer edge level, for the country goes on level there, and a crease all round the lot would be seen
+ *  from far off: over so many metres it is let down to it. */
+const COMES_DOWN = 48;
 /** how far under the land it goes on there, and how much lower than a rim it begins: two surfaces at one height flicker */
 const UNDER = 0.1, LOWER = 0.02;
 /** where in a metre's way the land begins is looked for by halves, so many times: to half a centimetre */
@@ -40,18 +41,22 @@ const HALVES = 8;
  *  widest of them a hundred times, or so many times. */
 const OF_THE_WAY = 1.9, SETTLED = 1e-3, TIMES = 300;
 
-/** What is missing from `land` as it stands now, in the world's own coordinates: the `ground` one can walk on, and what is
- *  only to be looked at past that, `far` off. Null for a landscape that has neither grass nor snow to make it of. */
-export function missingGround(land: THREE.Object3D, index: GroundIndex = indexGround(land)): { ground: THREE.Mesh; far: THREE.Mesh } | null {
+/** What is missing from `land` as it stands now, its middle at (0, 0), as far as its `lot` goes from there: in the same
+ *  coordinates. Null for a landscape that has neither grass nor snow to make it of. */
+export function missingGround(land: THREE.Object3D, { halfX, halfZ }: Pick<Lot, 'halfX' | 'halfZ'>, index: GroundIndex = indexGround(land)): THREE.Mesh | null {
   const all = meshesOf(land).flatMap(materialsOf);
   const material = all.find((m) => pictureOn(m) === GRASS) ?? all.find((m) => pictureOn(m) === SNOW);
   if (!material) return null;
   const survey = index.survey(), what = whatIsWhere(survey), worn: Worn[] = [{ material, picture: PICTURE }];
   const rocks = rocksOf(survey.wears, worn), ground: Made = { corners: [], rock: [], triangles: [] };
-  stretch(ground, index, survey, what, rocks, HOLE, SQUARE_IN, 0);
-  const level = stretch(ground, index, survey, what, rocks, ROUND, SQUARE_ROUND, MEADOW);
-  return { ground: meshOf(ground, worn), far: meshOf(farOff(survey, level), worn) };
+  stretch(ground, index, survey, what, rocks, HOLE, SQUARE_IN, { x0: survey.x0, z0: survey.z0, wide: survey.cols, deep: survey.rows });
+  stretch(ground, index, survey, what, rocks, ROUND, SQUARE_ROUND, { x0: -halfX, z0: -halfZ, wide: 2 * halfX, deep: 2 * halfZ, level: 0 });
+  return meshOf(ground, worn);
 }
+
+/** The part of the map a skin is stretched over: from its north-west corner so many metres to the east and to the south. At
+ *  `level` it ends, if that is given, and is level there. */
+interface Frame { x0: number; z0: number; wide: number; deep: number; level?: number }
 
 /** what is made can wear, and how much ground a picture of it covers from side to side (metres) */
 interface Worn { material: THREE.Material; picture: number }
@@ -99,17 +104,12 @@ function whatIsWhere({ cols, rows, heights }: Survey): Uint8Array {
  *  triangles, three corners each. */
 interface Made { corners: number[]; rock: number[]; triangles: number[] }
 
-/** how many squares `wide` metres wide lie side by side from `past` metres before the first of so many points to as far past
- *  the last, or a little farther */
-const squares = (points: number, wide: number, past: number): number => Math.ceil((points + 2 * past) / wide);
-
-/** Stretches a skin over all that is `kind` there, on squares `wide` metres wide and as far as `past` metres past the
- *  survey. How high it is along its outer edge, where it is level: half of the rims it hangs from are higher, half lower. */
+/** Stretches a skin over all that is `kind` there within `frame`, on squares `wide` metres wide. */
 function stretch(
   { corners, rock, triangles }: Made, { heightAt }: GroundIndex, survey: Survey, what: Uint8Array, rocks: readonly number[],
-  kind: number, wide: number, past: number,
-): number {
-  const { x0, z0 } = survey;
+  kind: number, wide: number, frame: Frame,
+): void {
+  const { x0, z0 } = survey, west = frame.x0 - x0, north = frame.z0 - z0; // (whole metres, all of them)
   const isKind = (col: number, row: number): boolean => (
     col >= 0 && col < survey.cols && row >= 0 && row < survey.rows ? what[row * survey.cols + col] : ROUND) === kind;
   const landAt = (col: number, row: number): number => survey.heights[row * survey.cols + col] ?? NaN;
@@ -120,11 +120,11 @@ function stretch(
   };
 
   // the points where the squares meet, and which of them are out over nothing
-  const cols = squares(survey.cols, wide, past) + 1, rows = squares(survey.rows, wide, past) + 1;
-  const colOf = (n: number) => (n % cols) * wide - past, rowOf = (n: number) => Math.floor(n / cols) * wide - past;
+  const cols = Math.ceil(frame.wide / wide) + 1, rows = Math.ceil(frame.deep / wide) + 1;
+  const colOf = (n: number) => (n % cols) * wide + west, rowOf = (n: number) => Math.floor(n / cols) * wide + north;
   const out = new Uint8Array(cols * rows), heights = new Float32Array(cols * rows).fill(NaN);
   for (let row = 0, n = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++, n++) out[n] = Number(isKind(col * wide - past, row * wide - past));
+    for (let col = 0; col < cols; col++, n++) out[n] = Number(isKind(col * wide + west, row * wide + north));
   }
 
   /** the corner on the rim between two neighbouring points, `from` out over nothing and `to` not: at the first land on the way */
@@ -159,9 +159,16 @@ function stretch(
     }
   }
   for (const [n, by] of hung) heights[n] = by.reduce((sum, y) => sum + y, 0) / by.length;
-  const all = [...hung.values()].flat().sort((a, b) => a - b), level = all[all.length >> 1] ?? 0;
+  // (it settles sooner from about the middle of its rims)
+  const all = [...hung.values()].flat().sort((a, b) => a - b), level = frame.level ?? all[all.length >> 1] ?? 0;
   for (let n = 0; n < out.length; n++) if (out[n]) heights[n] = level;
   settle(heights, free, cols);
+  if (frame.level !== undefined) {
+    for (const n of free) {
+      const col = n % cols, row = Math.floor(n / cols), within = Math.min(col, cols - 1 - col, row, rows - 1 - row) * wide;
+      if (within < COMES_DOWN) heights[n] = level + (heights[n] - level) * THREE.MathUtils.smoothstep(within, 0, COMES_DOWN);
+    }
+  }
   const above = follow(1, heights, free, cols, hungFrom), below = follow(-1, heights, free, cols, hungFrom);
 
   const made = new Map<number, number>();
@@ -182,13 +189,14 @@ function stretch(
     for (let col = 0; col < cols - 1; col++, n++) wanted[n] = out[n] | out[n + 1] | out[n + cols] | out[n + cols + 1];
   }
   for (let row = 0, at = 0; row < survey.rows; row++) {
-    const r = Math.floor((row + past) / wide), onLine = (row + past) % wide === 0; // (what lies on the line between two squares is missing in both)
+    const r = Math.floor((row - north) / wide), onLine = (row - north) % wide === 0; // (what lies on the line between two squares is missing in both)
     for (let col = 0; col < survey.cols; col++, at++) {
       if (what[at] !== kind) continue;
-      const c = Math.floor((col + past) / wide), n = r * cols + c;
+      const c = Math.floor((col - west) / wide), n = r * cols + c;
+      if (r < 0 || r >= rows - 1 || c < 0 || c >= cols - 1) continue; // (past the frame)
       wanted[n] = 1;
       if (onLine && r > 0) wanted[n - cols] = 1;
-      if ((col + past) % wide === 0 && c > 0) wanted[n - 1] = 1;
+      if ((col - west) % wide === 0 && c > 0) wanted[n - 1] = 1;
     }
   }
   for (let n = 0; n < cols * (rows - 1); n++) {
@@ -196,7 +204,6 @@ function stretch(
     triangle(n, n + cols, n + cols + 1);
     triangle(n, n + cols + 1, n + 1);
   }
-  return level;
 }
 
 type Three = [number, number, number];
@@ -230,33 +237,6 @@ function follow(way: 1 | -1, heights: Float32Array, free: readonly number[], col
     rock[n] = rock[[n - 1, n + 1, n - cols, n + cols].reduce((best, to) => (way * (heights[to] - heights[best]) > 0 ? to : best))];
   }
   return rock;
-}
-
-/** The meadow past where anybody can walk: a level frame round the other one. Along that it has every corner that the other
- *  has there, so that not so much as a dot of nothing shows between the two. */
-function farOff({ x0, z0, cols, rows }: Survey, level: number): Made {
-  const corners: number[] = [], rock: number[] = [], triangles: number[] = [];
-  const add = ([x, z]: readonly number[]): number => {
-    corners.push(x, level, z);
-    return rock.push(0) - 1;
-  };
-  const west = x0 - MEADOW, north = z0 - MEADOW;
-  const across = squares(cols, SQUARE_ROUND, MEADOW), down = squares(rows, SQUARE_ROUND, MEADOW);
-  const east = west + across * SQUARE_ROUND, south = north + down * SQUARE_ROUND;
-  const within = [[west, north], [west, south], [east, south], [east, north]];
-  const without = [[west - SEEN, north - SEEN], [west - SEEN, south + SEEN], [east + SEEN, south + SEEN], [east + SEEN, north - SEEN]].map(add);
-  // one side after the other, the way that has them face up
-  within.forEach(([x, z], side) => {
-    const [x1, z1] = within[(side + 1) % 4], many = side % 2 ? across : down;
-    let last = add([x, z]);
-    for (let i = 1; i <= many; i++) {
-      const next = add([x + ((x1 - x) * i) / many, z + ((z1 - z) * i) / many]);
-      triangles.push(last, without[side], next);
-      last = next;
-    }
-    triangles.push(last, without[side], without[(side + 1) % 4]);
-  });
-  return { corners, rock, triangles };
 }
 
 /** what stands square to the triangle of these corners, the longer the larger that is */

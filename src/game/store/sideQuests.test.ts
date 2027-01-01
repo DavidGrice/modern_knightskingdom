@@ -73,10 +73,9 @@ describe('an errand for gold', () => {
   });
 });
 
-// The last quest asks for the keep. It is laid whole, so no swing of a hammer ever counted it, and nobody became a Paladin.
-describe('the last quest', () => {
-  const BEFORE = QUESTS.slice(0, -1).map(({ id }) => id);
-  const last = QUESTS.at(-1)!;
+// The quest before the war asks for the keep. It is laid whole, so no swing of a hammer ever counted it, and nobody became a Paladin.
+describe('the quest that asks for the keep', () => {
+  const last = QUESTS.find(({ id }) => id === 'paladins_keep')!, BEFORE = QUESTS.slice(0, QUESTS.indexOf(last)).map(({ id }) => id);
 
   beforeEach(() => { game().newGame(HERO); });
 

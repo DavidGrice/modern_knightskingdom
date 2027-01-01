@@ -48,7 +48,7 @@ const offered = () => { camera.rotation.set(pitch.current, yaw.current, 0, 'YXZ'
 beforeEach(() => {
   begin({ destination: LISTS_WORLD, completedQuests: DONE, notify: (text) => { said.push(text); } });
   registerHorse(STEED, 'l7339200', HOME.x, HOME.z, LISTS_WORLD);
-  mountGround(LISTS_WORLD, plate(1316, GROUND, 1045, 120));
+  mountGround(LISTS_WORLD, plate(LISTS.x, GROUND, LISTS.z, 120));
   Object.assign(combatState, { blocking: false, flash: 0 });
   dice = HE.misses;
   said = [];

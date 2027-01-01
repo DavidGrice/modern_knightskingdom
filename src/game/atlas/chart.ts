@@ -39,7 +39,7 @@ export function chartHere(state: GameState, was?: Chart): Chart {
   if (was && isOnTheWay()) return was;
   const house = state.interior === null ? undefined : state.buildings.find(({ id }) => id === state.interior);
   const st = state.interior === null ? state : { ...state, interior: null }, at = house ?? playerState;
-  const map = mapHere(st, 'far'), { x, z } = map.middle ?? at;
+  const map = mapHere(st, 'far', at), { x, z } = map.middle ?? at;
   /** (a foe is seen as far off as on the round map with its farther reach, and one who has been marked wherever he is) */
   const isSeen = (one: MapMark): boolean => one.as !== 'foe' || !!one.marked || Math.hypot(one.x - x, one.z - z) <= map.reach;
   const marks = marksHere(st, { x, z, reach: map.reach }).filter(isSeen);

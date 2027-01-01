@@ -6,6 +6,7 @@
 // So a building goes by `withoutBuildings`, and everything filed under it goes too. One picked up to be moved has not
 // gone: it keeps its records, and has them where it is set down.
 import type { PlacedBuilding, Villager } from './types';
+import { stationAt } from './data/stations';
 import { MERCHANT_CAMP_STATION } from './data/trade';
 
 export interface BuildingRecords {
@@ -18,7 +19,7 @@ export interface BuildingRecords {
 
 /** the building a defender is posted on — not a socket of the keep (`keep:<socket>`), nor the merchant's camp */
 function postOf(v: Villager): string | null {
-  return v.stationId && !v.stationId.startsWith('keep:') && v.stationId !== MERCHANT_CAMP_STATION ? v.stationId : null;
+  return v.stationId && !v.stationId.startsWith('keep:') && v.stationId !== MERCHANT_CAMP_STATION ? stationAt(v.stationId).building : null;
 }
 
 /** `record` less its entries for the buildings `gone`; the record itself when it has none, so nothing reading it wakes */

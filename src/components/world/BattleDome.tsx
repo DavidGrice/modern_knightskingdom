@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { roundFloor } from '@/game/brickwork/floors';
 import { PLATES } from '@/game/brickwork/lay';
 import { BATTLE_DOME, STORM_WORLD } from '@/game/data/world';
+import { turnOf } from '@/game/data/worlds';
 import { useGameStore } from '@/game/store/gameStore';
 import { useEnemyStore } from '@/game/combat';
 import { playerState } from '@/game/playerState';
@@ -17,9 +18,11 @@ import RiggedFigure from '../character/RiggedFigure';
 import type { FigureLook } from '@/game/types';
 import Brickwork from './Brickwork';
 import Grounded from './Grounded';
-import { wrapAngle } from '@/lib/math';
+import { ownToWorld, wrapAngle } from '@/lib/math';
 import { useWorldFrame } from './useWorldFrame';
 
+/** how all of it is turned with the map of that world */
+const TURN = turnOf(STORM_WORLD);
 const SAND = roundFloor(PLATES, BATTLE_DOME.radius + 0.4, ['#c9b878', '#d2c283', '#beac6c']);
 
 /** in the red, the green and the gray of the court */
@@ -38,7 +41,7 @@ function DuelSpectator({ x, z }: { x: number; z: number }) {
     const g = group.current;
     if (!g) return;
     const dueling = useEnemyStore.getState().enemies.some((e) => e.kind === 'storm');
-    const desired = dueling ? yawTo({ x: BATTLE_DOME.x + x, z: BATTLE_DOME.z + z }, playerState) : yawTo({ x, z }, { x: 0, z: 0 });
+    const desired = dueling ? yawTo(ownToWorld({ ...BATTLE_DOME, turn: TURN }, x, z), playerState) - TURN : yawTo({ x, z }, { x: 0, z: 0 });
     const diff = wrapAngle(desired - yaw.current);
     yaw.current += diff * Math.min(1, dt * 3);
     g.rotation.y = figureTurn(yaw.current);
@@ -56,7 +59,7 @@ export default function BattleDome() {
   if (destination !== STORM_WORLD) return null;
 
   return (
-    <Grounded x={BATTLE_DOME.x} z={BATTLE_DOME.z}>
+    <Grounded x={BATTLE_DOME.x} z={BATTLE_DOME.z} yaw={TURN}>
       {/* (a hair under the floor that everybody stands on, and over the grass) */}
       <group position-y={-0.015}><Brickwork of={SAND} /></group>
       <DuelSpectator x={-3.3} z={-0.9} />

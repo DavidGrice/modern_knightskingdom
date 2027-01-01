@@ -32,6 +32,8 @@ import { theDeeps } from '@/game/ownPlaces';
 import { walk } from '@/game/playerPhysics/locomotion';
 import { newFloorTrack } from '@/game/playerPhysics/vertical';
 import { playerState } from '@/game/playerState';
+import { countryY } from '@/game/realm/country';
+import { LOTS } from '@/game/realm/plan';
 import { sceneryIn } from '@/game/scenery';
 import { roomFor, within } from '@/game/solidGeometry';
 import { solidsIn, standingSolids } from '@/game/solids';
@@ -49,6 +51,7 @@ vi.mock('./useRippleTexture', async () => {
   return { useRippleTexture: () => new Texture() };
 });
 vi.mock('./LabFlame', () => ({ default: () => null }));
+vi.mock('@/components/places/IsleDragon', () => ({ default: () => null }));
 vi.mock('@/lib/minifigRig', async (original) => ({
   ...(await original<object>()), assembleRiggedMinifig: async () => (await import('@/testing/figure')).bareRig(),
 }));
@@ -92,16 +95,19 @@ const groundAt = (x: number, z: number) => visitedGroundAt(origin.x + x, origin.
 describe.each([['queens-gardens', LAND_HALF], ['jewel-deeps', LAND.half * STUD]] as const)('the land of %s', (id, half) => {
   beforeEach(() => come(id));
 
-  it('goes on past its edge as a meadow that lies level with it, all round and as far as one sees', () => {
+  it('goes on past its edge as a meadow that lies level with it, as far as its square goes, where the open country begins', () => {
     mounted.scene.updateMatrixWorld(true);
     const grass: THREE.Object3D[] = [];
     mounted.scene.traverse((o) => { if ((o as THREE.Mesh).material === GRASS) grass.push(o); });
     const seen = (x: number, z: number) => new THREE.Raycaster(new THREE.Vector3(origin.x + x, 90, origin.z + z), new THREE.Vector3(0, -1, 0)).intersectObjects(grass, false).map(({ point }) => point.y);
-    for (const along of [-half - 300, -half + 1, 0.3, half - 1, half + 300]) {
+    const { halfX: end } = LOTS[id];
+    for (const along of [-end + 1, -half + 1, 0.3, half - 1, end - 1]) {
       for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const at = (far: number) => seen(x * far + z * along, z * far + x * along), edge = at(half + 0.5);
         expect(edge).toHaveLength(1); // (once: two of them in the same place would flicker)
-        expect(at(half + 800)).toEqual(edge);
+        expect(at(end - 0.5)).toEqual(edge);
+        expect(at(end + 0.5)).toEqual([]);
+        expect(countryY(origin.x + x * end + z * along, origin.z + z * end + x * along)).toBeCloseTo(edge[0], 1);
         if (Math.abs(along) < half) expect(at(half - 0.5)).toEqual([expect.closeTo(edge[0], 1)]);
       }
     }
@@ -185,7 +191,7 @@ describe("what stands in the Queen's Gardens, and who walks in them", () => {
   }
 
   it('is their torches and flags where they were set down, on the ground of the place, and every tree of the hills', () => {
-    const near = ({ x, z }: { x: number; z: number }) => [x - origin.x, z - origin.z], set = sceneryIn('queens-gardens').flatMap(({ x, z, y = groundYIn('queens-gardens', x, z), of }) => of.map((part) => ({ what: part.what, x: x + part.x, y: y + (part.y ?? 0), z: z + part.z })));
+    const near = ({ x, z }: { x: number; z: number }) => [x - origin.x, z - origin.z], set = sceneryIn('queens-gardens').flatMap(({ x, z, y = groundYIn('queens-gardens', x, z), of }) => of.map((part) => ({ what: part.what, x: x + part.x, y: y + (part.y ?? 0), z: z + part.z }))).filter(({ what }) => what !== 'signpost');
     expect(set).toHaveLength(DRESSING.length);
     for (const { what, x, z, y = 0 } of DRESSING) expect(set.find((part) => part.what === what && Math.hypot(near(part)[0] - x, near(part)[1] - z) < 1e-6)?.y).toBeCloseTo(y, 6);
     const torches = DRESSING.filter(({ what }) => what === 'torch');

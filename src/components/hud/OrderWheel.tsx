@@ -13,10 +13,11 @@ import { useGameStore } from '@/game/store/gameStore';
 import { counted } from '@/lib/words';
 import { useTouchPlay } from './TouchControls';
 import { useReading } from './useReading';
+import { guardsHome } from '@/game/data/villagers';
 
 export default function OrderWheel() {
   const { open, choice } = useReading(() => ({ open: commandWheel.open, choice: commandWheel.choice }), 40), named = useControlNames();
-  const defenders = useGameStore((s) => s.villagers.filter(({ job }) => job === 'defender').length), chosen = DEFENDER_ORDERS[choice];
+  const defenders = useGameStore((s) => s.villagers.filter(guardsHome).length), chosen = DEFENDER_ORDERS[choice];
   // (one that a finger has opened has no key that comes up: it goes with whatever takes its place)
   const here = useGameStore((s) => (inPlay(s) ? s.destination ?? 'home' : null)), touch = useTouchPlay();
   useEffect(() => closeWheel, [here]);

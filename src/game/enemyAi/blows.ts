@@ -15,7 +15,10 @@ import { feetOf } from '@/game/hitbox';
 import { RAID_SIEGE_DMG } from '@/game/data/enemies';
 import { PERK_FX } from '@/game/data/effects';
 import { COMPANION_ID } from '@/game/data/companion';
-import { DOWNED_RECOVER_MS, guardAt, type DefenderState } from '@/game/defenders';
+import { allyState } from '@/game/allies';
+import { guardAt, type DefenderState } from '@/game/defenders';
+import { nameOfPlace } from '@/game/garrisons';
+import { downedFor } from '@/game/infirmary';
 import { villagerCombatState } from '@/game/villagerCombat';
 import { companionCombatState } from '@/game/companion';
 import { clearCombatState } from '@/ai/actions/combatState';
@@ -24,6 +27,7 @@ import { agentManager } from '@/ai/core/AgentManager';
 import { GRAB_EVERY, RUN_HAUL, haulOf, nextGrab } from '@/game/plunder';
 import { raidDowned } from '@/game/directors/state';
 import { bark } from '@/game/barks';
+import { bandSays } from '@/game/villageVoices';
 import { RANGED_ATTACK_CD, RANGED_DMG, type RangedProfile } from './engage';
 import type { KeepPiece } from './targeting';
 import { gameClock } from '../clock';
@@ -57,11 +61,13 @@ export function blowAtGuard(data: EnemyData, st: GameState, guard: DefenderState
     });
   if (guard.hp <= 0 && guard.state === 'ok') {
     guard.state = 'downed';
-    guard.downedUntil = gameClock.now() + DOWNED_RECOVER_MS;
+    guard.downedUntil = gameClock.now() + downedFor(st.buildings, data.world ?? null);
     if (data.raid) raidDowned.add(id); // G-07 · for the raid's report, should the raid be settled
-    bark('defenderDown', { at: guard, raid: data.raid }); // G-09 · in the defenders' own voice (GenG)
-    const name = st.villagers.find((v) => v.id === id)?.name ?? 'A defender';
-    st.notify(`${name} is knocked down defending ${onWall ? 'the battlements' : 'the homestead'}!`);
+    const name = st.villagers.find((v) => v.id === id)?.name;
+    bark('defenderDown', { at: guard, raid: data.raid, by: { guard: name ? { id, name } : undefined } }); // G-09 · in the defenders' own voice (GenG)
+    // (whoever is not one of the player's own falls without a word: in a battle there are many)
+    if (!name && allyState[id]) { guard.downedUntil = Infinity; return; }
+    st.notify(`${name ?? 'A defender'} is knocked down defending ${onWall ? 'the battlements' : data.world ? nameOfPlace(data.world) : 'the homestead'}!`);
   }
 }
 
@@ -78,7 +84,7 @@ export function blowAtTam(data: EnemyData, st: GameState, at: { x: number; z: nu
         reportAgentDamaged(COMPANION_ID, agentManager.now);
         if (ccs.hp <= 0 && ccs.state === 'ok') {
           ccs.state = 'downed';
-          ccs.downedUntil = gameClock.now() + DOWNED_RECOVER_MS;
+          ccs.downedUntil = gameClock.now() + downedFor(st.buildings, data.world ?? null);
           clearCombatState(COMPANION_ID); // stop a now-stale swing/approach
           st.notify('Tam is knocked down defending you!');
         }
@@ -99,7 +105,7 @@ export function blowAtVillager(data: EnemyData, st: GameState, villager: { id: s
         reportAgentDamaged(villager.id, agentManager.now);
         if (vcs.hp <= 0 && vcs.state === 'ok') {
           vcs.state = 'downed';
-          vcs.downedUntil = gameClock.now() + DOWNED_RECOVER_MS;
+          vcs.downedUntil = gameClock.now() + downedFor(st.buildings, data.world ?? null);
           clearCombatState(villager.id); // stop a now-stale swing/approach
           const name = st.villagers.find((v) => v.id === villager.id)?.name ?? 'A villager';
           st.notify(`${name} is knocked down defending the homestead!`);
@@ -147,6 +153,7 @@ export function batterKeep(data: EnemyData, st: GameState, piece: KeepPiece): vo
   data.mob.attackCd = ATTACK_CD[data.kind];
   const dmg = (RAID_SIEGE_DMG[data.kind] ?? 8) * st.gifts.harmTimes;
   const cause = `was knocked down by ${foeCalled(data)}`;
+  bandSays(data, 'wall');
   if (piece.buildingId) st.damageBuilding(piece.buildingId, dmg, cause, true);
   else if (piece.socketId) st.damageKeepPart(piece.socketId, dmg, cause, true);
 }
@@ -159,7 +166,7 @@ export function takeFromStore(data: EnemyData, st: GameState): void {
   data.mob.attackCd = GRAB_EVERY;
   const id = nextGrab(st.inventory);
   if (id) {
-    if (!haulOf(data.carried)) st.notify('A raider is robbing your stores!', false, 'warn');
+    if (!haulOf(data.carried)) { st.notify('A raider is robbing your stores!', false, 'warn'); bandSays(data, 'loot'); }
     st.addItems({ [id]: -1 });
     data.carried = { ...data.carried, [id]: (data.carried?.[id] ?? 0) + 1 };
   }

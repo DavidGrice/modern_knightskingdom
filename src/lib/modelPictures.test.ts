@@ -22,6 +22,8 @@ describe('pictureIn', () => {
   it.each([
     ['the studs and the torches of a gatehouse', '/assets/props/buildings/oc6098-5.glb', [1, 10]],
     ["the lion's banner over a gate", '/assets/props/buildings/oc6098b2.glb', [1, 85]],
+    ['the lion on a tower, and on the banner within the keep', '/assets/props/buildings/oc6098-3.glb', [1, 80]],
+    ['the war banner and the one over the gate', '/assets/props/buildings/oc6098-2.glb', [1, 81, 85]],
     ["the bull's flag on a ram", '/assets/props/lab/oc6096-1.glb', [1, 91]],
     ['the lattice of a jail', '/assets/props/buildings/oc6094-2.glb', [1, 161]],
     ['a bush', '/assets/props/scenery/l606400.glb', [264]],

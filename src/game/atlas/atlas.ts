@@ -16,12 +16,18 @@ import { ARENA_ORIGIN, ARENA_RADIUS, isChallengeGround, isOpenWorld, isOwnPlace,
 import { dungeonState } from '../dungeon';
 import { getMountedRegion, groundVersion, isBeneath, surveyVisited } from '../ground';
 import { isHidden } from '../hideouts';
+import { playerState } from '../playerState';
+import { ROAD_HALF } from '../realm/country';
+import type { Line } from '../realm/lines';
+import { HOME_REACH } from '../realm/plan';
+import { trailOf } from '../realm/trails';
 import { sceneryIn, type Setting } from '../scenery';
 import { sitesIn, type SocketSite } from '../sites/sites';
 import type { MapReach } from '../store/appStore';
 import type { GameState } from '../store/gameStore';
 import type { ClaimedPlot, PlacedBuilding, ResourceNodeState } from '../types';
 import { challengeLand } from './challengeGrounds';
+import { boxAt, cellAt, COUNTRY_WAYS, countryAt, type CountryMap } from './country';
 import { homeLand } from './home';
 import { kindsOf, plainOf, reliefOf } from './landscape';
 import { ownLand } from './ownPlaces';
@@ -36,13 +42,13 @@ const NOWHERE: Land = { beyond: 'none', patches: [], trees: [], ways: [], built:
 
 // ---- the ground of a world ----
 
-let woods: { world: string; trees: readonly Tree[] } | null = null;
+const woods = new Map<string, readonly Tree[]>();
 /** The trees of a landscape have come down to its ground (woods.ts): there they are, told from the middle of the world. */
-export function layWoods(world: string, trees: readonly Tree[]): void { woods = { world, trees }; }
+export function layWoods(world: string, trees: readonly Tree[]): void { woods.set(world, trees); }
 
 /** a plate of a world's road, as large as beside a minifigure (metres) */
 const PLATE_LONG = 256 * UNIT;
-function groundOf(world: string, _version: number, trees: readonly Tree[], beneath: boolean, plot?: ClaimedPlot): Land {
+function groundOf(world: string, _version: number, trees: readonly Tree[], beneath: boolean, plot?: ClaimedPlot, trail?: Line): Land {
   if (isChallengeGround(world)) return challengeLand(world, plot);
   if (isOwnPlace(world)) return ownLand(world, beneath) ?? NOWHERE;
   const survey = surveyVisited(), dest = WORLD_DESTINATION_BY_ID[world], { origin } = dest;
@@ -51,10 +57,15 @@ function groundOf(world: string, _version: number, trees: readonly Tree[], benea
   return {
     beyond, grid: kindsOf(survey, beyond), relief: reliefOf(survey), patches: [], built: [],
     trees: trees.map(({ x, z, r }) => ({ x: origin.x + x, z: origin.z + z, r })),
-    ways: waysOf(laidPlates(ROADS[world]?.laid ?? [], PLATE_LONG, (x, z) => resolveDestPoint(dest, x, z))),
+    ways: [...waysOf(laidPlates(ROADS[world]?.laid ?? [], PLATE_LONG, (x, z) => resolveDestPoint(dest, x, z))), ...COUNTRY_WAYS, ...(trail ? [{ line: trail, half: ROAD_HALF }] : [])],
   };
 }
 const NO_TREES: readonly Tree[] = [];
+/** Home, and the open country round it, which is one land with it. Of how high it is each has a map of its own: there is one at a time,
+ *  that of home for whoever is there. */
+const openLand = memoLast((home: Land, { grid, relief, trees }: CountryMap, isAway: boolean): Land => (
+  { ...home, grid, relief: isAway ? relief : home.relief, trees: [...home.trees, ...trees], ways: [...home.ways, ...COUNTRY_WAYS] }
+));
 
 // ---- what stands on it ----
 
@@ -84,7 +95,7 @@ const floorOf = memoEach((_beneath: boolean) => ({ groundOf: memoLast(groundOf),
 
 /** The map of a place, and how far one sees on the round one of it, from its middle to every side (metres). That is where one is
  *  oneself, or else `middle`: a room and the arena are shown whole, and one walks about on them. */
-export interface PlaceMap { readonly land: Land; readonly reach: number; readonly middle?: { readonly x: number; readonly z: number } }
+export interface PlaceMap { readonly land: Land; readonly reach: number; readonly middle?: { readonly x: number; readonly z: number }; /** all there is of it, where that is not told by the land */ readonly whole?: Box }
 
 /** how far that is where there is more to see than so much, whichever of the two the player has it at */
 const REACH: Record<'home' | 'open' | 'ground' | 'own' | 'crypt', Record<MapReach, number>> = {
@@ -93,8 +104,9 @@ const REACH: Record<'home' | 'open' | 'ground' | 'own' | 'crypt', Record<MapReac
 /** past the walls of the arena, and past the corners of a room (metres) */
 const ROUND = { arena: 8, room: 1 } as const;
 
-/** Where the player is now, as a map has it. While the ground of a place is not laid yet there is nothing on it. */
-export function mapHere(st: Known, reach: MapReach = 'near'): PlaceMap {
+/** Where the player is now, as a map has it, for whoever is `at` a spot there. While the ground of a place is not laid yet there is
+ *  nothing on it. */
+export function mapHere(st: Known, reach: MapReach = 'near', at: { readonly x: number; readonly z: number } = playerState): PlaceMap {
   const inside = st.interior === null ? undefined : st.buildings.find(({ id }) => id === st.interior), world = st.destination;
   if (inside && INTERIORS[inside.type]) {
     const { halfX, halfZ } = INTERIORS[inside.type];
@@ -103,12 +115,14 @@ export function mapHere(st: Known, reach: MapReach = 'near'): PlaceMap {
   if (world === 'dungeon') return { land: cryptLand(dungeonState.layout), reach: REACH.crypt[reach] };
   if (world === 'arena') return { land: arenaLand(arenaState.env ?? 'earth'), reach: ARENA_RADIUS + ROUND.arena, middle: ARENA_ORIGIN };
   const isThere = world === null || getMountedRegion() === world, beneath = isBeneath(), floor = floorOf(beneath);
-  const ground = !isThere ? NOWHERE : world === null ? homeLand(groundVersion(), st.landTier, st.waterworks)
-    : floor.groundOf(world, groundVersion(), woods?.world === world ? woods.trees : NO_TREES, beneath, st.claimedWorlds[world]);
+  const { x, z } = at, cell = cellAt(x, z), isAway = world === null && Math.max(Math.abs(x), Math.abs(z)) > HOME_REACH;
+  const ground = !isThere ? NOWHERE : world === null ? openLand(homeLand(groundVersion(), st.landTier, st.waterworks), countryAt(...cell, groundVersion()), isAway)
+    : floor.groundOf(world, groundVersion(), woods.get(world) ?? NO_TREES, beneath, st.claimedWorlds[world], trailOf(world));
   return {
     land: !isThere ? ground : floor.withAll(
       ground, buildingsIn(st.buildings, world), sitesOf(st.keep, st.sites, world), sceneryIn(world), nodesIn(st.nodes, world), isHidden(st.hideouts, world),
     ),
+    ...(isAway && { whole: boxAt(cell) }),
     reach: REACH[world === null ? 'home' : isOwnPlace(world) ? 'own' : isOpenWorld(world) ? 'open' : 'ground'][reach],
   };
 }
@@ -116,7 +130,8 @@ export function mapHere(st: Known, reach: MapReach = 'near'): PlaceMap {
 /** what is shown of a place whose ground is not laid yet, and how much there is to be round the rooms of the Crypt (metres) */
 const NOT_YET = 100, ROUND_ROOMS = 8;
 /** All of a place, from one edge of it to the other: so much of it the large map can show. */
-export function wholeOf({ land, reach, middle }: PlaceMap, world: string | null): Box {
+export function wholeOf({ land, reach, middle, whole }: PlaceMap, world: string | null): Box {
+  if (whole) return whole;
   if (world === null) return boxRound(0, 0, WORLD_HALF); // (its `relief` is no more than the hills)
   if (middle) return boxRound(middle.x, middle.z, reach);
   const on = land.relief ?? land.grid, corners = land.patches.flatMap((patch) => patch.corners);

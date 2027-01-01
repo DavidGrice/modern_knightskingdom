@@ -16,6 +16,7 @@ import { aimState } from '@/game/targeting';
 import { LISTS, LISTS_WORLD } from '@/game/tilt/grounds';
 import { rider, tiltOffer } from '@/game/tilt/lists';
 import { joustNow, useLists } from '@/game/tilt/now';
+import { beginJourney, journeyNow, longWay } from '@/game/travel/journey';
 import type { PlacedBuilding } from '@/game/types';
 import { SADDLE_Y } from '@/lib/horses';
 import { plate } from '@/testing/ground';
@@ -111,6 +112,20 @@ it('stands still at a siege engine, whatever keys are down: nor does the figure 
   leaveEngine();
   await game.frames(1, 1 / 60);
   expect([playerState.speed, playerState.z < 60.1 && playerState.z > 59.8], 'back where they were, and on').toEqual([4, true]);
+});
+
+it('is taken along the road on a journey, whatever keys are down, and walks on from where that ends', async () => {
+  registerHorse('herd', '/assets/props/creatures/l7339200.glb', 10, 60);
+  mountHorse('herd');
+  game = await mountScene(h(Fragment, null, h(PlayerController), h(WorldTicker)));
+  const way: [number, number][] = [[10, 60], [10, -400], [300, -400]];
+  beginJourney({ by: 'ride', way, goes: longWay(way), takes: 0, arrive: () => true });
+  press('KeyS');
+  await game.frames(60, 1 / 60);
+  expect([playerState.x, playerState.z < 58, playerState.z > 40]).toEqual([10, true, true]);
+  await game.frames(400, 1 / 60);
+  expect([journeyNow(), Math.abs(playerState.x - 300) < 25, Math.abs(playerState.z + 400) < 5]).toEqual([null, true, true]);
+  letGo('KeyS');
 });
 
 it('is taken along by the horse in a joust, whatever keys are down, and it goes its own way; thrown off, they see the sky from the sand in either view', async () => {

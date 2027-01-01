@@ -37,6 +37,7 @@ import { labDamagedForm } from '@/game/data/labCapabilities';
 import ConstructionSite from './ConstructionSite';
 import { InstancedPiece } from './InstancedProps';
 import { Gate } from './MovingPieces';
+import { usePlacesAbout } from '../realm/useAbout';
 import { Laid } from './Piece';
 
 /** the same trodden stone the road uses — this is a courtyard, not a lawn */
@@ -90,13 +91,13 @@ function Finished({ site }: { site: SocketSite }) {
 export default function SiteAssembly({ siteId }: { siteId: string }) {
   const keep = useGameStore((s) => s.keep);
   const sites = useGameStore((s) => s.sites);
-  const destination = useGameStore((s) => s.destination);
+  const places = usePlacesAbout();
   const buildings = useGameStore((s) => s.buildings);
   const openBuildingMenu = useGameStore((s) => s.openBuildingMenu);
   // read from the two store fields, not through a selector: siteById sees the
   // keep as a new object each call
   const site = useMemo(() => siteById({ keep, sites }, siteId), [keep, sites, siteId]);
-  if (!site || site.world !== (destination ?? null)) return null;
+  if (!site || !places.includes(site.world ?? null)) return null;
 
   return (
     <group
@@ -154,15 +155,14 @@ export default function SiteAssembly({ siteId }: { siteId: string }) {
   );
 }
 
-/** G-15b · every socket site but the home keep standing where the player is: an outlaw band's stronghold */
+/** G-15b · every socket site but the home keep standing where the player is or can see it: an outlaw band's stronghold */
 export function SitesHere() {
   const keep = useGameStore((s) => s.keep);
   const sites = useGameStore((s) => s.sites);
-  const destination = useGameStore((s) => s.destination);
-  if (!destination) return null;
+  const places = usePlacesAbout();
   return (
     <>
-      {sitesIn({ keep, sites }, destination).map((s) => <SiteAssembly key={s.id} siteId={s.id} />)}
+      {places.flatMap((place) => (place ? sitesIn({ keep, sites }, place) : [])).map((s) => <SiteAssembly key={s.id} siteId={s.id} />)}
     </>
   );
 }

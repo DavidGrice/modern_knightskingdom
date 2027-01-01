@@ -38,10 +38,10 @@ export function keyOutCardBackground(rgba: Uint8Array | Uint8ClampedArray, [kr, 
   return cut;
 }
 
-type Pixels = { data: Uint8Array | Uint8ClampedArray; width: number; height: number };
+export type Pixels = { data: Uint8Array | Uint8ClampedArray; width: number; height: number };
 
 /** a texture image's RGBA pixels: a DataTexture's as they are (copied), anything drawable read back through a canvas */
-function pixelsOf(image: unknown): Pixels {
+export function pixelsOf(image: unknown): Pixels {
   const px = image as Partial<Pixels>;
   if (px.data && px.width && px.height) return { data: new Uint8Array(px.data), width: px.width, height: px.height };
   const source = image as CanvasImageSource & { width: number; height: number };
@@ -54,21 +54,26 @@ function pixelsOf(image: unknown): Pixels {
   return { data: new Uint8Array(read.data.buffer), width: read.width, height: read.height };
 }
 
+/** A copy of `picture` with its pixels changed by `change`, in place, the topmost row first in the pictures of a .glb file. It is a
+ *  DataTexture rather than a canvas because a canvas premultiplies alpha, and would lose the color of what is cut out; every other setting
+ *  (flipY, colour space, wrapping, filtering) is the picture's own, so it lands on the mesh exactly as before. */
+export function remade(picture: THREE.Texture, change: (pixels: Pixels) => void): THREE.DataTexture {
+  const pixels = pixelsOf(picture.image);
+  change(pixels);
+  const mine = new THREE.DataTexture().copy(picture);
+  mine.source = new THREE.Source(pixels);
+  mine.format = THREE.RGBAFormat;
+  mine.type = THREE.UnsignedByteType;
+  mine.needsUpdate = true;
+  return mine;
+}
+
 /**
  * A copy of `card` with its background cut out: the key turned to alpha 0. (Whoever wears it tests for alpha 0.5 and does
- * not blend, so that it sorts and writes depth like any opaque mesh, and its shadow is cut out too.) It is a DataTexture
- * rather than a canvas because a canvas premultiplies alpha and would lose the fill colour under the cut; every other
- * setting (flipY, colour space, wrapping, filtering) is the card's own, so the image lands on the mesh exactly as before.
+ * not blend, so that it sorts and writes depth like any opaque mesh, and its shadow is cut out too.)
  */
 export function cutOut(card: THREE.Texture, key?: Colour): THREE.DataTexture {
-  const { data, width, height } = pixelsOf(card.image);
-  keyOutCardBackground(data, key);
-  const cut = new THREE.DataTexture().copy(card);
-  cut.source = new THREE.Source({ data, width, height });
-  cut.format = THREE.RGBAFormat;
-  cut.type = THREE.UnsignedByteType;
-  cut.needsUpdate = true;
-  return cut;
+  return remade(card, ({ data }) => { keyOutCardBackground(data, key); });
 }
 
 const BLACK: Colour = [0, 0, 0];

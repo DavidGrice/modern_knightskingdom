@@ -56,6 +56,10 @@ interface SideQuestBase {
    *  "yours to turn in" at whichever NPC lives at `deliverTo`, even if that
    *  NPC didn't hand it to you (see its `mySideQuest` derivation). */
   deliverTo?: string;
+  /** the last day on which it can be handed in (worldEnv.dayCount): after that it is forgotten (data/realmErrands.ts) */
+  until?: number;
+  /** where what it asks for is to be done, if that is one place */
+  takesTo?: string;
 }
 
 /** What an errand asks for: its `kind`, and the `target` that kind is matched against at runtime (gameStore's
@@ -86,6 +90,8 @@ type SideQuestGoal =
   | { kind: 'kill'; target: EnemyKind | 'any' }
   | { kind: 'defend'; target: string }                      // a settlement's destination id
   | { kind: 'joust' | 'duel' | 'caravan'; target: 'any' }   // only ever bumped with 'any'
+  | { kind: 'event'; target: string }                       // something that is told in the chronicle: its kind, and after a colon its name; or one of them, with | between
+  | { kind: 'letter' | 'escort'; target: string }           // the destination it is to be brought to, or they are (game/escort.ts)
   | { kind: 'find'; target: FindId }                        // something in the world (data/finds.ts)
   | { kind: 'hall'; target: AskId };                        // never bumped: read off the mosaic (mosaic/asks.ts)
 

@@ -11,7 +11,10 @@ import { SOUTH } from '../facing';
 import type { PlacedBuilding, Villager } from '../types';
 import { sizeFor } from './buildables';
 import { MADE, MODELS, type SetDown } from './dressing';
-import { HUT_DOOR, STABLE_DOOR, TAVERN_DOOR } from './farmBuilds';
+import { HUT_DOOR, INFIRMARY_DOOR, STABLE_DOOR, TAVERN_DOOR } from './farmBuilds';
+import { CHAPEL_DOOR, MILL_DOOR } from './landmarkBuilds';
+import { GREAT_CHURCH_DOOR } from './cityBuilds';
+import { COTTAGE_DOOR, townHouse, TOWN_HOUSES } from './townBuilds';
 import { KEEP_CHEST_POS, KEEP_ENTER_RANGE, KEEP_INTERIOR, KEEP_THRONE_POS, PLAYER_RADIUS } from './world';
 import { hashId } from '@/lib/rng';
 
@@ -72,6 +75,26 @@ const ON_A_BARREL = MODELS.barrel.size[1];
  *  (interaction/findTarget.ts) */
 const [KEEP_THRONE, KEEP_CHEST] = [KEEP_THRONE_POS, KEEP_CHEST_POS].map(({ x, z }) => ({ x: x - KEEP_INTERIOR.x, z: z - KEEP_INTERIOR.z }));
 
+/** where one keeps watch in a chapel, from the middle of its room */
+export const ALTAR = { x: 0, z: 2.1 };
+
+/** a cottage: a room with a hearth on the side that its chimney is on, a table, and a bed of straw in the corner */
+const cottage = (buildingType: string, name: string, doorLabel: string): InteriorDef => ({
+  buildingType, name, doorLabel, halfX: 2.6, halfZ: 2.8, height: 3,
+  enterRange: beforeIt(buildingType), door: COTTAGE_DOOR, shelter: true,
+  glow: { color: '#ffdca6', intensity: 0.5 },
+  furniture: [
+    { what: 'pallet', x: 2.47, z: 2.14, yaw: Math.PI },
+    { what: 'fireplace', x: -3 + MADE.fireplace[2] / 2, z: 0.6, yaw: QUARTER },
+    { what: 'chest', x: 0.9, z: 2.82, yaw: QUARTER },
+    { what: 'table', x: 2.3, z: -0.6 },
+    { what: 'goblet', x: 2.4, z: -1, y: LID },
+    { what: 'goblet', x: 2.2, z: -0.1, y: LID },
+    { what: 'barrel', x: 2.6, z: -2.8 },
+    { what: 'crate', x: -2.3, z: -2.4, yaw: 0.05 },
+  ],
+});
+
 export const INTERIORS: Record<string, InteriorDef> = {
   keep: {
     buildingType: 'keep', name: 'the great hall of your keep', doorLabel: 'the Keep',
@@ -128,6 +151,11 @@ export const INTERIORS: Record<string, InteriorDef> = {
       { what: 'barrel', x: -1.72, z: -1.8 },
     ],
   },
+  cottage: cottage('cottage', 'the cottage', 'the Cottage'),
+  stone_cottage: cottage('stone_cottage', 'the stone cottage', 'the Cottage'),
+  harbor_house: cottage('harbor_house', 'the harbor house', 'the Harbor House'),
+  watermill: { ...cottage('watermill', 'the water mill', 'the Water Mill'), shelter: undefined },
+  ...Object.fromEntries(Object.keys(TOWN_HOUSES).map((color) => [townHouse(color), cottage(townHouse(color), `the ${color.toLowerCase()} town house`, 'the Town House')])),
   // where the village has its supper and spends the evening (game/tavern.ts), at two long tables. The hearth is on the side that
   // the chimney is on
   tavern: {
@@ -151,6 +179,66 @@ export const INTERIORS: Record<string, InteriorDef> = {
       { what: 'crate', x: 3.85, z: 3.75 },
       { what: 'torch', x: 4.25, z: 2.4 },
       { what: 'torch', x: 4.25, z: -4.35 },
+    ],
+  },
+  // where the wounded are looked after (game/infirmary.ts): beds along one wall, and what the healer needs along the other
+  infirmary: {
+    buildingType: 'infirmary', name: 'the infirmary', doorLabel: 'the Infirmary',
+    halfX: 2.6, halfZ: 2.8, height: 2.6,
+    enterRange: beforeIt('infirmary'), door: INFIRMARY_DOOR, shelter: true,
+    glow: { color: '#fff2d8', intensity: 0.5 },
+    furniture: [
+      ...[-1.7, 0.4, 2.5].map((z): SetDown => ({ what: 'pallet', x: -1.95, z, yaw: QUARTER })),
+      { what: 'table', x: 2.3, z: 0.6 },
+      { what: 'goblet', x: 2.1, z: 0.1, y: LID },
+      { what: 'goblet', x: 2.4, z: 0.5, y: LID },
+      { what: 'goblet', x: 2.2, z: 1.2, y: LID },
+      { what: 'barrel', x: 2.62, z: 2.85 },
+      { what: 'crate', x: 2.4, z: -1.9, yaw: 0.05 },
+      { what: 'torch', x: 0.3, z: 2.95 },
+    ],
+  },
+  // benches to either side, and before them the place where one kneels to keep watch, between two lights (game/chapel.ts)
+  chapel: {
+    buildingType: 'chapel', name: 'the chapel', doorLabel: 'the Chapel',
+    halfX: 2.8, halfZ: 4, height: 4.2,
+    enterRange: beforeIt('chapel'), door: CHAPEL_DOOR, shelter: true,
+    glow: { color: '#e9ecff', intensity: 0.5 },
+    furniture: [
+      ...[-1.6, 0.1].flatMap((z) => [-1, 1].map((side): SetDown => ({ what: 'bench', x: side * 1.75, z, yaw: QUARTER }))),
+      { what: 'table', x: 0, z: ALTAR.z + 1.3, yaw: QUARTER },
+      { what: 'goblet', x: 0, z: ALTAR.z + 1.3, y: LID },
+      { what: 'torch', x: -1.6, z: ALTAR.z + 1.3 },
+      { what: 'torch', x: 1.6, z: ALTAR.z + 1.3 },
+    ],
+  },
+  // the same, as long and as high again
+  great_church: {
+    buildingType: 'great_church', name: 'the great church', doorLabel: 'the Great Church',
+    halfX: 4, halfZ: 7, height: 6.4,
+    enterRange: beforeIt('great_church'), door: GREAT_CHURCH_DOOR, shelter: true,
+    glow: { color: '#e9ecff', intensity: 0.6 },
+    furniture: [
+      ...[-4.4, -2.7, -1, 0.7].flatMap((z) => [-1, 1].map((side): SetDown => ({ what: 'bench', x: side * 2, z, yaw: QUARTER }))),
+      { what: 'table', x: 0, z: 5.2, yaw: QUARTER },
+      { what: 'goblet', x: 0, z: 5.2, y: LID },
+      ...[-1, 1].flatMap((side): SetDown[] => [{ what: 'torch', x: side * 1.6, z: 5.2 }, { what: 'torch', x: side * 3.6, z: 6.5 }, { what: 'torch', x: side * 3.6, z: -6.5 }]),
+    ],
+  },
+  // the millstones under their shaft, and what is to be ground and what has been
+  windmill: {
+    buildingType: 'windmill', name: 'the mill', doorLabel: 'the Windmill',
+    halfX: 2.3, halfZ: 2.4, height: 2.6,
+    enterRange: beforeIt('windmill'), door: MILL_DOOR, shelter: true,
+    glow: { color: '#fff2d8', intensity: 0.45 },
+    furniture: [
+      { what: 'millstones', x: 0.4, z: 1.2 },
+      { what: 'crate', x: -2.1, z: 1.9, yaw: 0.04 },
+      { what: 'crate', x: -2.12, z: 1.95, y: ON_A_CRATE, yaw: -0.05 },
+      { what: 'barrel', x: -2.3, z: 0.5 },
+      { what: 'barrel', x: 2.3, z: 2.4 },
+      { what: 'barrel', x: 2.32, z: -2.3 },
+      { what: 'torch', x: -2.45, z: -2.55 },
     ],
   },
   // (No room for the forge, whose own "Use the Forge" is offered after the doors in findTarget.ts and would never be again,
@@ -249,10 +337,13 @@ export const INTERIORS: Record<string, InteriorDef> = {
   },
 };
 
+/** what somebody's own home is called */
+export const NAMED: Readonly<Record<string, string>> = { hut: 'Hut', cottage: 'Cottage', stone_cottage: 'Cottage', harbor_house: 'House', ...Object.fromEntries(Object.keys(TOWN_HOUSES).map((color) => [townHouse(color), 'House'])) };
+
 /** what the door of a building is called: by whoever lives there, if somebody does */
 export function doorLabelOf({ type, owner }: PlacedBuilding, villagers: readonly Villager[]): string {
-  const theirs = owner && type === 'hut' && villagers.find((v) => v.id === owner);
-  return theirs ? `${theirs.name}'s Hut` : INTERIORS[type].doorLabel;
+  const theirs = owner && NAMED[type] && villagers.find((v) => v.id === owner);
+  return theirs ? `${theirs.name}'s ${NAMED[type]}` : INTERIORS[type].doorLabel;
 }
 
 const POCKET_BASE_X = 85;

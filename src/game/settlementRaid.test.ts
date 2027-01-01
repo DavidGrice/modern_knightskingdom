@@ -19,7 +19,7 @@ const at = (dx: number, dz: number, world: string | null = CAMP): WaveEnemy => (
 function world(over: Partial<SettlementRaidTickStore> = {}, list: WaveEnemy[] = []) {
   const calls: unknown[][] = [];
   const st = {
-    destination: CAMP, allegiance: 100,
+    destination: CAMP, allegiance: 100, war: { leans: {}, moved: [], helped: {} },
     settlements: { [CAMP]: { since: FOUNDED, lastCollectedAt: FOUNDED } },
     claimedWorlds: { [CAMP]: claim },
     hideouts: [],

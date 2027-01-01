@@ -2,17 +2,25 @@
 // the arena, interiors and their chest, and the clock and the seasons.
 import { LAND_TIERS, MAX_LAND_TIER } from '../../data/landTiers';
 import { poisForDestination } from '../../data/npcs';
-import { QUESTS } from '../../data/quests';
 import { audio } from '@/lib/audio';
+import { percent } from '@/lib/math';
 import { aName, inSentence } from '@/lib/words';
+import { VIGIL } from '../../chapel';
 import { worldEnv } from '../../env';
 import { DAWN, wakeAtDawn } from '../../dayRollover';
 import { playerState } from '../../playerState';
-import { inFrontOf, NORTH, SOUTH } from '../../facing';
+import { EAST, inFrontOf, NORTH, SOUTH } from '../../facing';
+import { cartState } from '../../carts';
+import { standIn } from '../../ground';
+import { beforeGate, cameByIt, comeBy, wayBack } from '@/game/realm/challengeGates';
+import { crossed } from '../../realm/crossing';
+import { LOTS } from '../../realm/plan';
+import { BEFORE_THE_DOOR } from '../../wilds/moor/plan';
 import { solidsIn } from '../../solids';
 import { wayOut } from '../../wayOut';
 import { SIGNPOST } from '../../data/world';
 import { WORLD_DESTINATION_BY_ID, ARENA_ORIGIN, TEMPLATE_ARRIVAL_SPAWN } from '../../data/worlds';
+import { CRYPT_QUEST } from '../../data/crypt';
 import { destinationOpen, lockReason } from '../../data/campaign';
 import { isJail } from '../../data/buildables';
 import { INTERIORS, enterSpawnFor, pocketFor } from '../../data/interiors';
@@ -20,9 +28,6 @@ import { dungeonState, generateDungeonLayout, resetDungeon, DUNGEON_UNLOCK_QUEST
 import { ARENA_ENVS, resetArenaRun, endArenaRun, type ArenaEnvId } from '../../arena';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
-
-/** the quest that opens the crypt and the arena, by name */
-const CRYPT_QUEST = QUESTS.find(({ id }) => id === DUNGEON_UNLOCK_QUEST)!.name;
 
 export interface WorldSlice {
   buyLand: () => void;
@@ -40,8 +45,12 @@ export interface WorldSlice {
    *  behavior. An unrecognized/unrevealed poiId is silently ignored and
    *  falls back to a plain destination-level travel. */
   travelTo: (id: string, poiId?: string) => void;
+  /** The player has walked or ridden into another place of the realm, or out of one into the open country (null): what a journey
+   *  there does (travelTo), but that they are where they are (realm/walk.ts). */
+  comeTo: (place: string | null) => void;
   returnHome: () => void;
-  enterDungeon: () => void;
+  /** `byTheDoor`: by its own, on the Barrow Moor, and out again there */
+  enterDungeon: (byTheDoor?: boolean) => void;
   enterArena: (envId: ArenaEnvId) => void;
   leaveArena: () => void;
 
@@ -52,6 +61,8 @@ export interface WorldSlice {
   setDayCount: (n: number) => void;
   setSeason: (n: number) => void;
   sleep: () => void;
+  /** a night on one's knees in a chapel (game/chapel.ts) */
+  keepVigil: () => void;
 }
 
 export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
@@ -105,6 +116,7 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
         st.notify(`${dest.name} is not open to you yet. ${lockReason(id)}`);
         return;
       }
+      comeBy(null);
       const firstVisit = !st.visitedWorlds.includes(id);
       const firstPoiVisit = !!poi && !st.discoveredPois.includes(poi.id);
       set({
@@ -128,6 +140,26 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       bumpQuestCounters('visit', id, 1);
     },
 
+    comeTo: (place) => {
+      const st = get(), dest = place ? WORLD_DESTINATION_BY_ID[place] : null;
+      if (place === st.destination || (place && !dest)) return;
+      const firstVisit = !!place && !st.visitedWorlds.includes(place), theirs = [cartState.pushingId, cartState.hitchedId];
+      set({
+        destination: place, dirty: true, ...(firstVisit && { visitedWorlds: [...st.visitedWorlds, place] }),
+        // (the cart they have along is there with them)
+        ...(theirs.some(Boolean) && { buildings: st.buildings.map((b) => (theirs.includes(b.id) ? { ...b, world: place } : b)) }),
+      });
+      standIn(place);
+      crossed(place);
+      if (!dest) return;
+      if (firstVisit && dest.loot) {
+        st.addItems(dest.loot, 'grant');
+        st.notify(dest.lootText ?? 'You find something of value.', true);
+      }
+      st.notify(`You come to ${inSentence(dest.name)}.`);
+      bumpQuestCounters('visit', dest.id, 1);
+    },
+
     returnHome: () => {
       const st = get();
       if (!st.destination) return;
@@ -141,20 +173,30 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       // telling of the arena after an ordinary walk-out. Harmless to call unconditionally, same
       // as resetDungeon() just above.
       endArenaRun();
-      playerState.pendingTeleport = { x: SIGNPOST.x, z: SIGNPOST.z + 3, yaw: 0 };
+      const gate = wayBack(st.destination), isAtTheDoor = st.destination === 'dungeon' && cameByIt('dungeon');
+      comeBy(null);
+      if (isAtTheDoor) {
+        set({ destination: 'barrow-moor' });
+        playerState.pendingTeleport = { x: LOTS['barrow-moor'].x + BEFORE_THE_DOOR.x, z: LOTS['barrow-moor'].z + BEFORE_THE_DOOR.z, yaw: EAST };
+        audio.play('horn', 0.7);
+        st.notify('You come up again on the Barrow Moor.');
+        return;
+      }
+      playerState.pendingTeleport = gate ? beforeGate(gate) : { x: SIGNPOST.x, z: SIGNPOST.z + 3, yaw: 0 };
       audio.play('horn', 0.7);
-      st.notify('You return home.');
+      st.notify(gate ? 'You come back out to the road.' : 'You return home.');
     },
 
-    enterDungeon: () => {
+    enterDungeon: (byTheDoor = false) => {
       const st = get();
-      if (st.destination) return;
+      if (byTheDoor ? st.destination !== 'barrow-moor' : st.destination) return;
       if (!st.completedQuests.includes(DUNGEON_UNLOCK_QUEST)) {
         st.notify(`The Sealed Crypt is closed to you. Finish the quest "${CRYPT_QUEST}" first.`);
         return;
       }
       const layout = generateDungeonLayout();
       dungeonState.layout = layout;
+      comeBy(byTheDoor ? 'dungeon' : null);
       set({ destination: 'dungeon', panel: 'none', dirty: true });
       playerState.pendingTeleport = { x: layout.entryPos.x, z: layout.entryPos.z, yaw: 0 };
       audio.play('canter', 0.8);
@@ -243,6 +285,14 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       set({ timeOfDay: DAWN, dayCount: worldEnv.dayCount, dirty: true });
       audio.play('bird1', 0.5);
       get().notify('You sleep soundly and wake at dawn.', true, 'sun');
+    },
+
+    keepVigil: () => {
+      wakeAtDawn();
+      const day = worldEnv.dayCount;
+      set({ timeOfDay: DAWN, dayCount: day, landmarks: { ...get().landmarks, vigil: day }, dirty: true });
+      audio.play('bird1', 0.5);
+      get().notify(`You keep watch until the sun comes up. Until midnight whatever strikes you does ${percent(1 - VIGIL)} less harm.`, true, 'star');
     },
   };
 };

@@ -11,7 +11,7 @@ import type { Material } from 'three';
 /** the pictures that are to be known by sight, by the checksum of each */
 const BY_CHECKSUM: ReadonlyMap<number, number> = new Map([
   [0xa6b4caef, 1], [0xd55a469c, 2], [0x43af8be5, 3], [0xaf7bf189, 4], [0xbc7e8531, 5],
-  [0xbc1152ef, 9], [0xf1cb2ef9, 10], [0x7bcae66f, 85], [0x0eea5568, 91], [0x67ce3fa5, 161], [0x34f5f254, 264],
+  [0xbc1152ef, 9], [0xf1cb2ef9, 10], [0x2f1ae666, 80], [0xa3b6a0fe, 81], [0x7bcae66f, 85], [0x0eea5568, 91], [0x67ce3fa5, 161], [0x34f5f254, 264],
   // worn by faces at two of the challenge grounds
   [0xf2c4bda8, 13], [0xb4736a8c, 16], [0xf2ca5649, 23], [0xf6173855, 27],
   // of the landscapes

@@ -11,6 +11,7 @@ import { CAMPAIGN } from '@/game/data/campaign';
 import { NPC_BY_ID, sideQuestOffers, sideQuestsOf } from '@/game/data/npcs';
 import { QUESTS } from '@/game/data/quests';
 import { xpForLevel } from '@/game/data/ranks';
+import { PHASES } from '@/game/data/phases';
 import { SETTLEMENT_FOUNDING } from '@/game/data/settlements';
 import { performAction } from '@/game/interaction/performAction';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
@@ -69,8 +70,8 @@ describe('the first talk with somebody who has a story', () => {
 
 describe('King Leo', () => {
   it('names the next royal quest, with the player\'s own keys in it', () => {
-    talk('king', { completedQuests: QUESTS.slice(0, -1).map(({ id }) => id) });
-    const last = QUESTS.at(-1)!;
+    const last = QUESTS.find(({ id }) => id === 'paladins_keep')!;
+    talk('king', { completedQuests: QUESTS.slice(0, QUESTS.indexOf(last)).map(({ id }) => id) });
     expect(last.description).toContain('{build}');
     expect(more()[0]).toBe(`Your next quest is "${last.name}". ${last.description.replace('{build}', 'B')}`);
   });
@@ -184,6 +185,16 @@ describe('a settlement', () => {
     say('May I start a settlement here?');
     say('I pay for the deed.');
     expect([here in game().settlements, game().inventory.gold, game().panel]).toEqual([true, 0, 'none']);
+  });
+
+  it('says how it can grow and what that takes, and builds once it has it', () => {
+    const folk = Array.from({ length: PHASES[2].needs.folk }, (_, i) => ({ id: `f${i}`, name: `Wat ${i}`, job: 'farmer', world: here }) as Villager), grown = { ...(one as object), growthTier: 1, laid: 1 } as never;
+    talk(giver, { destination: here, settlements: { [here]: grown }, villagers: folk, inventory: { plank: 39, stone: 60 } });
+    say('How can this place grow?');
+    expect(button('Take it, and build.').hasAttribute('disabled') || button('Take it, and build.').getAttribute('aria-disabled') === 'true').toBe(true);
+    act(() => { useGameStore.setState({ inventory: { plank: 45, stone: 60 } }); });
+    say('Take it, and build.');
+    expect([game().inventory, game().settlements[here].growing?.to, game().panel]).toEqual([{ plank: 5, stone: 40 }, 2, 'none']);
   });
 
   it('sends a caravan to another with what one has chosen, and it brings its gold', () => {

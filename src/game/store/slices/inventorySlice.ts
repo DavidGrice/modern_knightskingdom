@@ -2,10 +2,12 @@
 // repair, buying and selling, spending a brewed dye to open its palette row for the whole save (unlockDye), and (G-14b)
 // painting Richard's Jail (paintJail).
 import type { ItemId } from '../../types';
+import { worthHere } from '../../war';
 import { SELL_PRICES, marketPriceMultiplier, nudgeMarketLevel, MARKET_NUDGE_PER_UNIT } from '../../data/trade';
 import { buyQuote, haggleOf, sellQuote } from '../../data/pricing';
 import { ATTR_FX } from '../../data/effects';
 import { wearPerUse } from '../../data/derivedStats';
+import { yieldOf } from '../../mill';
 import { roomFor } from '../../storage';
 import { RECIPES, repairCostFor } from '../../data/recipes';
 import { amountOf, goodName, ITEMS } from '../../data/items';
@@ -107,7 +109,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       // ...and the player's haggle on top: Wit, Silver Tongue, Honest Weight
       // and the Wanderer's Fair Dealer (data/pricing.ts, the one formula the
       // tickets and the caravan's quote share)
-      const take = sellQuote(price, n, marketMul, haggleOf(st));
+      const take = sellQuote(price * worthHere(st, item), n, marketMul, haggleOf(st));
       inv.gold = (inv.gold ?? 0) + take;
       set({
         inventory: inv,
@@ -132,7 +134,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       // other way here (data/pricing.ts) — clamped to 1g so a maxed haggler
       // is never handed goods for free, and (F-16) never to what sellItem()
       // would pay straight back for them.
-      const cost = buyQuote({ item, qty, price }, marketMul, haggleOf(st));
+      const cost = buyQuote({ item, qty, price }, marketMul, haggleOf(st), (good) => worthHere(st, good));
       if ((st.inventory.gold ?? 0) < cost) {
         st.notify(`You need ${cost} gold for that.`);
         return;
@@ -282,7 +284,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       // Craft attribute: +4% per point, for each time, that the work turns out a double batch
       const lucky = (st.attrSpent.craft ?? 0) * ATTR_FX.craft.doubleBatchChance;
       const doubled = Array.from({ length: times }, () => Math.random() < lucky).filter(Boolean).length;
-      const made = recipe.outputCount * (times + doubled);
+      const each = yieldOf(recipe, st.buildings), made = each * (times + doubled);
       // Wave 9 · this writes `inv` directly rather than through addItems, so
       // it deliberately bypasses the storage cap — do NOT "fix" that. The
       // ingredients are already spent two lines above, so a refused output
@@ -301,7 +303,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       if (recipe.skill && recipe.skillXp) for (let i = 0; i < times; i++) st.addXp(recipe.skill, recipe.skillXp);
       audio.play(recipe.station === 'forge' ? 'flame' : 'brick_connect', 0.7);
       st.notify(`${!doubled ? '' : times === 1 ? 'A double batch! ' : `${counted(doubled, 'double batch', 'double batches')}! `}You made ${amountOf(recipe.output, made)}.`, false, 'hammer');
-      bumpQuestCounters('craft', recipe.id, recipe.outputCount * times);
+      bumpQuestCounters('craft', recipe.id, each * times);
       return true;
     },
   };

@@ -17,7 +17,7 @@ import { KEEP_PART_BY_ID } from '@/game/data/keep';
 import { BUILDABLE_BY_ID, standsAt } from '@/game/data/buildables';
 import { shapeOf } from '@/game/data/shapes';
 import { isBuilt, isDoorLike, isHomeBuilding, standsOpen, type PlacedBuilding } from '@/game/types';
-import { HOME_X, HOME_Z } from '@/game/data/villagers';
+import { guardsHome, HOME_X, HOME_Z } from '@/game/data/villagers';
 import { barredAt, roomFor, within } from '@/game/solidGeometry';
 import { solidsBy, solidsIn } from '@/game/solids';
 import { nearestStore } from '@/game/storage';
@@ -25,6 +25,7 @@ import { isRampart } from '@/game/walls';
 import {
   KEEP_SITE_ID, siteById, siteCovers, siteGate, siteSocketGap, siteSocketOutside, siteSocketWorld, siteSockets, siteStands,
 } from '@/game/sites/sites';
+import { allyState, type Ally } from '@/game/allies';
 import { defenderState, guardAt, type DefenderState } from '@/game/defenders';
 import { onGround } from '@/game/ground';
 import { villagerCombatState } from '@/game/villagerCombat';
@@ -316,8 +317,10 @@ export function nearestGuard(data: EnemyData, enemyAtHome: boolean): GuardFound 
   let defTarget: DefenderState | null = null;
   let defId = '';
   let defD = Infinity;
-  if (enemyAtHome && data.kind !== 'storm') {
-    for (const [vid, dsd] of Object.entries(defenderState)) {
+  // (away from home those who fight there beside the player: game/allies.ts)
+  if (data.kind !== 'storm') {
+    for (const [vid, dsd] of Object.entries(enemyAtHome ? defenderState : allyState)) {
+      if (!enemyAtHome && (dsd as Ally).world !== data.world) continue;
       if (dsd.state === 'downed' || dsd.elevated) continue;
       const dd = Math.hypot(dsd.x - m.x, dsd.z - m.z);
       if (dd < 16 && dd < defD) { defD = dd; defTarget = dsd; defId = vid; }
@@ -427,8 +430,8 @@ const SAME_FLOOR = 0.5, ALONG_THE_WALL = 8;
  *  who has gone up to him. (To those on the ground a guard up on a wall is out of reach: nearestGuard.) */
 export function guardOnMyWall(m: Mob, st: Pick<GameState, 'villagers'>): GuardFound {
   const found: GuardFound = { target: null, id: '', d: ALONG_THE_WALL };
-  for (const { id, job } of m.elevated ? st.villagers : []) {
-    const guard = job === 'defender' ? defenderState[id] : undefined;
+  for (const who of m.elevated ? st.villagers : []) {
+    const { id } = who, guard = guardsHome(who) ? defenderState[id] : undefined;
     if (!guard?.elevated || guard.state === 'downed' || Math.abs(guard.y - (m.postY ?? 0)) > SAME_FLOOR) continue;
     const d = Math.hypot(guard.x - m.x, guard.z - m.z);
     if (d < found.d) Object.assign(found, { target: guard, id, d });

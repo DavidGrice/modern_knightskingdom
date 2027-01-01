@@ -6,6 +6,7 @@
 // None of it is given a size of its own. One of the original's models is as large as it is beside a minifigure
 // (lib/scale.ts), what the game makes itself was made for one, and a piece of the catalogue is as large as that says.
 import { memoEach } from '@/lib/memo';
+import type { Livery } from '@/lib/livery';
 import { UNIT } from '@/lib/scale';
 import type { Size } from '../types';
 import { BUILDABLE_BY_ID, heightOf } from './buildables';
@@ -13,6 +14,7 @@ import { BROWN, just, layOut, type Build } from './builds';
 import { BENCH, BURNT_STORES, BURNT_TENT, CAMPFIRE, HAY_BALE, ridgeTent, ROUND_TENT } from './campBuilds';
 import { LONG_TABLE } from './farmBuilds';
 import { BAR, DAIS, FIREPLACE, FLAGPOLE, GREAT_DAIS, HALL_FLOOR, PILLAR, railOf, RING_PILLAR, RING_POST, RING_WALL, SILL, STRAW_BED, TABLE } from './hallBuilds';
+import { MILLSTONES } from './landmarkBuilds';
 import { CAIRN, DOCK, SIGN, SPRING } from './landBuilds';
 import { drawnAt, type ModelFile } from './modelSizes';
 import { COUNTER } from './workBuilds';
@@ -37,6 +39,13 @@ export const MODELS = {
   /** the Bull's red cloak, mask and weapons on a stand */
   armoury: lifeSize('buildings/oc6032b4'),
   siegeTower: lifeSize('lab/oc6096b3'),
+  /** ...and the rest of what he goes to war with: the ram with the bull's head, a catapult, a thrower of stones, a cart with blades on
+   *  its wheels; and the bull on a flag that is cut like flames, on a pole of its own */
+  ram: lifeSize('lab/oc6096-1'),
+  catapult: lifeSize('lab/oc6096-4'),
+  stoneThrower: lifeSize('lab/oc6096-3'),
+  bladeCart: lifeSize('oc4807'),
+  bullFlag: lifeSize('castle_accessories/08_l7253400'),
   /** a bridge for two to fight on, and a stand of flags, shields and halberds for whoever looks on */
   duelBridge: lifeSize('buildings/oc6095b5'),
   honourStand: lifeSize('buildings/oc6095b4'),
@@ -110,6 +119,8 @@ export const LAID = {
   dock: () => DOCK,
   spring: () => SPRING,
   cairn: () => CAIRN,
+  /** what the mill grinds with */
+  millstones: () => MILLSTONES,
 } satisfies Record<string, (colour?: string) => Build>;
 export type LaidName = keyof typeof LAID;
 const sizesOf = <K extends string>(of: Readonly<Record<K, () => Build>>) => (
@@ -143,7 +154,8 @@ export const sizeOf = (what: ThingName): Size => (isMade(what) ? MADE[what] : MO
 
 /** One thing set down in a place: where its middle is, from the place's own, on its ground or `y` metres above it, and how
  *  far it is turned (a model's turn: at 0 its front is to the south). `mirrored` is for the second of a pair; `colour` is
- *  the cloth's, of a tent or a pennant; and `open` says of a drawbridge or a castle's gate whether one can go in by it. */
+ *  the cloth's, of a tent or a pennant; `open` says of a drawbridge or a castle's gate whether one can go in by it; and `livery`
+ *  whose colors one of the original's models is in, if not in its own (lib/livery.ts). */
 export interface SetDown {
   what: ThingName;
   x: number;
@@ -153,6 +165,7 @@ export interface SetDown {
   mirrored?: boolean;
   colour?: string;
   open?: boolean;
+  livery?: Livery;
 }
 
 /** a pair of the crest, either side of the place's middle */

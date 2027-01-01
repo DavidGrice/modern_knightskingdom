@@ -1,6 +1,8 @@
 /* The window of the lore: the days, and those who told one of themselves. */
 @layer screen {
   .lo-day { display: grid; gap: .375rem; line-height: 1.4; }
+  .lo-ravens, .lo-realm ul { display: grid; gap: .5rem; list-style: none; }
+  .lo-realm { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: 1rem; }
   .lo-tellers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: 1rem; margin-top: 1rem; }
   .lo-teller {
     line-height: 1.4;

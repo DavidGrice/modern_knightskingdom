@@ -1,7 +1,8 @@
 // Where people walk. All that happens on the road asks here, and nowhere else, which ways there are in a world: at home the
 // road from each of its ends to each other (data/road.ts), in the other worlds from where a traveler arrives to whoever
-// lives there, and from one of those to the next (data/places.ts). When there are roads of another kind, or one realm in
-// place of nine worlds, this is what has to know of them.
+// lives there, and from one of those to the next (data/places.ts). When there are roads of another kind,
+// this is what has to know of them.
+import { memoLast } from '@/lib/memo';
 import { inSentence } from '@/lib/words';
 import { GROUNDS } from '../data/grounds';
 import { isNpcRevealed, NPCS } from '../data/npcs';
@@ -9,6 +10,9 @@ import { roadWays } from '../data/road';
 import { MERCHANT_SPOT } from '../data/trade';
 import { POND } from '../data/world';
 import { isOpenWorld, isOwnPlace, TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATION_BY_ID } from '../data/worlds';
+import type { Line } from '../realm/lines';
+import { ROADS } from '../realm/lines.data';
+import { trailOf } from '../realm/trails';
 import type { Spot } from './types';
 
 /** whether anybody travels there at all: not under the ground, nor in a ring, nor on a challenge ground, nor (so far) where the
@@ -20,12 +24,32 @@ const residentsOf = (world: string) => NPCS.filter((n) => n.world === world);
 
 const known = new Map<string | null, Spot[][]>();
 
+/** Home is the middle of the open country, whose roads go on from its own as far as the edge of every place (realm/). There are forks
+ *  between them, and nobody is on the way to a fork: whoever goes along one of these goes on where that comes to one, as straight as
+ *  they can. */
+function openRoads(home: readonly Spot[][]): Spot[][] {
+  const lines = ROADS.map((line) => line.map(([x, z]): Spot => ({ x, z }))), all = [...lines, ...home];
+  const isAt = (a: Spot, b: Spot): boolean => Math.hypot(a.x - b.x, a.z - b.z) < 1;
+  const onFrom = (line: Spot[]): Spot[] => {
+    const [end, last] = [line[line.length - 1], line[line.length - 2]];
+    const straight = (next: Spot[]) => ((next[1].x - end.x) * (end.x - last.x) + (next[1].z - end.z) * (end.z - last.z)) / away(next[1], end);
+    const others = all.filter((one) => one !== line && one.length > 1).flatMap((one) => [one, [...one].reverse()]).filter((one) => isAt(one[0], end) && !isAt(one[one.length - 1], line[0]));
+    return others.sort((a, b) => straight(b) - straight(a))[0]?.slice(1) ?? [];
+  };
+  return lines.map((line) => [...onFrom([...line].reverse()).reverse(), ...line, ...onFrom(line)]);
+}
+const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.z - b.z);
+const everyRoad = (): Spot[][] => { const home = roadWays(); return [...home, ...openRoads(home)]; };
+
 /** the ways people take in `world` (null: home), each a list of the points where it turns */
 export function waysIn(world: string | null): readonly Spot[][] {
   let ways = known.get(world);
-  if (!ways) known.set(world, ways = world === null ? roadWays() : traveled(world) ? betweenPlaces(world) : []);
-  return ways;
+  if (!ways) known.set(world, ways = world === null ? everyRoad() : traveled(world) ? betweenPlaces(world) : []);
+  // (the trail over the pass is found once the land is laid)
+  const trail = world && trailOf(world);
+  return trail ? withTrail(ways, trail) : ways;
 }
+const withTrail = memoLast((ways: readonly Spot[][], trail: Line): readonly Spot[][] => [...ways, trail.map(([x, z]) => ({ x, z }))]);
 
 function betweenPlaces(world: string): Spot[][] {
   const spot = ({ x, z }: Spot): Spot => ({ x, z });

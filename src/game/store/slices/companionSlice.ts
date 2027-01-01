@@ -9,6 +9,8 @@ import { CHESTPLATE_BY_TIER, CHESTPLATE_ITEM, chestplateTierOf } from '../../dat
 import { ITEMS } from '../../data/items';
 import { levelFromXp } from '../../data/ranks';
 import { audio } from '@/lib/audio';
+import { linesOf, wordsOfLine } from '../../data/voiceLines';
+import { pickLine, say, TAM_SPEAKS } from '../../voices';
 import { pick } from '@/lib/rng';
 import { given, theirs } from './shared';
 import type { SliceCreator } from './types';
@@ -50,6 +52,9 @@ export interface CompanionSlice {
   setCompanionLoadout: (loadout: Exclude<DefenderLoadout, 'bow'>, tier?: MeleeTier, piece?: string) => void;
   unequipCompanionLoadout: () => void;
 }
+
+/** the lines of his that are for a talk (data/voiceLines.ts) */
+const COMPANION_TALK = linesOf('tam').filter((line) => line.startsWith('talk_'));
 
 export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => {
   return {
@@ -182,13 +187,13 @@ export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => 
       const st = get();
       if (st.companionRecruited) return;
       set({ companionRecruited: true, dirty: true });
-      audio.play('villager', 0.7);
+      say(TAM_SPEAKS, 'joins', { words: null, cuts: true, or: () => audio.play('villager', 0.7) });
       st.notify('Tam kneels, then stands up at your side. He is your squire now!', true);
     },
 
     greetCompanion: () => {
-      const line = pick(COMPANION_LINES);
-      audio.play('villager', 0.7, false);
+      const said = pickLine(TAM_SPEAKS, COMPANION_TALK), line = said ? wordsOfLine('tam', said)! : pick(COMPANION_LINES);
+      say(TAM_SPEAKS, said, { words: null, cuts: true, or: () => audio.play('villager', 0.7, false) });
       get().notify(`Tam: "${line}"`, true);
     },
   };

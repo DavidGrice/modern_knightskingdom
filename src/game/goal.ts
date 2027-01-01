@@ -2,19 +2,24 @@
 // map that marks the place for it (atlas/marks.ts) both ask here, so that they are never at two different things.
 import { nearestTo } from '@/lib/math';
 import { arenaState, type ArenaEnvId } from './arena';
+import { battle, type BattleGoal } from './battleGoal';
 import { buildingsIn, byWorld } from './byWorld';
 import { campaignObjective, campaignWhere } from './campaign';
 import { BUILDABLE_BY_ID } from './data/buildables';
 import { BANNER_AT, looksFor, type FindId } from './data/finds';
 import { groundOpen, GROUND_BY_ID, GROUNDS, stoneOf } from './data/grounds';
 import { GUILD_BY_ID } from './data/guilds';
-import { courtHere, INTERIOR_RESIDENTS, isNpcPresent, NPC_BY_ID, NPCS, sideQuestsOf, type SideQuestDef } from './data/npcs';
+import { courtHere, INTERIOR_RESIDENTS, isNpcPresent, NPC_BY_ID, NPCS, errandById, type SideQuestDef } from './data/npcs';
 import { RECIPES } from './data/recipes';
 import { livesIn } from './data/villagers';
 import { CEDRIC_CAMP, CEDRIC_WORLD, SIGNPOST } from './data/world';
 import { dungeonState, type DungeonRoom } from './dungeon';
 import { worldEnv } from './env';
+import { yieldOf } from './mill';
 import { npcMobs } from './npcMobs';
+import { GATES } from './realm/lines.data';
+import { HOME_REACH, inRealm } from './realm/plan';
+import { boundFor, nextOnTheWay } from './travel/bound';
 import { activeQuestOf, type GameState } from './store/gameStore';
 import { trialRunning } from './trials';
 import { isBuilt, type ItemId, type Quest, type Recipe, type ResourceNodeState } from './types';
@@ -25,11 +30,12 @@ type Known = Asked & Pick<GameState, 'villagers' | 'nodes' | 'plots' | 'landTier
 interface Spot { readonly x: number; readonly z: number }
 
 /** what somebody is at: the Crypt's chambers, and the `rose` in the last of them for whoever is to draw that; the Arena's foes, a
- *  challenge of Richard's, a quest, an errand (`giver` is whose) */
+ *  challenge of Richard's, a battle, a quest, an errand (`giver` is whose) */
 export type Pursuit =
   | { of: 'crypt'; rooms: readonly DungeonRoom[]; rose?: DungeonRoom }
   | { of: 'arena'; env: ArenaEnvId }
   | { of: 'challenge'; name: string; objective: string }
+  | { of: 'battle'; battle: BattleGoal }
   | { of: 'quest'; quest: Quest; done: Readonly<Record<string, number>> }
   | { of: 'errand'; errand: SideQuestDef; giver: string; have: number };
 
@@ -46,10 +52,11 @@ export function pursuit(st: Asked): Pursuit | null {
   const { destination, sideQuest } = st, rooms = dungeonState.layout?.rooms, { active, env } = arenaState;
   if (rooms) return { of: 'crypt', rooms, rose: looksFor('sunkenRose', st) ? rooms.find(({ isBoss }) => isBoss) : undefined };
   if (active && env) return { of: 'arena', env };
+  if (battle.now) return { of: 'battle', battle: battle.now };
   if (destination && trialRunning(destination)) return null;
   const asked = campaignObjective(destination, st.campaign, st.buildings);
   if (asked) return { of: 'challenge', ...asked };
-  const quest = activeQuestOf(st.completedQuests), errand = sideQuest && sideQuestsOf(sideQuest.npcId).find(({ id }) => id === sideQuest.questId);
+  const quest = activeQuestOf(st.completedQuests), errand = sideQuest && errandById(sideQuest.npcId, sideQuest.questId);
   if (errand && (st.trackedQuest === 'side' || !quest)) return { of: 'errand', errand, giver: sideQuest.npcId, have: gotFor(errand, sideQuest.have, st) };
   return quest && { of: 'quest', quest, done: st.questProgress[quest.id] ?? {} };
 }
@@ -72,15 +79,15 @@ const LEARNED: Partial<Record<ItemId, string>> = { iron_ore: 'mining', fish: 'fi
 type First = { gather: ItemId } | { make: Recipe };
 /** What somebody who has `left` in their satchel does first to get so many of a thing more: before a thing is made, whatever is
  *  lacking for it, and before one gathers the tool for that. (`left` is used up on the way.) */
-function firstToGet(item: ItemId, many: number, left: GameState['inventory']): First {
+function firstToGet(item: ItemId, many: number, left: GameState['inventory'], built: GameState['buildings']): First {
   const recipe = RECIPES.find(({ output }) => output === item), tool = TOOL[item];
-  if (recipe) return firstToMake(recipe, many, left);
-  return tool && !left[tool] ? firstToGet(tool, 1, left) : { gather: item };
+  if (recipe) return firstToMake(recipe, many, left, built);
+  return tool && !left[tool] ? firstToGet(tool, 1, left, built) : { gather: item };
 }
-function firstToMake(recipe: Recipe, many: number, left: GameState['inventory']): First {
-  const times = Math.ceil(many / recipe.outputCount);
+function firstToMake(recipe: Recipe, many: number, left: GameState['inventory'], built: GameState['buildings']): First {
+  const times = Math.ceil(many / yieldOf(recipe, built));
   for (const [item, each] of Object.entries(recipe.cost) as [ItemId, number][]) {
-    const own = Math.min(each * times, left[item] ?? 0), first = own < each * times ? firstToGet(item, each * times - own, left) : null;
+    const own = Math.min(each * times, left[item] ?? 0), first = own < each * times ? firstToGet(item, each * times - own, left, built) : null;
     left[item] = (left[item] ?? 0) - own;
     if (first && !('make' in first && first.make.station === 'hand')) return first; // (what is made by hand is made wherever one is)
   }
@@ -118,10 +125,10 @@ function toDo(first: First, st: Known, from: Spot): Spot | null {
   if (skill && !st.unlocks.includes(skill)) return null;
   return nearestTo(from, buildingsIn(st.buildings, st.destination).filter((b) => isBuilt(b) && BUILDABLE_BY_ID[b.type]?.station === station));
 }
-const toGet = (item: ItemId, many: number, st: Known, from: Spot): Spot | null => toDo(firstToGet(item, many, { ...st.inventory }), st, from);
+const toGet = (item: ItemId, many: number, st: Known, from: Spot): Spot | null => toDo(firstToGet(item, many, { ...st.inventory }, st.buildings), st, from);
 function toMake(recipe: string, many: number, st: Known, from: Spot): Spot | null {
   const how = RECIPES.find(({ id }) => id === recipe);
-  return how ? toDo(firstToMake(how, many, { ...st.inventory }), st, from) : null;
+  return how ? toDo(firstToMake(how, many, { ...st.inventory }, st.buildings), st, from) : null;
 }
 
 // ---- where somebody is ----
@@ -141,24 +148,32 @@ function whereIs(who: string, st: Known, from: Spot): Whereabouts | null {
   const npc = NPC_BY_ID[who];
   return npc ? { world: npc.world ?? null, at: npc } : null;
 }
-/** The way there: the place itself, if it is in this world. Else at home the signpost, from which one travels; from anywhere else one
- *  has to be at home first, and that is no matter of walking. */
-const wayTo = (st: Known, there: Whereabouts | null): Spot | null => (
-  there?.world === st.destination ? there.at : there && st.destination === null ? SIGNPOST : null
-);
+const gateOf = (place: string): Spot | null => { const gate = GATES[place]; return gate ? { x: gate[0], z: gate[1] } : null; };
+/** The way there: the place itself, if it is in this world. Else at home the signpost, from which one travels. Out in the open country it
+ *  is the gate of the place that they are bound for, or home, and in another place of the realm the gate they have to go out by first.
+ *  From behind a door one has to be out again first, and that is no matter of walking. */
+function wayTo(st: Known, there: Whereabouts | null, from: Spot): Spot | null {
+  if (!there || there.world === st.destination) return there?.at ?? null;
+  if (st.destination === null) return Math.max(Math.abs(from.x), Math.abs(from.z)) > HOME_REACH && there.world ? gateOf(there.world) ?? SIGNPOST : SIGNPOST;
+  return gateOf(st.destination);
+}
 
 /** where a thing is that somebody is sent out for (data/finds.ts; the Crypt is dug anew each time, and one goes by what one is at there) */
 const FOUND_AT: Record<FindId, Whereabouts> = { cedricsBanner: { world: BANNER_AT.world, at: BANNER_AT }, sunkenRose: { world: 'dungeon', at: null } };
 
 function forAnErrand({ errand, giver, have }: Extract<Pursuit, { of: 'errand' }>, st: Known, from: Spot): Spot | null {
   const { kind, target, need } = errand;
-  if (have >= need) return wayTo(st, whereIs((kind === 'deliver' && NPCS.find(({ world }) => world === errand.deliverTo)?.id) || giver, st, from));
+  if (have >= need) return wayTo(st, whereIs((errand.deliverTo && NPCS.find(({ world }) => world === errand.deliverTo)?.id) || giver, st, from), from);
   switch (kind) {
     case 'gather': case 'deliver': return toGet(target, need - have, st, from);
     case 'craft': return toMake(target, need - have, st, from);
-    case 'joust': return wayTo(st, whereIs('richard', st, from));
-    case 'duel': return wayTo(st, whereIs('storm', st, from));
-    case 'find': return wayTo(st, FOUND_AT[target]);
+    case 'joust': return wayTo(st, whereIs('richard', st, from), from);
+    case 'duel': return wayTo(st, whereIs('storm', st, from), from);
+    case 'find': return wayTo(st, FOUND_AT[target], from);
+    case 'event': case 'escort': case 'defend': {
+      const goes = errand.takesTo ?? errand.deliverTo;
+      return goes ? wayTo(st, { world: goes, at: null }, from) : null;
+    }
     default: return null; // (one builds wherever one likes, lays stones in a window, and foes are on the map themselves)
   }
 }
@@ -167,15 +182,18 @@ function forAQuest({ quest, done }: Extract<Pursuit, { of: 'quest' }>, st: Known
   switch (next?.kind) {
     case 'gather': return toGet(next.target as ItemId, lacking, st, from);
     case 'craft': return toMake(next.target, lacking, st, from);
-    case 'talk': return wayTo(st, whereIs(next.target, st, from));
-    case 'visit': return st.destination === null ? SIGNPOST : null;
+    case 'talk': return wayTo(st, whereIs(next.target, st, from), from);
+    case 'visit': return wayTo(st, { world: next.target, at: null }, from);
+    case 'held': return next.target === 'castle' ? wayTo(st, { world: CEDRIC_WORLD, at: CEDRIC_CAMP }, from) : next.target === 'ending' ? wayTo(st, { world: 'template-02', at: null }, from) : null;
     default: return null;
   }
 }
 
 /** Where to go for what there is to do now, for somebody who is at `from`; null if that is no matter of going anywhere. */
 export function goalOf(st: Known, from: Spot): Spot | null {
-  const at = pursuit(st);
+  const at = pursuit(st), bound = boundFor();
+  // (they have asked to be shown the way to a place)
+  if (bound && inRealm(st.destination)) return nextOnTheWay(bound, st.destination, from.x, from.z);
   switch (at?.of) {
     case 'crypt': return at.rooms.some(isLed) ? dungeonState.layout!.entryPos : at.rose?.cleared ? { x: at.rose.cx, z: at.rose.cz } : null; // (its guardian comes first)
     case 'challenge': return campaignWhere(st.destination, st.campaign, st.buildings);
