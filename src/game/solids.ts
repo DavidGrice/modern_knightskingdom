@@ -38,7 +38,7 @@ import { groundVersion, groundYIn } from './ground';
 import { bricksSolidIn, woodsIn } from './ownPlaces';
 import { sceneryIn, type Setting } from './scenery';
 import { useSetUp, type SetUp } from './setUpEngines';
-import { siteGate, siteSockets, siteSocketWorld, siteStands, sitesIn, type SocketSite } from './sites/sites';
+import { KEEP_SITE_ID, siteById, siteGate, siteSockets, siteSocketWorld, siteStands, sitesIn, type SocketSite } from './sites/sites';
 import { solidAt, type Round, type Solid } from './solidGeometry';
 import { useGameStore, type GameState } from './store/gameStore';
 import { isBuilt, opensAs, standsOpen, type PlacedBuilding, type ResourceNodeState } from './types';
@@ -155,6 +155,31 @@ const inWorld = memoEach((region: string | null) => {
 
 /** everything solid in a world (null: at home) but for its trees, its rocks and its ground */
 export const solidsIn = (region: string | null): readonly Solid[] => inWorld(region).all();
+
+/** ...and as it is for the player's own people, who open a gate or a door of his that is shut, and shut it again behind them: each of
+ *  these stands open to them. The very same list where none is shut. */
+export const solidsToOwnPeople = memoEach((region: string | null) => {
+  const opened = memoLast((solids: readonly Solid[], buildings: readonly PlacedBuilding[], gateOpen: GameState['gateOpen'], keep: KeepState | null): readonly Solid[] => {
+    const placed = new Map(buildingsIn(buildings, region).map((b) => [b.id, b])), castle = region === null ? siteById({ keep, sites: [] }, KEEP_SITE_ID) : null;
+    let any = false;
+    const all = solids.map((solid): Solid => {
+      const b = solid.socket ? undefined : placed.get(solid.of ?? ''), as = b && opensAs(b.type);
+      if (b && (as === 'gate' || as === 'door') && !standsOpen(b, gateOpen)) {
+        any = true;
+        const at = standsAt(b), open = solidAt(shapeOf(b.type, true, at.scale), at, { of: b.id });
+        return as === 'door' ? { ...open, narrow: true as const } : open;
+      }
+      if (!castle || solid.of !== castle.id || !solid.socket || siteGate(castle, solid.socket) !== 'shut') return solid;
+      any = true;
+      return { ...solid, shape: shapeOf(KEEP_PART_BY_ID[castle.parts[solid.socket]].piece, true) };
+    });
+    return any ? all : solids;
+  });
+  return () => {
+    const { buildings, gateOpen, keep } = useGameStore.getState();
+    return opened(solidsIn(region), buildings, gateOpen, keep);
+  };
+});
 
 /** how large the squares are that a world's solids are sorted by, and how far past a square's edge what is in it counts
  *  as being by it (metres): farther than anybody reaches or goes in one step */

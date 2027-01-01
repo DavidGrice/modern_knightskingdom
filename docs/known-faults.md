@@ -8,8 +8,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 ## The ones that matter most
 
-- A single model file that is missing or broken takes the whole world away behind an error card, instead of only that one thing. (`stacks/GameScreen.tsx`, `game/models.ts`)
-- Villagers and the merchant walk straight through walls and shut gates when they find no way round. (`nav/steering.ts`, `villagerRoutine.ts`, `world/Merchant.tsx`)
 - With a controller you cannot get through the main menu, the options or the making of a knight. (`fps/GamepadMenuController.tsx`)
 
 ## Raids, guards and raiders

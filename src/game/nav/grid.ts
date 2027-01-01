@@ -6,9 +6,11 @@ import { frameOf, STEP_UP } from '../playerPhysics/body';
 import { waterworks } from '../waterworks';
 import { getMountedRegion, groundYIn, isBeneath, visitedGroundAt } from '../ground';
 import { barredAt, roomFor, within, type Body, type Round, type Solid } from '../solidGeometry';
-import { solidsIn, standingSolids } from '../solids';
+import { solidsIn, solidsToOwnPeople, standingSolids } from '../solids';
 import { onRoad } from '../data/road';
 import { hasSettlementRoad, onSettlementRoad } from '../data/settlementRoads';
+import { memoEach } from '@/lib/memo';
+import { laneThrough, openingsOf, type OnLane, type Opening } from './lanes';
 import navgridConfig from '../../ai/config/navgrid.json';
 
 // Phase 2, iteration 2.4 — grid geometry now lives in one place,
@@ -32,6 +34,18 @@ export const WALK_LOW = STEP_UP, WALK_HIGH = 1.7;
 /** ...and how far off the benches of a table a way keeps, which one could step over (types/world.ts's goneRound): so little that
  *  there is a way past a table in the middle of a yard (metres) */
 const BY_A_BENCH = 0.2;
+
+/** A spot on a way, and how near to it one has to come before one goes on for the next, if that matters: on the way through a
+ *  door it does, or they would cut the corner into the jamb. */
+export interface WayPoint { x: number; z: number; near?: number }
+/** ...how near, on a lane (metres) */
+const ON_LANE = 0.25;
+/** the openings that somebody on foot could go through, of each shape */
+const openingsFor = memoEach((shape: Solid['shape']) => openingsOf(shape, WALK_LOW, WALK_HIGH));
+
+/** What the player's own people go by (ownWays): the cells that are shut to them, those that are so but for a lane that leads
+ *  over them, and by the cell where on its line they are who go over it. */
+interface OwnWays { mask: Uint8Array; walls: Uint8Array; lanes: Map<number, OnLane> }
 
 /** Requested 2026-07-30: A* prefers a road cell over open ground by this
  *  fraction of its ordinary step cost — real enough to route someone onto
@@ -136,6 +150,8 @@ export class NavGrid {
   private benches: readonly Solid[] = [];
   // the mask a wide walker plans on (wideMask), with the obstacle mask and the trees and rocks it was made from
   private wide: { from: Uint8Array; standing: readonly Round[]; mask: Uint8Array } | null = null;
+  // the player's own people's ways (ownWays), with the obstacle mask and the solids they were made from
+  private own: { from: Uint8Array; solids: readonly Solid[]; ways: OwnWays } | null = null;
   // the cells by the trees and rocks (besideRounds), with those, and where the grid's middle was
   private rough: { standing: readonly Round[]; x: number; z: number; mask: Float32Array } | null = null;
   // which cells a walker can get between at all (regionOf): the grid's regions, with the obstacle mask and the height
@@ -426,6 +442,59 @@ export class NavGrid {
     for (const s of solids) if (!s.narrow) this.stampSolid(s, ground);
   }
 
+  /** The ways of the player's own people: as everybody's, but that none of his gates and doors is shut to them, and that they go
+   *  through a door, which is too narrow for a cell to be free in it, by a lane down its middle (lanes.ts). */
+  private ownWays(): OwnWays {
+    const solids = solidsToOwnPeople(this.region)();
+    if (this.own?.from === this.blocked && this.own.solids === solids) return this.own.ways;
+    const ground = this.builtFrom?.ground ?? null, walls = this.close.slice();
+    for (const s of solids) if (!s.narrow) this.stampSolid(s, ground, walls);
+    const ways: OwnWays = { mask: walls.slice(), walls, lanes: new Map() };
+    for (const s of solids) if (s.narrow && this.inBounds(s.x, s.z)) for (const opening of openingsFor(s.shape)) this.openLane(ways, s, opening, solids);
+    this.own = { from: this.blocked, solids, ways };
+    return ways;
+  }
+
+  /** Frees the cells that the way through an opening of `thing` goes over (lanes.ts), if there is one from open ground to open
+   *  ground, for whoever keeps to the line of it: all that they can be in on it, a little to either side of the line too. Each
+   *  cell on the line has a side in common with the next, so that it is a way for the search as well. */
+  private openLane(ways: OwnWays, thing: Solid, opening: Opening, solids: readonly Solid[]): void {
+    const level = this.mode === 'window' ? this.heightAt(thing.x, thing.z) ?? thing.y : 0, low = level + WALK_LOW, high = level + WALK_HIGH;
+    const near = within(solids, thing.x, thing.z, thing.shape.reach + 4 * this.cellSize + AGENT_RADIUS);
+    const spots = laneThrough(thing, opening, {
+      far: AGENT_RADIUS + 2 * this.cellSize,
+      isOpen: (x, z) => this.inBounds(x, z) && !ways.walls[this.idx(this.toCellX(x), this.toCellZ(z))],
+      hasRoom: (x, z, r) => roomFor(near, [], x, z, { r, low, high }),
+    });
+    const add = (x: number, z: number, on: OnLane): void => {
+      const i = this.toCellX(x), j = this.toCellZ(z), cell = this.idx(i, j);
+      if (!this.inBounds(x, z) || ways.lanes.has(cell)) return;
+      // (the spot on the line that is the nearest to the middle of the cell)
+      const along = (this.toWorldX(i) - on.x) * on.dx + (this.toWorldZ(j) - on.z) * on.dz;
+      ways.mask[cell] = 0;
+      ways.lanes.set(cell, { ...on, x: on.x + on.dx * along, z: on.z + on.dz * along });
+    };
+    let before: OnLane | null = null;
+    for (const at of spots ?? []) {
+      if (before) add(at.x, before.z, at);
+      for (const side of [0, at.room, -at.room]) add(at.x + at.dz * side, at.z - at.dx * side, at);
+      before = at;
+    }
+  }
+
+  /** The corners of a way over `cells`, without the one it begins in: whoever follows it needs no more. Where it goes through a
+   *  narrow opening it keeps to the line of that, from the last open cell before it to the first after it, and one who is
+   *  somewhere on the way there, or in the wall beside it (not `isIn` the first cell), comes to that line first. */
+  private byLanes({ walls, lanes }: OwnWays, cells: readonly number[], isIn: boolean): WayPoint[] {
+    const narrow = cells.map((cell) => walls[cell] === 1), first = isIn ? 1 : 0;
+    const lane = cells.map((cell, k) => (narrow[k] || narrow[k - 1] || narrow[k + 1] ? lanes.get(cell) : undefined));
+    return cells.flatMap((cell, k): WayPoint[] => {
+      const turns = cells[k + 1] - cell !== cell - cells[k - 1], line = lane[k];
+      if (line && k >= first && (turns || k === first || !lane[k - 1] || !lane[k + 1])) return [{ x: line.x, z: line.z, near: ON_LANE }];
+      return line || !k || !turns ? [] : [{ x: this.toWorldX(Math.floor(cell / this.dim)), z: this.toWorldZ(cell % this.dim) }];
+    });
+  }
+
   /** Whether one can go slantwise from an open cell to another between these two, which are both blocked. No part of an open
    *  cell is within AGENT_RADIUS of a wall, and so neither is the corner in which the two open ones meet. But there may be water
    *  up to it, or a bench as good as. */
@@ -483,7 +552,7 @@ export class NavGrid {
    *  two and the box's own two), the largest of them. The walkers' band stands on the ground of the cell: at home, and in
    *  the Crypt, that is 0; at a destination it lies metres up, and while its ground is not laid yet it is taken to be where
    *  the thing itself stands. */
-  private stampSolid({ x, y, z, cos, sin, shape, goneRound }: Solid, ground: Float32Array | null): void {
+  private stampSolid({ x, y, z, cos, sin, shape, goneRound }: Solid, ground: Float32Array | null, mask = this.blocked): void {
     const low = goneRound ? 0 : WALK_LOW, h = this.cellSize / 2, ax = Math.abs(cos), az = Math.abs(sin), level = this.mode === 'window' ? y : 0;
     for (const [x0, y0, z0, x1, y1, z1] of shape.blocks) {
       if (!ground && (y + y1 - level <= low || y + y0 - level >= WALK_HIGH)) continue;
@@ -494,7 +563,7 @@ export class NavGrid {
         const gapU = Math.abs(dx * cos - dz * sin) - h * (ax + az) - hx, gapV = Math.abs(dx * sin + dz * cos) - h * (ax + az) - hz;
         const off = y + y1 - (ground ? ground[cell] : level) <= WALK_LOW ? BY_A_BENCH : AGENT_RADIUS;
         if (Math.max(Math.abs(dx) - h - ex, Math.abs(dz) - h - ez, gapU, gapV) > off) return;
-        this.blocked[cell] = 1;
+        mask[cell] = 1;
         if (off < AGENT_RADIUS) this.close[cell] = 1;
       });
     }
@@ -743,6 +812,25 @@ export class NavGrid {
       ?? this.search(sx, sz, gx, gz, maxNodes, this.blocked, true) ?? this.search(sx, sz, gx, gz, maxNodes, this.blocked);
   }
 
+  /** Whether one of the player's own people is on the way through a narrow opening here: findPath would take them out of it by the
+   *  nearest open cell, past the jamb, and so findOwnWay is the one to ask. */
+  isInNarrow(x: number, z: number): boolean {
+    if (!this.inBounds(x, z)) return false;
+    const cell = this.idx(this.toCellX(x), this.toCellZ(z));
+    return this.blocked[cell] === 1 && this.ownWays().lanes.has(cell);
+  }
+
+  /** A way for one of the player's own people, where findPath has none for everybody: however long it is, and through his gates and
+   *  doors, be they open or shut (ownWays). Null if there is none for them either. */
+  findOwnWay(sx: number, sz: number, tx: number, tz: number): WayPoint[] | null {
+    this.ensureHeights();
+    if (!this.inBounds(sx, sz)) return null;
+    const { x: gx, z: gz } = this.inBounds(tx, tz) ? { x: tx, z: tz } : this.clampToBounds(tx, tz), all = this.dim * this.dim;
+    if (!this.isInNarrow(sx, sz) && this.reachable(sx, sz, gx, gz)) return this.search(sx, sz, gx, gz, all, this.blocked);
+    const ways = this.ownWays();
+    return this.search(sx, sz, gx, gz, all, ways.mask, false, ways);
+  }
+
   /**
    * Whether there is any way at all from one world point to another — which findPath's null does not say: its search
    * gives up after `maxNodes` cells, so a long way round (a standing ring's, from far off, to its open gate) comes back
@@ -834,8 +922,8 @@ export class NavGrid {
   /** findPath's A*, from (sx, sz) to (gx, gz) — both in bounds — over the cells `blocked` leaves open; `past`: past
    *  the trees and rocks, where there is a way that is not much longer (besideRounds). */
   private search(
-    sx: number, sz: number, gx: number, gz: number, maxNodes: number, blocked: Uint8Array, past = false,
-  ): { x: number; z: number }[] | null {
+    sx: number, sz: number, gx: number, gz: number, maxNodes: number, blocked: Uint8Array, past = false, own?: OwnWays,
+  ): WayPoint[] | null {
     // (out of a nook, or into one, as far as the way goes outside of it)
     const by = (x: number, z: number) => this.nearestOpenCell(this.toCellX(x), this.toCellZ(z), NEAR_BY, blocked);
     const out = this.cellToGoBy(sx, sz, blocked), into = this.cellToGoBy(gx, gz, blocked), corners = into?.corners ?? [];
@@ -880,6 +968,7 @@ export class NavGrid {
         const cells: [number, number][] = [];
         for (let n = cur; n !== -1; n = this.cameFrom[n]) cells.push([Math.floor(n / this.dim), n % this.dim]);
         cells.reverse();
+        if (own) return [...this.byLanes(own, cells.map(([i, j]) => this.idx(i, j)), s === this.idx(this.toCellX(sx), this.toCellZ(sz))), ...corners];
         // drop the interior of straight runs: the follower only needs corners
         const way: { x: number; z: number }[] = [];
         for (let k = 1; k < cells.length; k++) {

@@ -233,6 +233,7 @@ export default function Merchant() {
   // first drawn); `wide`: his way is found wide enough for his team (nav/steering.ts); `beyond`: what is left of his
   // walk past the stop he makes for, in seconds at his own pace, and the plan of his it was reckoned with
   const state = useRef<MerchantState>({
+    own: true,
     x: OFF_STAGE.x, z: OFF_STAGE.z, yaw: MERCHANT_SPOT.yaw, stage: 'away', hurry: 1, lastTime: worldEnv.time,
     leg: 1, team: { fx: OFF_STAGE.x, fz: OFF_STAGE.z, bx: OFF_STAGE.x, bz: OFF_STAGE.z }, wide: true,
     beyond: { pts: null, seconds: 0 },
@@ -331,7 +332,7 @@ export default function Merchant() {
       const end = stops[s.leg];
       const last = s.leg === stops.length - 1;
       const { nx, nz, dist } = navSteer(s, end.x, end.z, dt);
-      if (!last || dist > WALK_STOP) {
+      if ((!last || dist > WALK_STOP) && (nx || nz)) {
         // Wave 34 (G6.6) · the merchant's whole walk is along the printed
         // road by design (his timing is tuned against the roadEntry() ->
         // MERCHANT_SPOT distance), so this is a real target for the road
@@ -372,7 +373,7 @@ export default function Merchant() {
         const gait = Math.round(speed * 10) / 10;
         if (gaitSpeed !== gait) setGaitSpeed(gait);
       } else {
-        // there: he stands at rest until the next stage, rather than walking — or, hurried, running — on the spot (the
+        // there (or a wall is right across his way): he stands at rest until the next stage, rather than walking — or, hurried, running — on the spot (the
         // rest pose's own play() puts his cadence back to 1)
         if (clip !== 'anim_r_restpose') setClip('anim_r_restpose');
         if (gaitSpeed !== 0) setGaitSpeed(0);

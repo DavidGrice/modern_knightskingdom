@@ -3,7 +3,7 @@
 import navgridConfig from '../../ai/config/navgrid.json';
 import type { Round } from '../solidGeometry';
 import { standingSolids } from '../solids';
-import { AGENT_RADIUS } from './grid';
+import { AGENT_RADIUS, type WayPoint } from './grid';
 import { getNavGrid, navOpen } from './registry';
 
 /** per-agent routing state, stashed on the agent object itself so callers
@@ -28,8 +28,18 @@ export interface NavAgent {
    *  `wide`), and it steers on from a corner of that way only once within WIDE_REACH of it, rather than the 1.1 cells
    *  every other walker cuts its corners by, so that it keeps to the room its way was found with. Absent: an ordinary walker. */
   wide?: boolean;
-  nav?: { pts: { x: number; z: number }[]; i: number; t: number; tx: number; tz: number };
+  /** one of the player's own people: his gates and doors are not shut to them (NavGrid.findOwnWay), and where there is no way at all
+   *  they stand still, and are let through only after LET_THROUGH. Absent: whoever finds no way goes straight on. */
+  own?: boolean;
+  /** (`shut`: for how long there has been no way, in seconds; undefined as long as there is one) */
+  nav?: { pts: WayPoint[]; i: number; t: number; tx: number; tz: number; shut?: number };
 }
+
+/** Nobody of the player's may stand before a wall for good: after so long without any way one is let through (seconds), as a guard is
+ *  (Defenders.tsx). */
+export const LET_THROUGH = 3;
+/** ...and looks for one only so often meanwhile: all of the land is looked through for it (seconds) */
+const LOOKS_AGAIN = 4;
 
 /** how near a wide walker comes to a corner of its way before it steers on for the next (NavAgent's `wide`) */
 export const WIDE_REACH = 0.5;
@@ -244,6 +254,15 @@ export function steerRound(
   return _round;
 }
 
+/** Whether somebody who is close to a spot on the way through a narrow opening (WayPoint's `near`) is right at it, or past it and as
+ *  near to the line that leads on from there. Anywhere else being close is enough. */
+function isOnLine({ x, z }: { x: number; z: number }, at: WayPoint, next: { x: number; z: number }): boolean {
+  const px = x - at.x, pz = z - at.z;
+  if (at.near === undefined || Math.hypot(px, pz) < at.near) return true;
+  const ax = next.x - at.x, az = next.z - at.z, long = Math.hypot(ax, az) || 1;
+  return px * ax + pz * az >= 0 && Math.abs(px * az - pz * ax) / long <= at.near;
+}
+
 /**
  * Steering direction from `agent` toward (tx, tz), routed via the grid.
  *
@@ -254,7 +273,7 @@ export function steerRound(
  */
 export function navSteer(
   agent: NavAgent, tx: number, tz: number, dt: number,
-): { nx: number; nz: number; dist: number } {
+): { nx: number; nz: number; dist: number; isShut?: boolean } {
   const gdx = tx - agent.x;
   const gdz = tz - agent.z;
   // Guard the DIVISOR only. This used to be `Math.hypot(...) || 1`, which
@@ -276,8 +295,19 @@ export function navSteer(
     n.t = 1.1 + Math.random() * 0.8;
     n.tx = tx;
     n.tz = tz;
-    n.pts = grid.findPath(agent.x, agent.z, tx, tz, undefined, undefined, agent.wide) ?? [];
+    let way: WayPoint[] | null = agent.own && grid.isInNarrow(agent.x, agent.z) ? null : grid.findPath(agent.x, agent.z, tx, tz, undefined, undefined, agent.wide);
+    if (!way && agent.own && grid.inBounds(agent.x, agent.z)) {
+      way = grid.findOwnWay(agent.x, agent.z, tx, tz);
+      n.shut = way ? undefined : n.shut ?? 0;
+      if (!way) n.t += LOOKS_AGAIN;
+    } else n.shut = undefined;
+    n.pts = way ?? [];
     n.i = 0;
+  }
+  const isShut = n.shut !== undefined && dist > 0;
+  if (isShut && n.shut! < LET_THROUGH) {
+    n.shut! += dt;
+    return { nx: 0, nz: 0, dist, isShut };
   }
   // (how near a point of the way counts as there: a little over a cell, or whoever goes by smaller ones would cut its corners)
   const reach = agent.wide ? WIDE_REACH : 1.1 * grid.cellSize;
@@ -290,6 +320,8 @@ export function navSteer(
     && Math.hypot(n.pts[walked - 1].x - tx, n.pts[walked - 1].z - tz) <= (grid.cellSize * Math.SQRT2) / 2 + 1e-9) walked--;
   while (n.i < walked) {
     const d = Math.hypot(n.pts[n.i].x - agent.x, n.pts[n.i].z - agent.z), next = n.i + 1 < walked ? n.pts[n.i + 1] : { x: tx, z: tz };
+    // (through a door one goes by its middle, or cuts the corner into its jamb)
+    if (d < reach && !isOnLine(agent, n.pts[n.i], next)) break;
     // (round the end of a bench nobody cuts the corner, or they would step onto it; but a tree by it would keep them off it for good)
     if (d >= reach || (d >= AT_THE_CORNER && grid.overBenches(agent.x, agent.z, next.x, next.z) && !isByRound(agent.region ?? null, n.pts[n.i]))) break;
     n.i++;
@@ -314,8 +346,8 @@ export function navSteer(
   const avoided = applyLocalAvoidance(agent, baseNx, baseNz);
   // (nobody gives way into a wall, or up onto the end of a bench: there they keep to their way, which leads clear of both)
   const ax = agent.x + avoided.nx * GIVES_WAY, az = agent.z + avoided.nz * GIVES_WAY;
-  if (grid.inBounds(ax, az) && !grid.isWalkable(ax, az, 0, agent.wide)) return { nx: baseNx, nz: baseNz, dist };
-  return { nx: avoided.nx, nz: avoided.nz, dist };
+  if (grid.inBounds(ax, az) && !grid.isWalkable(ax, az, 0, agent.wide)) return { nx: baseNx, nz: baseNz, dist, isShut };
+  return { nx: avoided.nx, nz: avoided.nz, dist, isShut };
 }
 
 /** Which way somebody goes to (tx, tz), and how far it is: straight there while that is open and clear of trees and

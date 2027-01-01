@@ -6,6 +6,8 @@ import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { worldEnv } from './env';
 import { yawTo } from './facing';
 import { navBlocked, rebuildNav } from './navgrid';
+import { roomFor } from './solidGeometry';
+import { solidsToOwnPeople } from './solids';
 import { useGameStore } from './store/gameStore';
 import type { CharacterConfig, PlacedBuilding, ResourceNodeState, Villager, VillagerJob } from './types';
 import { arriveByRoad, registerVillagerMob, villagerMobs } from './villagerMobs';
@@ -91,6 +93,49 @@ describe('a trade', () => {
     useGameStore.setState({ nodes: [tree('home', 1, 1), tree('ruins', RX + 9, RZ + 3, RUINS)] });
     trip(0.2);
     expect(apart(live(v, 30).w, { x: RX + 9, z: RZ + 3 })).toBeLessThan(1.8);
+  });
+});
+
+describe('a wall across their way', () => {
+  /** a ring of wall round the door, 16 m wide, with `way` in the middle of its south side: a gate that is shut, or more wall */
+  function shutIn(v: Villager, way: 'gate' | 'wall'): void {
+    const home = homeOf(v), ring: PlacedBuilding[] = [], x = Math.round(home.x), z = Math.round(home.z);
+    const side = (id: string, dx: number, dz: number, rot: 0 | 1) => ring.push({ ...piece(id, 'wall', x + dx, z + dz), rot });
+    for (let a = -7; a <= 7; a += 2) { side(`n${a}`, a, -8, 0); side(`w${a}`, -8, a, 1); side(`e${a}`, 8, a, 1); if (Math.abs(a) > 2) side(`s${a}`, a, 8, 0); }
+    if (way === 'gate') ring.push(piece('way', 'gate', x, z + 8)); else for (const a of [-1, 1]) side(`s${a}`, a, 8, 0);
+    useGameStore.setState({ buildings: ring, gateOpen: {}, nodes: [tree('t1', x, z - 16)] });
+    rebuildNav();
+  }
+
+  it('is gone round by the gate, which they open', () => {
+    const v = somebody('lumberjack');
+    shutIn(v, 'gate');
+    const home = homeOf(v), solids = solidsToOwnPeople(null)();
+    let inStone = 0, out = false;
+    const { w } = live(v, 75, undefined, (at) => {
+      if (!roomFor(solids, [], at.x, at.z, { r: 0.3, low: 0.6, high: 1.7 })) inStone++;
+      if (at.z > home.z + 9) out = true;
+    });
+    expect([inStone, out]).toEqual([0, true]);
+    expect(apart(w, { x: Math.round(home.x), z: Math.round(home.z) - 16 })).toBeLessThan(1.8);
+  });
+
+  it('is waited at before they are let through to their work, and never gone through for a stroll', () => {
+    const v = somebody('lumberjack'), idle = somebody('idle');
+    shutIn(v, 'wall');
+    const home = homeOf(v), isOut = ({ x, z }: Spot) => Math.max(Math.abs(x - home.x), Math.abs(z - home.z)) > 9;
+    let first = Infinity, t = 0, stood = 0, last: Spot | null = null;
+    live(v, 40, undefined, (at) => {
+      t += 1 / 30;
+      if (last && apart(last, at) < 1e-6 && first === Infinity) stood += 1 / 30;
+      if (isOut(at)) first = Math.min(first, t);
+      last = { x: at.x, z: at.z };
+    });
+    expect(first).toBeLessThan(40);
+    expect(stood).toBeGreaterThan(2.9);
+    let strayed = 0;
+    live(idle, 240, newWalker(idle, home), (at) => { if (isOut(at)) strayed++; });
+    expect(strayed).toBe(0);
   });
 });
 

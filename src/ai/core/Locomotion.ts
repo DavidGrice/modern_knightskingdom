@@ -80,7 +80,7 @@ function steerFor(agent: Agent): SteerState {
     // (distance 0, the exact degenerate case applyLocalAvoidance's own
     // `d2 < 1e-6` guard exists for) and simply skip itself there instead,
     // which works but wastes the guard on every single call for no reason.
-    s = { x: agent.position.x, z: agent.position.z, region: agent.region, id: agent.id, banked: 0 };
+    s = { x: agent.position.x, z: agent.position.z, region: agent.region, id: agent.id, own: true, banked: 0 };
     steerState.set(agent.id, s);
   }
   return s;
@@ -158,6 +158,7 @@ function faceToward(agent: Agent, tx: number, tz: number, dt: number): void {
 function setMovement(agent: Agent, status: 'moving' | 'arrived' | 'blocked', distRemaining: number): void {
   agent.bb.movement.status = status;
   agent.bb.movement.distRemaining = distRemaining;
+  agent.bb.movement.isHeld = false;
 }
 
 /** §8's tier-D step: advance `budget` metres ALONG THE CACHED PATH rather than
@@ -370,6 +371,13 @@ function goOn(agent: Agent, intent: Going, steer: SteerState, step: number): voi
 
   if (dist < stopDistance) {
     setMovement(agent, 'arrived', dist);
+    return;
+  }
+
+  // (there is no way just now, and they wait: navSteer)
+  if (!nx && !nz) {
+    setMovement(agent, 'moving', dist);
+    agent.bb.movement.isHeld = true;
     return;
   }
 

@@ -46,7 +46,7 @@ export interface Walker extends NavAgent {
 export function newWalker(v: Villager, home: Spot): Walker {
   const h = hashId(v.id);
   const seat = (h % 360) * (Math.PI / 180);
-  return { id: v.id, region: v.world ?? null, x: home.x, z: home.z, tx: home.x, tz: home.z, pause: h % 7, yaw: seat, seat };
+  return { id: v.id, own: true, region: v.world ?? null, x: home.x, z: home.z, tx: home.x, tz: home.z, pause: h % 7, yaw: seat, seat };
 }
 
 function turn(w: Walker, dx: number, dz: number, rate: number, dt: number): void {
@@ -55,6 +55,7 @@ function turn(w: Walker, dx: number, dz: number, rate: number, dt: number): void
 
 /** a step along `way`, looking where they go; the roads that quicken it are the homestead's */
 function walk(w: Walker, way: { nx: number; nz: number }, pace: number, dt: number): string {
+  if (!way.nx && !way.nz) return REST; // (there is no way just now: navSteer)
   const speed = w.region ? pace : pace * roadSpeedMult(w.x, w.z);
   w.x += way.nx * speed * dt;
   w.z += way.nz * speed * dt;
@@ -146,6 +147,7 @@ export function routine(v: Villager, w: Walker, home: Spot, dt: number): string 
   const spot = gathering(v, w, st);
   if (spot) {
     const way = navSteer(w, spot.at.x, spot.at.z, dt);
+    if (way.isShut && way.dist >= 0.5) return REST; // (nobody is let through a wall for company)
     if (way.dist >= 0.5) return walk(w, way, 0.9, dt);
     turn(w, spot.about.x - w.x, spot.about.z - w.z, 2, dt);
     return REST;
@@ -156,11 +158,12 @@ export function routine(v: Villager, w: Walker, home: Spot, dt: number): string 
     return REST;
   }
   const way = navSteer(w, w.tx, w.tz, dt);
+  if (way.isShut) { w.tx = w.x; w.tz = w.z; } // (nor for a stroll: they think of another)
   if (way.dist >= 0.4) return walk(w, way, 0.85, dt);
   w.pause = 5 + Math.random() * 9;
   const to = strollPoint(v, st.claimedWorlds);
-  // not into the water, nor onto a table or into a house, which have no way to them: navSteer would walk them straight in. They stay
-  // for another pause instead
+  // not into the water, nor onto a table or into a house, which have no way to them. They stay for
+  // another pause instead
   if (!waterAt(to.x, to.z, 0.6) && navOpen(v.world ?? null, to.x, to.z, to.x, to.z)) { w.tx = to.x; w.tz = to.z; }
   return null;
 }

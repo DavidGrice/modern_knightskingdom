@@ -37,13 +37,15 @@ export function driveIntent(agent: Agent | undefined, dt: number, anchors = true
  *  wave, a one-shot — plays out. */
 export const MOVE_CLIPS: ReadonlySet<string> = new Set(['anim_c_walk', 'anim_r_restpose']);
 
+const isWalking = ({ bb: { movement } }: Agent): boolean => movement.status === 'moving' && !movement.isHeld;
+
 /** A villager's clip under an intent: the one a PLAY_ANIM names; standing,
  *  to turn; and on a move its gait — run or walk, standing once it has
  *  stopped — whatever was playing before. */
 export function gaitClip(intent: DrivingIntent, agent: Agent): string {
   if (intent.type === 'PLAY_ANIM') return intent.clip;
   if (intent.type === 'FACE') return 'anim_r_restpose';
-  if (agent.bb.movement.status !== 'moving') return 'anim_r_restpose';
+  if (!isWalking(agent)) return 'anim_r_restpose';
   return intent.speed === 'run' ? 'anim_c_run' : 'anim_c_walk';
 }
 
@@ -55,5 +57,5 @@ export function strollClip(intent: DrivingIntent, agent: Agent, current: string)
   if (intent.type === 'PLAY_ANIM') return intent.clip;
   if (intent.type === 'FACE') return 'anim_r_restpose';
   if (!MOVE_CLIPS.has(current)) return current;
-  return agent.bb.movement.status === 'moving' ? 'anim_c_walk' : 'anim_r_restpose';
+  return isWalking(agent) ? 'anim_c_walk' : 'anim_r_restpose';
 }

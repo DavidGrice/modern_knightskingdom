@@ -61,6 +61,8 @@ interface Reservation {
 interface Movement {
   status: 'moving' | 'arrived' | 'blocked';
   distRemaining: number;
+  /** they stand still for now, as there is no way (navSteer) */
+  isHeld?: boolean;
 }
 
 /** NPC_AI_SPEC §11.2 (Wave 42, E6) — "timestamped records with a
