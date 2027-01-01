@@ -683,6 +683,31 @@ From `claude/settlement-phases`, all five parts of your plan "From a camp to a c
 
 **Another place than in the plan:** the bridge with torches, which it had in the village, came with the river.
 
+## 30. New voices for the people of the realm
+
+From `claude/character-voices`. The rules are in `docs/rules/voices.md`.
+
+**How to see it:** the recordings are not in the repository. David has them as `castle-voices.zip`: unpack it in `public/assets/`, so that there is `public/assets/voices/man_old/hello_day.mp3`. Without them the game has to be as it was before. To hear one line at once: `__kkvoices.hear('man_old', 'hello_day')` in the console; `__kkvoices.linesOf('man_old')` names them. Nobody has heard any of it in the game yet, so sound has to be on, and somebody has to listen.
+
+**What to check**
+
+- [ ] Without the folder `voices`: villagers, Tam, the merchant, raiders and guards sound as before, and the console names three missing files at the most.
+- [ ] Whoever of your people you talk to greets you by the hour, in a voice of their own that stays the same. Talked to again within a minute and a half they say something else, and it is what the window shows.
+- [ ] Women have a woman's voice and men a man's, also with the newer names (Denise, Gilda, Maude). Those names wear women's clothes now too; they wore men's before.
+- [ ] As you walk by somebody, one of them says a word about their work or the day, with the words on the screen. Not everybody, not all the time, and nobody twice in a row the same.
+- [ ] At the table in the evening they speak of supper, at night of bed.
+- [ ] No two speak at the same time, also in a raid.
+- [ ] A raid: somebody cries out as it is announced; a captain calls out and the band shouts after it; the thief at your stores, the raider at your wall, one who sees you; your guards answer an order, see the enemy and say so when they are knocked down; a cheer when it is beaten back, and none when it is lost.
+- [ ] Captains: a man and a woman (Edith Adder, Agnes Heron) each in their own voice. At their camp they call out too.
+- [ ] Tam: talk to him several times; in a fight, hurt, struck down, up again, and as night falls.
+- [ ] The merchant: as you open his window, buy, sell, have no gold for anything on his page "Buy", and leave.
+- [ ] Alric, Beda, Fenwick, Torvald, Garrick, Wyeth, Bess, Ottilie, Corwin, Cutter, Perrin and Aldous; the people of the Queen's Gardens, the mine and the newer places; and travelers on the road.
+- [ ] How loud they are beside the King's court, the surroundings and a fight. Where somebody is 40 meters off they are half as loud, and they come from the side they stand on.
+- [ ] Nothing of a line is cut off at its beginning or end, and nothing strange sounds behind it (soft music lay under eight of the twelve recordings and was taken out).
+- [ ] Options, Sound, "Voices in passing" off: all of these are silent, and the words of those who call out are still to be read.
+
+**Not in it:** new voices for Marit, Captain Yrsa and Mistress Hawise, two lines of the captains who are women, and the children.
+
 ## Mended while testing
 
 On December 31, 2026 commit `d809f63` was played through in Chrome on David's PC (RTX 2070, 1360 by 599, quality "Ultra" unless it says otherwise), as a guest. Sections 2 to 7, 9 and 11 to 13 were gone through, and of 15 to 19 what is told below; sound was off, and none of it was seen on a real phone.

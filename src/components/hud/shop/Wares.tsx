@@ -74,7 +74,7 @@ export function ToBuy({ wares, onBuy }: { wares: readonly Ware[]; onBuy: (ware: 
 
 const SOLD = Object.keys(SELL_PRICES) as ItemId[];
 
-export function ToSell() {
+export function ToSell({ onSold }: { onSold: () => void }) {
   const stock = useGameStore((s) => s.inventory), haggler = useHaggler(), market = useMarket(), worth = useWorth(), { sellItem } = useGameStore.getState();
   const mine = SOLD.filter((id) => (stock[id] ?? 0) > 0), [looksAt, setLooksAt] = useState(mine[0]);
   const one = looksAt ?? mine[0], get = (id: ItemId, many: number) => sellQuote(SELL_PRICES[id]! * worth(id), many, market(id), haggler);
@@ -87,8 +87,8 @@ export function ToSell() {
         does={(
           <div className="shown-does">
             <p role="status">You have {have ? amountOf(one, have) : 'none left'}.</p>
-            <Button mark="coin" disabled={!have} onClick={() => sellItem(one, 1)}>Sell one for {get(one, 1)} gold</Button>
-            {have > 1 && <Button mark="coin" onClick={() => sellItem(one, have)}>Sell all for {get(one, have)} gold</Button>}
+            <Button mark="coin" disabled={!have} onClick={() => { sellItem(one, 1); onSold(); }}>Sell one for {get(one, 1)} gold</Button>
+            {have > 1 && <Button mark="coin" onClick={() => { sellItem(one, have); onSold(); }}>Sell all for {get(one, have)} gold</Button>}
           </div>
         )}
       >

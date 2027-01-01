@@ -18,6 +18,7 @@ Short pages, one per subject. Each says how something is done here, where it liv
 | [hud.md](hud.md) | what one sees while playing, prompts, keys, phones |
 | [map.md](map.md) | the map with its compass and the hour, and whatever is to be seen on it: a new piece, place, person or goal |
 | [village.md](village.md) | the villagers' day: work, evening, feasts, bed, rain, what they say when one talks to them, and what they are paid |
+| [voices.md](voices.md) | what people say aloud: who speaks with which voice, when, and where the recordings are |
 | [settlements.md](settlements.md) | how a settlement grows from a camp: its phases, what each takes and gives, and where its houses go |
 | [jousting.md](jousting.md) | the joust at the Tourney Grounds, and the lists there on a feast day |
 | [chronicle.md](chronicle.md) | what happened in the realm: how it is written down, and who tells of it |

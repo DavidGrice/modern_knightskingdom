@@ -27,6 +27,7 @@ import { agentManager } from '@/ai/core/AgentManager';
 import { GRAB_EVERY, RUN_HAUL, haulOf, nextGrab } from '@/game/plunder';
 import { raidDowned } from '@/game/directors/state';
 import { bark } from '@/game/barks';
+import { bandSays } from '@/game/villageVoices';
 import { RANGED_ATTACK_CD, RANGED_DMG, type RangedProfile } from './engage';
 import type { KeepPiece } from './targeting';
 import { gameClock } from '../clock';
@@ -62,8 +63,8 @@ export function blowAtGuard(data: EnemyData, st: GameState, guard: DefenderState
     guard.state = 'downed';
     guard.downedUntil = gameClock.now() + downedFor(st.buildings, data.world ?? null);
     if (data.raid) raidDowned.add(id); // G-07 · for the raid's report, should the raid be settled
-    bark('defenderDown', { at: guard, raid: data.raid }); // G-09 · in the defenders' own voice (GenG)
     const name = st.villagers.find((v) => v.id === id)?.name;
+    bark('defenderDown', { at: guard, raid: data.raid, by: { guard: name ? { id, name } : undefined } }); // G-09 · in the defenders' own voice (GenG)
     // (whoever is not one of the player's own falls without a word: in a battle there are many)
     if (!name && allyState[id]) { guard.downedUntil = Infinity; return; }
     st.notify(`${name ?? 'A defender'} is knocked down defending ${onWall ? 'the battlements' : data.world ? nameOfPlace(data.world) : 'the homestead'}!`);
@@ -152,6 +153,7 @@ export function batterKeep(data: EnemyData, st: GameState, piece: KeepPiece): vo
   data.mob.attackCd = ATTACK_CD[data.kind];
   const dmg = (RAID_SIEGE_DMG[data.kind] ?? 8) * st.gifts.harmTimes;
   const cause = `was knocked down by ${foeCalled(data)}`;
+  bandSays(data, 'wall');
   if (piece.buildingId) st.damageBuilding(piece.buildingId, dmg, cause, true);
   else if (piece.socketId) st.damageKeepPart(piece.socketId, dmg, cause, true);
 }
@@ -164,7 +166,7 @@ export function takeFromStore(data: EnemyData, st: GameState): void {
   data.mob.attackCd = GRAB_EVERY;
   const id = nextGrab(st.inventory);
   if (id) {
-    if (!haulOf(data.carried)) st.notify('A raider is robbing your stores!', false, 'warn');
+    if (!haulOf(data.carried)) { st.notify('A raider is robbing your stores!', false, 'warn'); bandSays(data, 'loot'); }
     st.addItems({ [id]: -1 });
     data.carried = { ...data.carried, [id]: (data.carried?.[id] ?? 0) + 1 };
   }

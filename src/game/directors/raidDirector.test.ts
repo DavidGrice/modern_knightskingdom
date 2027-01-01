@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { listen } from '@/testing/voices';
 import { audio } from '@/lib/audio';
 import { combatState, damagePlayer, useEnemyStore } from '@/game/combat';
 import { worldEnv } from '@/game/env';
@@ -42,7 +43,7 @@ beforeEach(() => {
   // 0.999: no ram, no ladder, no Armory drop of the dice's own — the test says which it has
   vi.spyOn(Math, 'random').mockImplementation(() => 0.999);
   vi.spyOn(audio, 'play').mockImplementation((() => null) as never);
-  vi.spyOn(audio, 'playVoice').mockImplementation((() => undefined) as never);
+  listen();
   game().newGame(HERO);
   notes = [];
   useGameStore.setState({ notify: (text: string) => { notes.push(text); } } as never);
@@ -140,7 +141,7 @@ describe('golden: the raid\'s arrival voices', () => {
     const a = arrival(() => {});
     expect(raiders().map((e) => e.kind)[0]).toBe('gilbert');
     expect(a.sounds).toEqual([['horn', 0.9]]);
-    expect(a.voices).toEqual([['greeting_gilbert', 0.85]]);
+    expect(a.voices).toEqual([['greeting_gilbert', 0.85, expect.any(Function)]]); // (and the band after it: voices.ts)
     expect(a.beside).toEqual([['greeting_raider', 0.6]]);
   });
 

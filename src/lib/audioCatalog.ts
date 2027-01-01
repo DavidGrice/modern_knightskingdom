@@ -46,21 +46,25 @@ export const BANK_VOICES = [
  *  challenges say them (data/campaign.ts) */
 export type ChallengeLine = `c${number}s${number}t${number}${string}`;
 
+/** a line of the new voices (game/data/voiceLines.ts), served from public/assets/voices: `voices/<voice>/<line>` */
+export type FolkVoice = `voices/${string}/${string}`;
+
 /** a line the barks may say: one of the bank's voices (preloaded or not) or a challenge line given to barks */
 export type BarkLine = SoundName | (typeof BANK_VOICES)[number] | (typeof BARK_VOICES)[number];
 
 /** G-09 · an ambient bark — a greeting (every figure's as a dialogue opens, CourtTalk's playVoice: `villager` is
  *  the greetSound of the village's, the settlements' and the interiors' people), a random or collision line, a taunt —
- *  which the 'mute barks' option silences; never a lore line, which the player asks for, nor Cedric's war cry
+ *  or anything the new voices say, which the 'mute barks' option silences; never a lore line, which the player asks for, nor Cedric's war cry
  *  (`warcry`, snd053), which sounds with the horn as a raid's alarm (a plain play(), as the `villager` grunts that
  *  answer the player's own actions are) */
 export function isBark(name: string): boolean {
-  return /^(greeting|random|collision)_/.test(name) || name === 'villager' || (BARK_VOICES as readonly string[]).includes(name);
+  return /^(greeting|random|collision)_|^voices\//.test(name) || name === 'villager' || (BARK_VOICES as readonly string[]).includes(name);
 }
 
 /** where a sound of the manifest is served: lore lines under sounds/lore, the challenge voice lines (c1s01t1a …)
  *  under sounds/voice, the bank under sounds */
 export function soundUrl(name: string): string {
+  if (name.startsWith('voices/')) return `/assets/${name}.mp3`;
   const dir = name.startsWith('lore_') ? 'sounds/lore' : /^c\d+s\d+t\d+[a-z]$/.test(name) ? 'sounds/voice' : 'sounds';
   return `/assets/${dir}/${name}.wav`;
 }

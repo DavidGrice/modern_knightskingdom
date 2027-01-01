@@ -5,6 +5,7 @@ import { CARAVAN_CAP_PER_CART, CARAVAN_INSURANCE_RATE, CARAVAN_MAX_CARTS, carava
 import { goodName, ITEMS } from '@/game/data/items';
 import { useGameStore } from '@/game/store/gameStore';
 import type { FigureLook, ItemId } from '@/game/types';
+import { traderSays } from '@/game/villageVoices';
 import { worthIn } from '@/game/war';
 import { clamp } from '@/lib/math';
 import Icon from '../../ui/icons/Icon';
@@ -23,7 +24,7 @@ export default function CaravanDesk({ from, to, back, ...frame }: {
   const most = Math.min(carts * CARAVAN_CAP_PER_CART, what ? stock[what]! : 0), many = clamp(wants, 1, Math.max(1, most));
   const pays = what ? caravanQuoteGold(what, many, haggler, worthIn(to, what, st)) : 0, guards = Math.ceil(pays * CARAVAN_INSURANCE_RATE), poor = guarded && (stock.gold ?? 0) < guards;
   const { offer, risk } = caravanWords(from, to, st);
-  const send = () => { st.dispatchCaravan(from, to, what!, many, guarded); back(); };
+  const send = () => { st.dispatchCaravan(from, to, what!, many, guarded); traderSays('road'); back(); };
   return (
     <TalkFrame
       {...frame} page="caravan" words={carts ? offer : 'A caravan needs a cart. Give a Hand Cart to somebody who lives here, in the roster, and ask me again.'}
