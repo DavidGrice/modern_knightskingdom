@@ -14,6 +14,7 @@ import FpsMeter from './FpsMeter';
 import PerfMeter from './PerfMeter';
 import Weather from './Weather';
 import { FireSound } from './Crackle';
+import Music from './Music';
 import Wildlife from './Wildlife';
 import AmbientWildlife from './AmbientWildlife';
 import ResourceNodes from './ResourceNodes';
@@ -84,6 +85,7 @@ export default function GameWorld() {
       <Lights />
       <Weather />
       <FireSound />
+      <Music />
       <Wildlife />
       {/* Wave 53 (E1) — the real Agent-driven songbird flock; home-meadow
           only, same gate Merchant/StarterVillage/MerchantCamp use below. Self-wrapped in its own Suspense (see its own file), so it

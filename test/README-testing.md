@@ -683,6 +683,22 @@ From `claude/settlement-phases`, all five parts of your plan "From a camp to a c
 
 **Another place than in the plan:** the bridge with torches, which it had in the village, came with the river.
 
+## 30. Music
+
+From `claude/game-music`. The rules are in `docs/rules/music.md`. Which recordings there are says `public/music/pieces.json`; a piece that is not in it is silent. **Nobody has heard it in the game yet:** which piece plays when is known from the tests, and the recordings themselves were chosen by what Suno's own listening tool says of them.
+
+**How to see what plays:** `__kkmusic.state` in the console: `wanted` is the piece that goes with where you are, `piece` the one that is heard (null while it is quiet), `quietFor` how many seconds of quiet are left.
+
+- [ ] **The front door:** after the first click or key the title's piece plays, and goes on from screen to screen without a break. (No browser plays anything before the first click.)
+- [ ] **At home by day** there is a calm piece. It ends by itself, and then it is quiet for one to three minutes.
+- [ ] **On the road, in the night, in the great hall, at the Tourney Grounds and the Lantern Harbor, in the Crypt and at Cedric's castle** another piece comes in, softly, within a few seconds. Walk to and fro across the edge of a place: it does not change each time.
+- [ ] **A raid** (`__kkdirectors.raidForce.current = true` in the evening): the drums come in at once as the raiders come near, and leave about ten seconds after the last of them. Then the piece from before goes on where it was. One robber on the road brings no drums.
+- [ ] **Somebody speaks** (talk to King Leo): the music drops, and comes back after the last word.
+- [ ] **The pause and the options** make it softer, and a hidden tab stops it. Back in the game it goes on.
+- [ ] **Options, Sound, "Music":** at 0 nothing plays and the network tab shows no file from `/music/`. "Surroundings" does what it did before. An old save and old settings keep all their values.
+- [ ] Is the music behind the other sounds at the usual volumes? All pieces about as loud as one another? A piece that is too loud or too soft gets a `level` in `pieces.json`.
+- [ ] On an iPhone or iPad the slider works too.
+
 ## Mended while testing
 
 On December 31, 2026 commit `d809f63` was played through in Chrome on David's PC (RTX 2070, 1360 by 599, quality "Ultra" unless it says otherwise), as a guest. Sections 2 to 7, 9 and 11 to 13 were gone through, and of 15 to 19 what is told below; sound was off, and none of it was seen on a real phone.
