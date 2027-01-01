@@ -21,7 +21,8 @@ export default function ShopWindow() {
     setPage(to);
     if (to === 'buy' && (useGameStore.getState().inventory.gold ?? 0) < Math.min(...wares.map(({ price }) => price))) says('poor');
   };
-  useEffect(() => () => says('bye'), []);
+  // (a window that was open for no time at all is React's own rehearsal in development: nobody has left)
+  useEffect(() => { const since = performance.now(); return () => { if (performance.now() - since > 300) says('bye'); }; }, []);
   return (
     <GameWindow title={title} page={page} className="game-still" tabs={<Tabs tabs={TABS} on={page} onPick={turnTo} label={title} />}>
       {page === 'sell' ? <ToSell onSold={() => says('bought')} /> : <ToBuy wares={wares} onBuy={({ item, qty, price }) => { buyOffer(item, qty, price); says('sold'); }} />}
