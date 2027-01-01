@@ -17,12 +17,14 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { playersShots, useBoltStore } from '@/game/combat';
+import { nightNow } from '@/game/dayRollover';
 import { worldEnv } from '@/game/env';
 import { figureTurn, yawTo } from '@/game/facing';
 import { audio } from '@/lib/audio';
 import { bossTierScale, BOSS_VICTORY_REWARD, rollBossLegendaryDrop } from '@/game/bossEncounter';
 import { ITEMS } from '@/game/data/items';
 import { LIGHTS } from '@/game/data/lights';
+import { livesIn } from '@/game/data/villagers';
 import { majorEventOn } from '@/game/majorEvents';
 import type { DragonSiegeConfig } from '@/game/dragonSiegeConfig';
 import { FLIES, type Breath } from '@/game/dragonBreath';
@@ -77,6 +79,7 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
     const st = useGameStore.getState();
     t.current += dt;
     if (t.current >= SIEGE_SECONDS) { finish(false); return; }
+    const away = !!st.destination; // (as a raid does, it goes on without the player, who neither hears nor shoots it from there)
 
     // low menacing circles over the homestead, dipping between passes
     const a = t.current * cfg.orbitRate;
@@ -107,7 +110,7 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
     if (breathCd.current <= FLIES && !breath.current && !aimed.current) {
       aimed.current = true;
       breath.current = { t: 0, over: takeAim(fire.current) };
-      audio.playAt('flame', g.position.x, g.position.z, 1);
+      if (!away) audio.playAt('flame', g.position.x, g.position.z, 1);
     }
     if (breathCd.current <= 0) {
       breathCd.current = cfg.breathEvery;
@@ -131,13 +134,13 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
     // the player's bolts below, and a defender's arrows (G26)
     cfg.air.hit = (source: string) => {
       hits.current += 1;
-      audio.play('thud', 0.9);
+      if (!away) audio.play('thud', 0.9);
       if (hits.current >= hitsToRout) { finish(true); return; }
       st.notify(cfg.lines.struck(source, hits.current, hitsToRout), true, 'crossbow');
     };
 
     // counterplay: any bolt/arrow of the player's passing near the beast stings it
-    for (const b of playersShots()) {
+    if (!away) for (const b of playersShots()) {
       const d = Math.hypot(b.pos.x - g.position.x, b.pos.y - g.position.y, b.pos.z - g.position.z);
       if (d < 4.5) {
         useBoltStore.getState().remove(b.id);
@@ -171,7 +174,7 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
 export default function DragonSiegeController({ config: cfg }: { config: DragonSiegeConfig }) {
   const destination = useGameStore((s) => s.destination);
   const [active, setActive] = useState(false);
-  const lastNightChecked = useRef(-1);
+  const lastNightChecked = useRef<number | null>(null);
   // captured once per roll, not re-read live — a fight in progress must not
   // get harder out from under the player if their tier ticks over mid-siege
   // (mirrors EnemyData.scale's own "fixed at spawn" rule, combat.ts)
@@ -202,7 +205,7 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
     st.notify(routed ? cfg.lines.routed : cfg.lines.sated, true, 'flame');
     if (drop) st.notify(`The dragon left ${aName(ITEMS[drop].name)} behind. It is yours now!`, true);
     if (routed) st.winDrawing(cfg.boss);
-    audio.play('horn', 0.8);
+    if (!st.destination) audio.play('horn', 0.8);
   };
   endRef.current = end;
 
@@ -214,20 +217,17 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
     hitsToRoutRef.current = Math.round(cfg.hitsToRoutBase * bossTierScale(cfg.boss));
     cfg.air.busy = true;
     st.notify(cfg.lines.descends, true, 'flame');
-    audio.play('horn', 0.95);
-    audio.play('warcry', 0.7);
+    audio.play('horn', 0.95); // (the original has no voice for a dragon, and its war cry is Cedric's own)
     // Wave 57 (F5): a one-shot, dragon-specific flavor line. The
     // extraction has no dragon-specific fear/look-up pose (none among its
     // 92 clips; anim_c_surprisestartle is the nearest, OPEN-013), so
     // reusing flee_to_safety verbatim (see ai/actions/flee.ts) gives zero
     // dragon flavor on its own — a named villager's own line, fired once
-    // in this same one-time roll branch (mirrors the horn/warcry calls
-    // just above), is the achievable distinguishing touch without new
-    // movement.
-    if (st.villagers.length) {
-      const v = pick(st.villagers);
-      st.notify(cfg.lines.scream(v.name), true, 'warn');
-    }
+    // in this same one-time roll branch (as the horn just above), is the
+    // achievable distinguishing touch without new movement. (Somebody who
+    // is there to see it: nobody of a settlement.)
+    const folk = st.villagers.filter((v) => livesIn(v) === null);
+    if (folk.length) st.notify(cfg.lines.scream(pick(folk).name), true, 'warn');
     setActive(true);
   };
 
@@ -240,7 +240,7 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
     });
   }, [active, cfg.debugKey]);
 
-  // G-04 · the pause menu's Options and Stats take the whole game screen down, and this with it: end() never runs, and
+  // G-04 · the world comes down in the middle of a siege, when one leaves the game or it has failed: end() never runs, and
   // a dragon left busy would hold off every major event (game/majorEvents.ts), raids included, for the rest of the
   // session — left hostile, every villager would flee from it. Its flight is gone with the runner; so is the siege.
   useEffect(() => () => { cfg.air.busy = false; cfg.air.hostile = false; cfg.air.hit = null; }, [cfg.air]);
@@ -251,19 +251,21 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
     // deep at night, to a homestead worth burning — one roll per night, never
     // two dragons at once (Wave 36, A8), nor on top of any other major event
     // (G-04's arbiter, game/majorEvents.ts: Cedric's siege, a raid or its warning)
-    if (worldEnv.night > 0.8 && worldEnv.dayCount !== lastNightChecked.current && !majorEventOn()) {
+    if (worldEnv.night > 0.8 && nightNow() !== lastNightChecked.current && !majorEventOn()) {
       if (!cfg.allowed(st)) return;
-      lastNightChecked.current = worldEnv.dayCount;
+      lastNightChecked.current = nightNow();
       if (Math.random() < cfg.rollChance) {
         beginRef.current();
       }
     }
   });
 
-  if (!active || destination) return null;
+  if (!active) return null;
   return (
-    <Suspense fallback={null}>
-      <SiegeFlight cfg={cfg} hitsToRout={hitsToRoutRef.current} onDone={end} />
-    </Suspense>
+    <group visible={!destination}>
+      <Suspense fallback={null}>
+        <SiegeFlight cfg={cfg} hitsToRout={hitsToRoutRef.current} onDone={end} />
+      </Suspense>
+    </group>
   );
 }

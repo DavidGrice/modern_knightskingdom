@@ -25,9 +25,7 @@
 import { Suspense, useMemo } from 'react';
 import * as THREE from 'three';
 import { useTexture } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
-import { useAppStore } from '@/game/store/appStore';
 import { MARKED_OUT } from '@/game/data/builds';
 import { KEEP_PART_BY_ID } from '@/game/data/keep';
 import { KEEP_SITE_ID, SITE_LAYOUTS, siteById, siteGate, siteSockets, sitesIn, type SocketSite } from '@/game/sites/sites';
@@ -39,6 +37,7 @@ import { InstancedPiece } from './InstancedProps';
 import { Gate } from './MovingPieces';
 import { usePlacesAbout } from '../realm/useAbout';
 import { Laid } from './Piece';
+import { useSharpness } from './useSharpness';
 
 /** the same trodden stone the road uses — this is a courtyard, not a lawn */
 const PLATE_TEX = '/assets/textures/ground/spr177_128x128.png';
@@ -47,17 +46,12 @@ const PLATE_AT = 0.05;
 
 function Foundation({ size }: { size: number }) {
   const tex = useTexture(PLATE_TEX);
-  const { gl } = useThree();
-  // Requested 2026-07-31: a real Options setting (Settings.anisotropy,
-  // default 8) instead of a bare literal — see HomeMeadowWater.tsx for the same
-  // change against its own hardcoded sites.
-  const anisotropy = Math.min(useAppStore((s) => s.settings.anisotropy), gl.capabilities.getMaxAnisotropy());
   useMemo(() => {
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(size / 4, size / 4);
-    tex.anisotropy = anisotropy;
-  }, [tex, anisotropy, size]);
+  }, [tex, size]);
+  useSharpness(tex);
   return (
     <mesh rotation-x={-Math.PI / 2} position-y={PLATE_AT} receiveShadow>
       <planeGeometry args={[size, size]} />

@@ -20,14 +20,14 @@ import {
 } from '../../data/companionTraits';
 import {
   CARRIER_ITEM, CARRIERS, DEFENDER_LOADOUTS, homeVillagers, isWorkingHours, JOB_BY_ID, JOB_NODE_KIND, LOADOUT_KIND, LOADOUT_WEAPON, livesIn,
-  loadoutNeeds, MAX_VILLAGERS, settlementAnchor, tradesFor,
+  loadoutNeeds, MAX_VILLAGERS, settlementAnchor, tradesFor, unarmed, withArmsOf,
 } from '../../data/villagers';
 import { amountOf, ITEMS } from '../../data/items';
 import { missingText } from '../../repair';
 import { meleeTierItem, type MeleeTier } from '../../data/melee';
 import { CHESTPLATE_BY_TIER, CHESTPLATE_ITEM, chestplateTierOf } from '../../data/armor';
 import { BUILDABLE_BY_ID } from '../../data/buildables';
-import { siteRuinIn } from '../../sites/sites';
+import { buildersWork } from '../../builders';
 import { levelFromXp } from '../../data/ranks';
 import { audio } from '@/lib/audio';
 import { aName, listed } from '@/lib/words';
@@ -44,6 +44,10 @@ import type { SliceCreator } from './types';
 
 /** L66 · how close a worker has to be for the work to count */
 const WORK_RANGE = 6;
+
+/** The player is not in the world they live in. A merchant and a builder have nobody then who has them walk (the others' Agents do:
+ *  ai/core/Locomotion.ts), so where they were as the player left says nothing of them, and they are taken to be at their work. */
+const isUnseen = (v: Villager, st: GameState): boolean => (v.world ?? null) !== (st.destination ?? null);
 
 /**
  * Is this villager actually somewhere their trade can be plied? Their walk
@@ -112,7 +116,7 @@ function villagerAtWork(
   }
   if (v.job === 'merchant') {
     const stall = worldBuildings.find((b) => b.type === 'market_stall' && isBuilt(b));
-    return !stall || near(stall.x, stall.z);
+    return !stall || isUnseen(v, st) || near(stall.x, stall.z);
   }
   return true;
 }
@@ -442,18 +446,21 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       const st = get();
       const who = st.villagers.find((v) => v.id === villagerId);
       if (!who || !tradesFor(who).includes(job)) return;
+      const jobDef = JOB_BY_ID[job], stays = job === 'defender', gives = !stays && !!who.loadout;
       // (a guard who is one no longer comes home)
-      const { garrison: _, ...rest } = who, sworn = { ...rest, job };
-      const jobDef = JOB_BY_ID[job];
-      // whoever lays down their arms gives back their horse: nobody would draw it any more, or could ride it
-      if (job !== 'defender') delete stabledHorses.assigned[villagerId];
+      const { garrison: _, ...rest } = who;
+      // whoever is no guard any more gives back their weapon, for the next one, and their horse: nobody would draw it any more, or
+      // could ride it
+      const sworn = stays ? { ...rest, job } : { ...unarmed(rest), job };
+      if (!stays) delete stabledHorses.assigned[villagerId];
       set({
+        ...(gives && { armory: withArmsOf(st.armory, who) }),
         villagers: st.villagers.map((v) => (v === who ? sworn : v)),
         villagerProgress: { ...st.villagerProgress, [villagerId]: tripSeconds(sworn, st) },
         dirty: true,
       });
       const name = who.name;
-      st.notify(job === 'idle' ? `${name} has no job now.` : `${name} is now your ${jobDef.label.toLowerCase()}.`);
+      st.notify((job === 'idle' ? `${name} has no job now.` : `${name} is now your ${jobDef.label.toLowerCase()}.`) + (gives ? ' Their weapon is back in the Armory.' : ''));
     },
 
     // Requested 2026-07-30: "beds... should be exclusively owned by one villager, no other npc can take their place."
@@ -498,12 +505,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       }
       const need = loadoutNeeds(loadout, tier);
       // what they carry goes back first, so that a new tier of the same loadout takes their own shield back up
-      const armory = { ...st.armory };
-      if (v.loadout) {
-        for (const [id, n] of Object.entries(loadoutNeeds(v.loadout, v.loadoutTier))) {
-          armory[id as ItemId] = (armory[id as ItemId] ?? 0) + (n as number);
-        }
-      }
+      const armory = withArmsOf(st.armory, v);
       for (const [id, n] of Object.entries(need)) {
         if ((armory[id as ItemId] ?? 0) < (n as number)) {
           st.notify(`The Armory has no ${ITEMS[id as ItemId].name} for ${v.name}.`);
@@ -535,11 +537,8 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       const st = get();
       const v = st.villagers.find((x) => x.id === villagerId);
       if (!v || !v.loadout) return;
-      const armory = { ...st.armory };
-      for (const [id, n] of Object.entries(loadoutNeeds(v.loadout, v.loadoutTier))) {
-        armory[id as ItemId] = (armory[id as ItemId] ?? 0) + (n as number);
-      }
-      const villagers = st.villagers.map((x) => (x.id === villagerId ? { ...x, loadout: undefined, loadoutTier: undefined } : x));
+      const armory = withArmsOf(st.armory, v);
+      const villagers = st.villagers.map((x) => (x.id === villagerId ? unarmed(x) : x));
       set({ villagers, armory, dirty: true });
       st.notify(`${v.name} puts their weapon back in the Armory and has none now.`);
     },
@@ -689,7 +688,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         const builderWeight = !isWorkingHours(worldEnv.time) ? 0 : roster.reduce(
           (t, v) => (v.job === 'builder' ? t + builderWeightOf(v) : t), 0);
         if (builderWeight > 0) {
-          const site = worldBuildings.find((b) => !isBuilt(b));
+          const work = buildersWork(st, world), site = work && 'building' in work ? work.building : null;
           // L66 · only builders STANDING AT the site do any building. The pass
           // used to credit every assigned builder wherever they happened to be,
           // so a villager still walking across the map — or parked at a
@@ -698,7 +697,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
             const atSiteBuilders = roster.filter((v) => {
               if (v.job !== 'builder') return false;
               const m = villagerMobs[v.id];
-              return !!m && Math.hypot(m.x - site.x, m.z - site.z) <= WORK_RANGE;
+              return isUnseen(v, st) || (!!m && Math.hypot(m.x - site.x, m.z - site.z) <= WORK_RANGE);
             });
             const atSite = atSiteBuilders.reduce((t, v) => t + builderWeightOf(v), 0);
             if (atSite > 0) {
@@ -732,15 +731,15 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
                 }
               }
             }
-          } else {
+          } else if (work && 'site' in work) {
             // G-05 · no building site waiting: the builders raise what a siege left in ruins on a socket site (the
             // keep's battered pieces), on the same terms — only those standing at it, at the same rate
-            const ruin = siteRuinIn(st, world);
-            const atSite = !ruin ? 0 : roster.reduce((t, v) => {
+            const ruin = work;
+            const atSite = roster.reduce((t, v) => {
               const m = villagerMobs[v.id];
-              return v.job === 'builder' && m && Math.hypot(m.x - ruin.x, m.z - ruin.z) <= WORK_RANGE ? t + builderWeightOf(v) : t;
+              return v.job === 'builder' && (isUnseen(v, st) || (m && Math.hypot(m.x - ruin.x, m.z - ruin.z) <= WORK_RANGE)) ? t + builderWeightOf(v) : t;
             }, 0);
-            if (ruin && atSite > 0) st.workSitePart(ruin.site, ruin.socket, dt * 0.04 * atSite, true);
+            if (atSite > 0) st.workSitePart(ruin.site, ruin.socket, dt * 0.04 * atSite, true);
           }
         }
         for (const v of roster) {

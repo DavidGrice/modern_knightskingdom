@@ -6,10 +6,8 @@
 // its squares, and in larger ones where it is far off (LEVELS). Nothing is there twice, and nobody waits for any of it: what
 // people stand on is worked out by game/realm/country.ts, whether it is drawn yet or not.
 import { Suspense, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useModel } from '@/game/models';
-import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
 import { countryY, CELL, PIECE, PIECES, REACH, ROAD_HALF } from '@/game/realm/country';
 import { ROADS } from '@/game/realm/lines.data';
@@ -22,6 +20,7 @@ import { UNIT } from '@/lib/scale';
 import { COUNTRY, digGrass, growGrass, paintGrass } from '../world/grass';
 import { InstancedProp } from '../world/InstancedProps';
 import { useRippleTexture } from '../world/useRippleTexture';
+import { useSharpness } from '../world/useSharpness';
 import { useWorldFrame } from '../world/useWorldFrame';
 
 export function geometryOf({ position, normal, uv, index, ...more }: Drawn & Partial<Pick<DrawnGround, 'soil'>> & { color?: number[] }): THREE.BufferGeometry {
@@ -210,14 +209,10 @@ function Trees() {
 
 /** The picture that the grass wears: the original's own, off the one empty, level field among its landscapes, "The Far Meadow". */
 function Picture() {
-  const scene = useModel(FAR_MEADOW), { gl } = useThree();
-  useEffect(() => {
-    const map = meshesOf(scene).flatMap(materialsOf).map((material) => (material as THREE.MeshLambertMaterial).map).find(Boolean);
-    // a ground is always looked along, where a picture without this is a blur. (How much of it the player wants is asked once: it
-    // takes hold as the picture is first drawn.)
-    if (map) map.anisotropy = Math.min(useAppStore.getState().settings.anisotropy, gl.capabilities.getMaxAnisotropy());
-    paintGrass(map ?? null);
-  }, [scene, gl]);
+  const scene = useModel(FAR_MEADOW);
+  const map = useMemo(() => meshesOf(scene).flatMap(materialsOf).map((material) => (material as THREE.MeshLambertMaterial).map).find(Boolean) ?? null, [scene]);
+  useSharpness(map); // (a ground is always looked along)
+  useEffect(() => { paintGrass(map); }, [map]);
   return null;
 }
 const FAR_MEADOW = '/assets/worlds/template-09.glb';

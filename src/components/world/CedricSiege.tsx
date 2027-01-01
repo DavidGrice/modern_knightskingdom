@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
 import { ofRaid, useEnemyStore, type EnemyKind } from '@/game/combat';
+import { nightNow } from '@/game/dayRollover';
 import { worldEnv } from '@/game/env';
 import { audio } from '@/lib/audio';
 import { bark, newRaid } from '@/game/barks';
@@ -104,8 +105,8 @@ function WarParty({ onDone }: { onDone: (routed: boolean) => void }) {
 export default function CedricSiege() {
   const destination = useGameStore((s) => s.destination);
   const [active, setActive] = useState(false);
-  const lastNightChecked = useRef(-1);
-  const lastJailbreakChecked = useRef(-1);
+  const lastNightChecked = useRef<number | null>(null);
+  const lastJailbreakChecked = useRef<number | null>(null);
   const endRef = useRef<(routed: boolean, youFell?: boolean) => void>(() => {});
   const finalStandT = useRef(0);
   const finalStandWasActive = useRef(false);
@@ -130,7 +131,7 @@ export default function CedricSiege() {
       true,
       'bull',
     );
-    audio.play('horn', 0.8);
+    if (!st.destination) audio.play('horn', 0.8);
   };
   endRef.current = end;
   useEffect(() => {
@@ -146,7 +147,7 @@ export default function CedricSiege() {
     });
   }, [active]);
 
-  // G-04 · the pause menu's Options and Stats take the whole game screen down, and this with it: end() never runs, and
+  // G-04 · the world comes down in the middle of a siege, when one leaves the game or it has failed: end() never runs, and
   // a siege flag left set would hold off every major event (game/majorEvents.ts), raids included, for the rest of the
   // session. A siege whose runner is gone is over. (His final stand is not this runner's: the frame loop above clears
   // it from the enemy store, which the screen coming down does not touch.)
@@ -185,9 +186,9 @@ export default function CedricSiege() {
     // cedricJailbreakAllowed's own `defeatedCedric` check already prevents
     // this from ever firing while he's actively out (mid-siege or mid-final-
     // stand, both of which require him NOT jailed in the first place).
-    if (worldEnv.night > 0.8 && worldEnv.dayCount !== lastJailbreakChecked.current) {
+    if (worldEnv.night > 0.8 && nightNow() !== lastJailbreakChecked.current) {
       if (cedricJailbreakAllowed(useGameStore.getState())) {
-        lastJailbreakChecked.current = worldEnv.dayCount;
+        lastJailbreakChecked.current = nightNow();
         if (Math.random() < JAILBREAK_ROLL_CHANCE) {
           useGameStore.getState().freeCedric();
         }
@@ -200,10 +201,10 @@ export default function CedricSiege() {
     // arbiter: a dragon in the air, a siege already on, his final stand, a
     // raid or its warning — game/majorEvents.ts), and never on top of an
     // ordinary raid's own stragglers
-    if (worldEnv.night > 0.8 && worldEnv.dayCount !== lastNightChecked.current && !majorEventOn()) {
+    if (worldEnv.night > 0.8 && nightNow() !== lastNightChecked.current && !majorEventOn()) {
       if (!cedricSiegeAllowed(st)) return;
       if (useEnemyStore.getState().enemies.some(ofRaid)) return;
-      lastNightChecked.current = worldEnv.dayCount;
+      lastNightChecked.current = nightNow();
       if (Math.random() < ROLL_CHANCE) {
         cedricWarState.active = true;
         st.notify("Cedric and his whole war party attack your homestead! Defend it!", true, 'bull');
@@ -247,6 +248,6 @@ export default function CedricSiege() {
     }
   });
 
-  if (!active || destination) return null;
-  return <WarParty onDone={end} />;
+  if (!active) return null;
+  return <group visible={!destination}><WarParty onDone={end} /></group>; // (it goes on while the player is away, as a raid does)
 }

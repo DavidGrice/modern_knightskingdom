@@ -6,7 +6,8 @@ import { meshesOf } from './meshesOf';
 import { groupOf, movingPartsOf, namedBy, throwings } from './movingParts';
 import { standUpright } from './obj/standUpright';
 import { AGAIN_AFTER, SureLoader } from './sureLoader';
-import { meadowBake, visitedBake } from '@/game/templateBake';
+import { LOTS } from '@/game/realm/plan';
+import { visitedBake } from '@/game/templateBake';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 
 /** an empty model file (.glb) */
@@ -74,11 +75,11 @@ describe('a model whose file will not come', () => {
     expect(namedBy('/assets/props/buildings/oc6096-5.glb#ladder', stair)).toBe(stair);
   });
 
-  it('can be a landscape too: the field at home lies as it did, and a world is a bare meadow', async () => {
+  it('can be a landscape too: a bare meadow to the edge of its lot', async () => {
     const { model } = await loaded('/assets/worlds/template-01.glb', () => answers(404));
-    expect(meadowBake(model).position.toArray().map(Math.abs)).toEqual([0, 0, 0]);
+    const { halfX, halfZ } = LOTS['template-01'];
     const { land, rest, trees } = visitedBake(model, WORLD_DESTINATION_BY_ID['template-01']), { min, max } = new THREE.Box3().setFromObject(land);
-    expect([min.x, max.x, min.z, max.z].map(Math.round)).toEqual([-400, 400, -400, 400]);
+    expect([min.x, max.x, min.z, max.z].map(Math.round)).toEqual([-halfX, halfX, -halfZ, halfZ]);
     expect([min.y, max.y].map(Math.abs).every((y) => y < 1e-6)).toBe(true);
     expect([rest.children, trees]).toEqual([[], []]);
   });

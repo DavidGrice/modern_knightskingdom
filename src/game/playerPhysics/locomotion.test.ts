@@ -23,6 +23,7 @@ import { EAST, NORTH, SOUTH } from '../facing';
 import { layHomeGround, mountGround, unmountGround } from '../ground';
 import { playerState } from '../playerState';
 import { useGameStore } from '../store/gameStore';
+import { statsAccum } from '../statsAccum';
 import { runSessionResetHooks } from '../store/sessionHooks';
 import type { PlacedBuilding } from '../types';
 import { floorUnder } from './floor';
@@ -79,6 +80,24 @@ describe('the player on a slope', () => {
     for (const grade of [0, 0.5, 1, -1, 2, -2]) expect(speedOn(grade), `${grade}`).toBeCloseTo(4 * paceOn(grade), 2);
     combatState.stamina = combatState.maxStamina;
     expect(speedOn(1, [DEFAULT_KEYBINDS.sprint])).toBeCloseTo(7 * paceOn(1), 2);
+  });
+
+  it('counts the way they make into their deeds, and none while they push against a wall', () => {
+    const { frame, pos } = onSlope(0);
+    const goes = (frames: number) => {
+      const from = pos.x;
+      statsAccum.distanceMeters = 0;
+      for (let i = 0; i < frames; i++) frame();
+      return { made: pos.x - from, counted: statsAccum.distanceMeters };
+    };
+    const free = goes(60);
+    expect(free.made).toBeGreaterThan(3);
+    expect(free.counted).toBeCloseTo(free.made, 6);
+    useGameStore.setState({ buildings: [placed({ type: 'stonewall', x: pos.x + 3, z: 0, rot: 1, world: RUINS })] });
+    goes(60); // (up to it)
+    const held = goes(60);
+    expect([held.made, held.counted]).toEqual([expect.closeTo(0, 3), expect.closeTo(0, 3)]);
+    statsAccum.distanceMeters = 0;
   });
 
   it('comes to that pace by and by where one slope goes over into another, their feet on the ground all the while', () => {

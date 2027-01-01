@@ -1,5 +1,6 @@
 // The light round the marked foes goes over the finished picture.
-import { createElement as h } from 'react';
+import { createElement as h, Fragment } from 'react';
+import { useThree } from '@react-three/fiber';
 import { expect, it, vi } from 'vitest';
 import { worldEnv } from '@/game/env';
 import { useAppStore } from '@/game/store/appStore';
@@ -7,9 +8,9 @@ import { mountScene } from '@/testing/scene';
 import { MarkOverlay } from './markOverlay';
 import PostProcessing from './PostProcessing';
 
-const done: unknown[] = [], passes: unknown[] = [];
+const done: unknown[] = [], passes: unknown[] = [], ratios: number[] = [];
 vi.mock('three/examples/jsm/postprocessing/EffectComposer.js', () => ({
-  EffectComposer: class { addPass(pass: unknown) { passes.push(pass); } setPixelRatio() {} setSize() {} dispose() {} render() { done.push('composed'); } },
+  EffectComposer: class { addPass(pass: unknown) { passes.push(pass); } setPixelRatio(ratio: number) { ratios.push(ratio); } setSize() {} dispose() {} render() { done.push('composed'); } },
 }));
 
 it.each(['performance', 'balanced'] as const)('draws the marks in every frame, after the world, with its camera: %s', async (graphicsQuality) => {
@@ -36,4 +37,15 @@ it('is wet in the rain, but not down in a mine', async () => {
   Object.assign(worldEnv, { rain: 0, under: 0 });
   await world.unmount();
   draws.mockRestore();
+});
+
+it('is made as fine as the quality has it, also when another is picked while the world stands', async () => {
+  useAppStore.setState(({ settings }) => ({ settings: { ...settings, graphicsQuality: 'balanced', aaMode: 'off' } }));
+  let finer = (_: number) => {}, now = 1;
+  const Finer = () => { finer = useThree((s) => s.setDpr); return null; };
+  const world = await mountScene(h(Fragment, null, h(PostProcessing), h(Finer)));
+  Object.assign(world.gl, { getPixelRatio: () => now, setPixelRatio: (ratio: number) => { now = ratio; } });
+  await world.change(() => finer(2.5));
+  expect(ratios.at(-1)).toBe(2.5);
+  await world.unmount();
 });

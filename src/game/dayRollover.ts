@@ -10,6 +10,10 @@ import { worldEnv } from './env';
 /** the clock's dawn, where a night's sleep (or a knock-out) wakes you: just before sunrise */
 export const DAWN = 0.27;
 
+/** Which night it is, or was last: the one that began on that day. A night goes on past midnight, where the count of the days does not:
+ *  whatever may happen once a night goes by this. */
+export const nightNow = (): number => worldEnv.dayCount - (worldEnv.time < 0.5 ? 1 : 0);
+
 const hooks: ((day: number) => void)[] = [];
 
 /** call `fn` with the new day's count each time a day turns over; returns the way to stop */

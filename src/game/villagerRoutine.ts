@@ -14,7 +14,7 @@ import { POND } from './data/world';
 import { worldEnv } from './env';
 import { seatByFire } from './fireside';
 import { navOpen, navSteer, type NavAgent } from './navgrid';
-import { siteRuinIn } from './sites/sites';
+import { buildersWork } from './builders';
 import { bestStore } from './storage';
 import { useGameStore } from './store/gameStore';
 import { inWorld, isBuilt, isHome, type PlacedBuilding, type Villager } from './types';
@@ -84,10 +84,8 @@ function worksite(v: Villager, home: Spot, st: Game): Spot | null {
   return at;
 }
 
-/** what a builder works at: the first site that waits, else a ruin on a socket site (tickVillagers' builder pass, in its own
- *  order) */
-const siteFor = (v: Villager, st: Game): Spot | null =>
-  st.buildings.find((b) => !isBuilt(b) && inWorld(b, v.world)) ?? siteRuinIn(st, v.world ?? null);
+/** what a builder works at */
+const siteFor = (v: Villager, st: Game): Spot | null => buildersWork(st, v.world ?? null);
 
 /** Whether somebody stays at their work in the rain: a merchant has the stall's awning, and the walls go up only as long as
  *  a builder stands at them. */

@@ -9,7 +9,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import type { CharacterConfig, PlacedBuilding, Villager } from '@/game/types';
 import { MERCHANT_CAMP_STATION } from '@/game/data/trade';
 import { blowAtGuard } from '@/game/enemyAi/blows';
-import { raidDirector } from './raidDirector';
+import { LONGEST_AWAY, raidDirector } from './raidDirector';
 import { raidField } from './raidSettle';
 import { reportSaying } from '@/components/hud/lore/RaidWindow';
 import type { RaidReport } from '@/game/raidResolver';
@@ -242,6 +242,26 @@ describe('a raid the player falls out of, settled (G-07)', () => {
     raiders()[0].mob.approaching = false;
     tick();
     expect(raiders()).toHaveLength(0);
+  });
+
+  it('away, a raid in which neither side gets at the other is settled as the fight stands, after a third of a day', () => {
+    startRaid();
+    garrison(1);
+    defenderState.d0.elevated = true; // (up on a wall, and nobody comes near it)
+    for (const e of raiders()) e.mob.approaching = false;
+    const wait = (seconds: number) => { for (let i = 0; i < seconds; i++) tick(); };
+    wait(2 * LONGEST_AWAY); // (at home it is the player's own to end)
+    useGameStore.setState({ destination: 'template-01' } as never);
+    wait(LONGEST_AWAY);
+    useGameStore.setState({ destination: null } as never);
+    tick();
+    useGameStore.setState({ destination: 'template-01' } as never);
+    wait(LONGEST_AWAY);
+    expect([raiders().length, raidActive.current, game().raidReport]).toEqual([3, true, null]);
+    wait(2);
+    expect([raiders().length, raidActive.current, raidLost.current]).toEqual([0, false, false]);
+    expect(game().raidReport).toMatchObject({ outcome: 'held', away: true });
+    expect(notes.some((note) => note.startsWith("The raid is beaten back!"))).toBe(true);
   });
 
   it('reads the live fight: each defender at the health he has, and a guard posted up', () => {

@@ -3,6 +3,7 @@
 import type { CaravanRun, ItemId, Villager } from '../../types';
 import { isHomeBuilding } from '../../types';
 import { SETTLEMENT_FOUNDING } from '../../data/settlements';
+import { homeVillagers } from '../../data/villagers';
 import {
   CARAVAN_CAP_PER_CART, CARAVAN_INSURANCE_RATE, CARAVAN_LOSS_SURVIVE_FRACTION, CARAVAN_MAX_CARTS, CARAVAN_ROUTES,
   caravanQuoteGold, caravanRouteKey, effectiveCaravanRisk,
@@ -72,11 +73,13 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
   return {
     collectTaxes: () => {
       const st = get();
-      // taxes are a homestead-only mechanic (the Grand Keep's treasury) — a
-      // remote outpost's own buildings shouldn't count toward the Keep
+      // taxes are a homestead-only mechanic (the Grand Keep's treasury) — neither
+      // a remote outpost's own buildings nor the folk of a settlement, who pay
+      // there (collectSettlementYield), count toward the Keep
+      const folk = homeVillagers(st.villagers).length;
       const homeBuildings = st.buildings.filter(isHomeBuilding);
       const hasKeep = homeBuildings.some((b) => b.type === 'keep');
-      if (!hasKeep || st.villagers.length === 0) {
+      if (!hasKeep || folk === 0) {
         st.notify('You need the Grand Keep and at least one villager to collect taxes.');
         return;
       }
@@ -86,7 +89,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
         st.notify(`There are no new taxes yet. Come back in ${counted(remainMin, 'minute')}.`);
         return;
       }
-      const amount = Math.round((8 + st.villagers.length * 4 + Math.min(20, Math.floor(homeBuildings.length / 3))) * st.gifts.taxTimes * (st.war.ending ? PEACE_TIMES : 1));
+      const amount = Math.round((8 + folk * 4 + Math.min(20, Math.floor(homeBuildings.length / 3))) * st.gifts.taxTimes * (st.war.ending ? PEACE_TIMES : 1));
       set({ lastTaxAt: now, dirty: true });
       st.addItems({ gold: amount }, 'grant');
       audio.play('treasure', 0.7);

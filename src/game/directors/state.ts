@@ -1,9 +1,8 @@
 // F-01 · the directors' own state: the 1 Hz tick's countdown, the camp guards' and the skeletons' timers, and the
-// raid's flag, cooldown and outcome (and, G-03, its plan; G-04, its warning). Module cells, not the Enemies component's refs as they were: the pause menu's
-// Options and Stats replace the game screen (App.tsx draws one screen at a time), which unmounted Enemies and, with it,
-// a raid under way — back in the game, its raiders were still in the enemy store but nothing resolved them, and back
-// within dusk a second raid started on top (ROADMAP.md, BUG-8726). They now start afresh at a session start, as the
-// enemy store does (combat/session.ts), and never at a remount.
+// raid's flag, cooldown and outcome (and, G-03, its plan; G-04, its warning). Module cells, not the Enemies component's refs as they
+// were: a raid lost with its component left its raiders in the enemy store with nothing to resolve them, and a second one
+// could start on top. They start afresh at a session start, as the enemy store does (combat/session.ts), and never at a
+// remount.
 import { onSessionReset } from '@/game/store/sessionHooks';
 import { exposeDebug } from '@/lib/debugHooks';
 import { registerMajorEvent } from '@/game/majorEvents';
@@ -44,6 +43,8 @@ export const raidPlan: {
  *  report names them beside those its settling puts down (raidSettle.ts) — a garrison fallen away from home is settled
  *  only once none stands, so the settling itself finds no one left to put down. Emptied as each raid comes. */
 export const raidDowned = new Set<string>();
+/** for how long the player has been away while the raid at home is on (the director's 1 Hz ticks), without a break */
+export const raidAway: Counter = { current: 0 };
 /** G-04 · test hook: the next roll for a raid comes up whatever the hour's odds (raidTiming.ts) — still behind the
  *  cooldown, the homestead's gates and any other major event; spent when the warning sounds */
 export const raidForce: Flag = { current: false };
@@ -59,6 +60,7 @@ export function resetDirectors(): void {
   raidActive.current = false;
   raidLost.current = false;
   raidTold.current = false;
+  raidAway.current = 0;
   raidPlan.seed = 0;
   raidPlan.sides = [];
   raidPlan.incoming = 0;

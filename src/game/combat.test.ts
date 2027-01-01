@@ -248,6 +248,19 @@ describe('damagePlayer', () => {
     expect(game().destination).toBeNull();
   });
 
+  it('a knockout leaves the enemies of the other worlds where they are: those who fought the player go, and whoever was at home', () => {
+    const at = (world: string | null) => { useGameStore.setState({ destination: world }); return spawn('bandit', 5, 5); };
+    at(null);
+    const elsewhere = at('kings_approach');
+    at('iron_hills');
+    damagePlayer(999);
+    expect([game().destination, enemies()]).toEqual([null, [elsewhere]]);
+    combatState.iframeUntil = 0;
+    at(null);
+    damagePlayer(999);
+    expect(enemies()).toEqual([elsewhere]);
+  });
+
   it('a knockout shuts whatever panel was open — at home, away, and in the arena — and a blow that does not fell the player leaves it', () => {
     for (const panel of ['inventory', 'crafting', 'stationMenu', 'quests'] as const) {
       game().setPanel(panel);

@@ -168,7 +168,7 @@ export interface RaidReport {
   ruined: string[];
   razed: string[];
   downed: string[];
-  /** settled while the player was away, when the garrison fell (no knock-out) */
+  /** settled while the player was away (no knock-out): the garrison fell, or neither side got the better of the other */
   away: boolean;
   /** the panel has been opened on it */
   shown: boolean;

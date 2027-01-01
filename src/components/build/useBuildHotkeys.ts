@@ -86,6 +86,7 @@ export function useBuildHotkeys({ rotRef, freeYawRef, setRot, setFreeYaw, setFre
     const down = (e: KeyboardEvent) => {
       if (isTyping(e) || e.repeat) return;
       const st = useGameStore.getState(), own = latest.current;
+      if (st.paused) return;
       switch (e.code) {
         case 'KeyR': return own.turn(e.shiftKey);
         case 'BracketLeft': return own.size(-1, e.shiftKey);

@@ -214,7 +214,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       }
       let durability = st.durability;
       for (const id of Object.keys(accepted) as ItemId[]) if (accepted[id]! > 0) durability = newInUse(durability, id);
-      const goldGained = accepted.gold ?? 0;
+      const goldGained = Math.max(0, accepted.gold ?? 0); // (what is paid was earned all the same)
       let gathered = 0;
       if (source === 'gather') {
         for (const n of Object.values(accepted)) gathered += n as number;

@@ -37,14 +37,14 @@ describe('the tab-close flush and the recovery writer, for the session (F-08b)',
   it('outlast a screen pushed over the game (Options, Stats, Help), and end as the game leaves the stack', () => {
     const p = page();
     startSessionFlush();
-    useAppStore.getState().push('options'); // the game screen unmounts
+    useAppStore.getState().push('options');
     p.close();
     expect(flushSave).toHaveBeenCalledTimes(1);
     writeRecovery();
     expect(writeRecoverySave).toHaveBeenCalledTimes(1);
 
     useAppStore.getState().pop();
-    startSessionFlush(); // the game screen mounts again: still the one flush
+    startSessionFlush(); // (asked for again: still the one flush)
     p.close();
     expect(flushSave).toHaveBeenCalledTimes(2);
 

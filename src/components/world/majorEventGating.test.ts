@@ -104,6 +104,25 @@ beforeEach(() => {
 });
 afterEach(() => { vi.restoreAllMocks(); });
 
+it('each of them has one chance in a night, which goes on past midnight', () => {
+  useGameStore.setState({ defeatedCedric: false });
+  const all = [CedricSiege as () => unknown, DragonOmen as () => unknown, ...[GREEN_DRAGON, BLACK_DRAGON].map((config) => () => DragonSiegeController({ config }))]
+    .map((component) => instance(component, {}));
+  /** how often dice are rolled at this hour, of which none comes up */
+  const rolls = (day: number, time: number) => {
+    Object.assign(worldEnv, { dayCount: day, time, night: 1 });
+    threat(BLACK_DRAGON_TIER);
+    const dice = vi.mocked(Math.random).mockImplementation(() => 0.99).mockClear().mock;
+    for (const one of all) one.frame();
+    return dice.calls.length;
+  };
+  expect([rolls(4, 0.9), rolls(4, 0.99), rolls(5, 0.01), rolls(5, 0.15), rolls(5, 0.9), rolls(6, 0.1)]).toEqual([4, 0, 0, 0, 4, 0]);
+  // and so has his escape, once he has sat long enough
+  useGameStore.setState({ defeatedCedric: true, cedricCapturedAtDay: -999 });
+  expect([rolls(8, 0.9), rolls(9, 0.1), rolls(9, 0.9)]).toEqual([4, 0, 4]);
+  worldEnv.time = 0.3;
+});
+
 describe("Cedric's siege, as it was gated before the arbiter", () => {
   const siege = () => {
     const c = instance(CedricSiege as () => unknown, {});
@@ -205,6 +224,17 @@ describe('the dragon sieges, as they were gated before the arbiter', () => {
         expect(notes).toContain(cfg.lines.descends);
       });
 
+      it("is announced by the horn and not by Cedric's cry, and by somebody who lives there", () => {
+        useGameStore.setState({ villagers: [{ id: 's', name: 'Settler', job: 'idle', world: 'kings_approach' }] });
+        siege(cfg).frame();
+        expect(notes).toEqual([cfg.lines.descends]);
+        expect(vi.mocked(audio.play).mock.calls.map(([sound]) => sound)).toEqual(['horn']);
+        cfg.air.busy = false;
+        useGameStore.setState({ villagers: [...game().villagers, { id: 'h', name: 'Ada', job: 'farmer' }] });
+        siege(cfg).frame();
+        expect(notes.at(-1)).toBe(cfg.lines.scream('Ada'));
+      });
+
       it('never while it or the other dragon is in the air, and rolls that same night once the sky is clear', () => {
         const s = siege(cfg);
         other.air.busy = true;
@@ -251,7 +281,7 @@ describe('the dragon sieges, as they were gated before the arbiter', () => {
         const over = (routed: boolean) => {
           const s = siege(cfg);
           s.frame();
-          (s.frame() as ReactElement<{ children: ReactElement<{ onDone: (routed: boolean) => void }> }>).props.children.props.onDone(routed);
+          (s.frame() as ReactElement<{ children: ReactElement<{ children: ReactElement<{ onDone: (routed: boolean) => void }> }> }>).props.children.props.children.props.onDone(routed);
         };
         over(false);
         expect([drawings(), game().inventory.star_bar]).toEqual([[], undefined]);

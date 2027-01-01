@@ -73,6 +73,20 @@ describe('the homestead roster counts the homestead', () => {
     expect(game().inventory.wood).toBe(0);
   });
 
+  it("pays the castle's taxes by the folk at home alone: the settlers pay where they live", () => {
+    const taxes = () => {
+      const { gold = 0 } = game().inventory;
+      useGameStore.setState({ lastTaxAt: 0 });
+      game().collectTaxes();
+      return (game().inventory.gold ?? 0) - gold;
+    };
+    useGameStore.setState({ buildings: [{ id: 'k', type: 'keep', x: 0, z: 0, rot: 0 }] });
+    foundAll();
+    expect(taxes()).toBe(0); // (nobody at all lives at home)
+    homeFolk(2);
+    expect(taxes()).toBe(16);
+  });
+
   it('stops at twelve at home', () => {
     foundAll();
     homeFolk(12);
@@ -204,6 +218,31 @@ describe("a defender's weapon tier", () => {
     expect(ada()).toMatchObject({ loadout: 'sword_shield', loadoutTier: 'crested' });
     game().unequipDefenderLoadout('d1');
     expect(game().armory).toMatchObject({ sword: 1, shield: 1, sword_crested: 1 });
+  });
+
+  it('goes back to the Armory with whoever takes up another trade, the very piece that it was, and no armor with it', () => {
+    useGameStore.setState({ armory: { ...game().armory, helmet: 1 } });
+    game().equipVillagerGear('d1', 'helmet');
+    game().setDefenderLoadout('d1', 'sword_shield', 'forged');
+    const hers = () => game().pieces.filter(({ at }) => at === 'd1').map(({ kind }) => kind).sort(), sword = game().pieces.find(({ at, kind }) => at === 'd1' && kind === 'sword')!.id;
+    game().assignJob('d1', 'farmer');
+    expect(ada()).toMatchObject({ job: 'farmer', loadout: undefined, loadoutTier: undefined });
+    expect(game().armory).toMatchObject({ sword: 1, shield: 1, sword_forged: 1 });
+    expect([hers(), game().pieces.find(({ id }) => id === sword)!.at]).toEqual([['helmet'], 'armory']);
+    expect(notes.at(-1)).toBe('Ada is now your farmer. Their weapon is back in the Armory.');
+    game().assignJob('d1', 'idle');
+    expect(notes.at(-1)).toBe('Ada has no job now.');
+    expect(game().armory).toMatchObject({ sword: 1, shield: 1, sword_forged: 1 });
+  });
+
+  it('is found in the Armory again in a save in which somebody had taken it along into another trade', () => {
+    game().setDefenderLoadout('d1', 'sword_shield', 'crested');
+    const save = JSON.parse(JSON.stringify(game().toSave()));
+    save.villagers[0].job = 'farmer';
+    game().loadFromSave(save);
+    expect([ada().job, ada().loadout, ada().loadoutTier]).toEqual(['farmer', undefined, undefined]);
+    expect(game().armory).toMatchObject({ sword: 1, shield: 1, sword_crested: 1 });
+    expect(game().pieces.filter(({ at }) => at === 'd1')).toEqual([]);
   });
 });
 

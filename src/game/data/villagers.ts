@@ -197,6 +197,15 @@ export function loadoutNeeds(loadout: DefenderLoadout, tier: MeleeTier = 'base')
   return { ...rest, [item]: n };
 }
 
+/** the Armory with what a villager fights with back in it... */
+export function withArmsOf(armory: Partial<Record<ItemId, number>>, { loadout, loadoutTier }: Pick<Villager, 'loadout' | 'loadoutTier'>): Partial<Record<ItemId, number>> {
+  const all = { ...armory };
+  if (loadout) for (const [id, n] of Object.entries(loadoutNeeds(loadout, loadoutTier))) all[id as ItemId] = (all[id as ItemId] ?? 0) + n;
+  return all;
+}
+/** ...and the villager without it */
+export const unarmed = (v: Villager): Villager => (v.loadout ? { ...v, loadout: undefined, loadoutTier: undefined } : v);
+
 // Wave 9 · carriers. Same Armory-backed, mutually-exclusive shape as the
 // loadouts directly above (one field on the villager, the old tier refunded
 // when you switch), NOT the boolean helmet/chestplate shape — a villager

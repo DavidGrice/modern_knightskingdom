@@ -22,6 +22,7 @@ import Dressed from '@/skins/Dressed';
 
 export default function App() {
   const screen = useAppStore(currentScreen), stands = AT_THE_DOOR[screen];
+  const playing = useAppStore((s) => s.screens.includes('game'));
   const setUser = useAppStore((s) => s.setUser);
   const resetTo = useAppStore((s) => s.resetTo);
   const settings = useAppStore((s) => s.settings);
@@ -80,7 +81,10 @@ export default function App() {
   return (
     <Dressed>
       <Quality />
-      {stands ? <FrontDoor stands={stands}><Screen name={screen} /></FrontDoor> : <Screen name={screen} />}
+      {/* (the game stays under whatever is opened out of it, and rests there: taken down, its world would have to be loaded
+          again, and an attack on the homestead would be gone with it) */}
+      {playing && <GameScreen covered={screen !== 'game'} />}
+      {stands && <FrontDoor stands={stands}><Screen name={screen} /></FrontDoor>}
       <Asking />
     </Dressed>
   );
@@ -98,7 +102,7 @@ function Screen({ name }: { name: ScreenName }) {
     case 'options': return <OptionsStack />;
     case 'credits': return <CreditsStack />;
     case 'create': return <CreateStack />;
-    case 'game': return <GameScreen />;
+    case 'game': return null; // (it stands at no door: App has it)
     case 'stats': return <DeedsStack />;
     case 'help': return <HelpStack />;
   }

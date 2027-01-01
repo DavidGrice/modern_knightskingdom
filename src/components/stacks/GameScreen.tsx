@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
@@ -53,7 +53,8 @@ function FrameCrashTest() {
   return null;
 }
 
-export default function GameScreen() {
+/** `covered`: another screen lies over the game, which it was opened out of: the options, one's deeds, the help. */
+export default function GameScreen({ covered = false }: { covered?: boolean }) {
   const guest = useAppStore((s) => s.guest);
   const resetTo = useAppStore((s) => s.resetTo);
   const setHasSave = useAppStore((s) => s.setHasSave);
@@ -69,8 +70,17 @@ export default function GameScreen() {
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
   const [worldStopped, setWorldStopped] = useState(false);
 
-  // the keyboard (game/hotkeys.ts)
+  // under another screen the game rests, and goes on after as it was left: paused, or (from the help's own key) in play
+  useLayoutEffect(() => {
+    if (!covered) return;
+    const { paused: was, setPaused } = useGameStore.getState();
+    setPaused(true);
+    return () => setPaused(was);
+  }, [covered]);
+
+  // the keyboard (game/hotkeys.ts), which is the other screen's while there is one
   useEffect(() => {
+    if (covered) return;
     window.addEventListener('keydown', pressKey);
     window.addEventListener('keyup', releaseKey);
     window.addEventListener('blur', dropKeys);
@@ -80,10 +90,10 @@ export default function GameScreen() {
       window.removeEventListener('blur', dropKeys);
       dropKeys();
     };
-  }, []);
+  }, [covered]);
 
-  // the world's sounds stand still when it does: paused, its tab out of sight, or another screen in its place (Options,
-  // the stats, the help: none has sounds of its own, and whoever was speaking goes on once the world is back)
+  // the world's sounds stand still when it does: paused, as under another screen (none has sounds of its own), or its tab
+  // out of sight; whoever was speaking goes on after
   useEffect(() => {
     const hold = () => audio.hold(paused || document.hidden);
     hold();
@@ -103,7 +113,7 @@ export default function GameScreen() {
       const st = useGameStore.getState();
       if (!st.paused && st.character) st.checkDeeds();
       if (!st.paused && st.character) st.checkChallenges();
-      if (!st.paused && st.character) statsAccum.playtimeSec += 4;
+      if (!st.paused && st.character && !document.hidden) statsAccum.playtimeSec += 4; // (out of sight nobody plays: the world stands still)
       if (statsAccum.distanceMeters > 0 || statsAccum.playtimeSec > 0) {
         st.flushStats({ distanceMeters: statsAccum.distanceMeters, playtimeSec: statsAccum.playtimeSec });
         statsAccum.distanceMeters = 0;
@@ -123,8 +133,7 @@ export default function GameScreen() {
       }
       return r;
     }, setSaveProblem);
-    // F-08b · the tab-close flush and the recovery writer, which outlast this screen while the game is on the stack
-    // (game/sessionFlush.ts)
+    // F-08b · the tab-close flush and the recovery writer, for as long as the game is on the stack (game/sessionFlush.ts)
     startSessionFlush();
     return () => {
       here = false;
@@ -164,7 +173,8 @@ export default function GameScreen() {
   if (!character) return null;
 
   return (
-    <div style={{ position: 'absolute', inset: 0 }} onContextMenu={(e) => e.preventDefault()}>
+    // (covered, it is out of sight and out of reach, of a screen reader too, and keeps its size: nothing in it is laid anew)
+    <div style={{ position: 'absolute', inset: 0, visibility: covered ? 'hidden' : undefined }} inert={covered} onContextMenu={(e) => e.preventDefault()}>
       <ErrorBoundary name="scene" fallback={<WorldFailed />} onError={worldFailed}>
         <Canvas
           // paused, the world draws no frames, so nothing in it can go on: whatever forgets to ask is stopped too, and
@@ -195,14 +205,15 @@ export default function GameScreen() {
       </ErrorBoundary>
       <HUD saveProblem={saveProblem} />
       <TouchControls />
-      <GamepadMenuController />
+      {!covered && <GamepadMenuController />}
       {buildMode && <BuildView />}
       <Panels />
       {/* outside the HUD's layers on purpose: those let the pointer through, and the
           overlay's agent tabs have to be clickable when the pointer is free */}
       <AIDebugOverlay />
       <PerfOverlay />
-      {paused && <Pause onLeave={saveAndQuit} onLeaveUnsaved={quit} />}
+      {/* (made anew when one comes back to it, so that it has the keyboard) */}
+      {paused && !covered && <Pause onLeave={saveAndQuit} onLeaveUnsaved={quit} />}
     </div>
   );
 }

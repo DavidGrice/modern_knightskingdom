@@ -1,6 +1,5 @@
-// F-08b · the tab-close flush and the crash recovery writer, for as long as a game is on the screen stack — not for as
-// long as the game screen is mounted: the pause menu's Options and Stats and the Help key push a screen of their own in
-// its place (App.tsx draws one screen at a time), and a tab closed from there must still be written. GameScreen starts
+// F-08b · the tab-close flush and the crash recovery writer, for as long as a game is on the screen stack, under the
+// options, the deeds and the help too: a tab closed from there must still be written. GameScreen starts
 // it as it mounts (a start while it runs does nothing); it ends as the game leaves the stack (Save & Quit, Quit without
 // saving) or the world fails (F-06's worldFailed, so a frozen world never writes over the last good save).
 import { flushSave, writeRecoverySave } from '@/lib/save';
