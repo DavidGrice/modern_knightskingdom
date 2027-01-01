@@ -17,15 +17,15 @@ interface Looks { foot: readonly [string, string]; wall: readonly [string, strin
 /** how much higher the roof of a house is that has another floor (plates) */
 const FLOOR = 13;
 /** A cottage, ten studs wide and six deep under a roof whose ridge goes along its front: a door between two windows, another in each
- *  gable, and a chimney on its right. With `floors: 2` it is a house of the town: the same again on top of it, with three windows in front. */
-const cottage = ({ foot, wall, frame, roof, door, panes }: Looks, floors: 1 | 2 = 1): Build => {
+ *  gable, and a chimney on its right. With more `floors` it is a house of the town: the same again on top of it, with three windows in front. */
+const cottage = ({ foot, wall, frame, roof, door, panes }: Looks, floors: 1 | 2 | 3 = 1): Build => {
   const top = FLOOR * (floors - 1);
   return { unit: UNIT, of: [
     // the ends, each with a window
     ...[0, 9].flatMap((x) => [
       ...bricks('z', x, 0, 1, [4, foot[0]], [2, foot[1]]), ...bricks('z', x, 3, 1, [2, foot[1]], [4, foot[0]]),
       ...upTo(floors).flatMap((n) => [
-        ...(n ? bricks('z', x, 16, 1, [2, wall[1]], [4, wall[0]]) : []),
+        ...(n ? bricks('z', x, 3 + n * FLOOR, 1, [2, wall[1]], [4, wall[0]]) : []),
         ...[1, 6].flatMap((z) => post(x, 6 + n * FLOOR, z, 3, frame)), ...upTo(3).flatMap((i) => bricks('z', x, 6 + n * FLOOR + 3 * i, 2, [1, wall[i % 2]], [2], [1, wall[(i + 1) % 2]])),
         lay(WINDOW, x, 6 + n * FLOOR, 3, panes), ...plates('z', x, 14 + n * FLOOR, 3, [2, frame]), ...plates('z', x, 15 + n * FLOOR, 1, [6, frame]),
       ]),
@@ -34,21 +34,21 @@ const cottage = ({ foot, wall, frame, roof, door, panes }: Looks, floors: 1 | 2 
     // the back
     ...bricks('x', 1, 0, 1, [6, foot[1]], [2, foot[0]]), ...bricks('x', 1, 3, 1, [2, foot[0]], [6, foot[1]]),
     ...upTo(floors).flatMap((n) => [
-      ...(n ? bricks('x', 1, 16, 1, [8, wall[0]]) : []),
+      ...(n ? bricks('x', 1, 3 + n * FLOOR, 1, [8, wall[0]]) : []),
       ...upTo(3).flatMap((i) => bricks('x', 1, 6 + n * FLOOR + 3 * i, 1, ...(i % 2 ? [[2, wall[0]], [6, wall[1]]] as const : [[4, wall[0]], [4, wall[1]]] as const))), ...plates('x', 1, 15 + n * FLOOR, 1, [8, frame]),
     ]),
     // the front: a window on either side of the door, and a row of them above it
     ...[1, 7].flatMap((x) => [...upTo(2).flatMap((i) => bricks('x', x, 3 * i, 6, [2, foot[i]])), lay(WINDOW, x, 6, 6, panes, 1), ...plates('x', x, 14, 6, [2, frame])]),
     ...[3, 6].flatMap((x) => post(x, 0, 6, 3, frame)), lay('arches/04_l618200', 3, 9, 6, frame, 1), ...[4, 5].map((x) => board(x, 0, 5, door[x % 2])), ...plates('x', 1, 15, 6, [8, frame]),
-    ...(floors > 1 ? [
-      ...bricks('x', 1, 16, 6, [4, wall[1]], [4, wall[0]]), ...[3, 6].flatMap((x) => post(x, 6 + FLOOR, 6, 3, wall[x % 2])),
-      ...[1, 4, 7].flatMap((x) => [lay(WINDOW, x, 6 + FLOOR, 6, panes, 1), ...plates('x', x, 14 + FLOOR, 6, [2, frame])]), ...plates('x', 1, 15 + FLOOR, 6, [8, frame]),
-    ] : []),
+    ...upTo(floors - 1).map((n) => (n + 1) * FLOOR).flatMap((up) => [
+      ...bricks('x', 1, 3 + up, 6, [4, wall[1]], [4, wall[0]]), ...[3, 6].flatMap((x) => post(x, 6 + up, 6, 3, wall[x % 2])),
+      ...[1, 4, 7].flatMap((x) => [lay(WINDOW, x, 6 + up, 6, panes, 1), ...plates('x', x, 14 + up, 6, [2, frame])]), ...plates('x', 1, 15 + up, 6, [8, frame]),
+    ]),
     ...turned(steepRoof(16 + top, [8, roof], [2, roof]), 8),
     // the chimney
     ...upTo(2 + floors).map((i) => lay('basic/28_l3014500', 10, 9 * i, 3, STONE[i % 3])), ...upTo(floors).map((i) => lay('basic/26_l300300', 10, 18 + 9 * floors + 3 * i, 3, STONE[i])), lay('slim/14_l302200', 10, 18 + 12 * floors, 3, STONE[2]),
     // (across the inside, that nobody is caught there when it goes up: testing/traps.ts)
-    ...[1, 3, 5, 7].map((x) => lay('basic/08_l245400', x, 0, 3, WOOD[2])), ...(floors > 1 ? [1, 3, 5, 7].map((x) => lay('basic/28_l3014500', x, 15, 3, WOOD[2])) : []),
+    ...[1, 3, 5, 7].map((x) => lay('basic/08_l245400', x, 0, 3, WOOD[2])), ...upTo(floors - 1).flatMap((n) => [1, 3, 5, 7].map((x) => lay('basic/28_l3014500', x, 15 + 9 * n, 3, WOOD[2]))),
   ] };
 };
 /** of daub between timbers, under red tiles... */
@@ -64,7 +64,15 @@ const TOWN: Readonly<Record<string, Looks>> = {
   Green: { foot: [STONE[0], STONE[1]], wall: ['#b9c4a2', '#abb892'], frame: BEAM, roof: '#6b4a34', door: [WOOD[0], WOOD[2]], panes: WOOD[0] },
   Gray: { foot: [STONE[2], STONE[1]], wall: ['#b9b9b2', '#adada6'], frame: '#6a6a68', roof: '#3f5f80', door: ['#2f5a4a', '#376a57'], panes: '#e2e0d6' },
 };
-export const TOWN_HOUSES: Readonly<Record<string, Build>> = Object.fromEntries(Object.entries(TOWN).map(([color, looks]) => [color, cottage(looks, 2)]));
+/** ...and in three more, with three floors: those of a city, which stand where the cottages were. */
+const TALL: Readonly<Record<string, Looks>> = {
+  Ochre: { foot: [STONE[2], STONE[1]], wall: ['#d9a75c', '#cf9b4e'], frame: '#e8e0c8', roof: '#4a5a52', door: ['#2f5a4a', '#376a57'], panes: '#e8e4d8' },
+  Brick: { foot: [STONE[1], STONE[2]], wall: ['#9c4a3a', '#a85444'], frame: '#d9d0b8', roof: '#3f5670', door: ['#234a7a', '#2b5588'], panes: '#efe9da' },
+  Marble: { foot: [STONE[2], STONE[0]], wall: ['#dcd8cc', '#d0cbbd'], frame: '#8f8f8f', roof: '#3f5f80', door: ['#7d2020', '#8c2a26'], panes: '#6b4d2f' },
+};
+/** how many floors each of them has, and the houses themselves */
+export const floorsOf = (color: string): 2 | 3 => (color in TALL ? 3 : 2);
+export const TOWN_HOUSES: Readonly<Record<string, Build>> = Object.fromEntries(Object.entries({ ...TOWN, ...TALL }).map(([color, looks]) => [color, cottage(looks, floorsOf(color))]));
 /** what each of them is called in the catalogue, by its color */
 export const townHouse = (color: string): string => `town_house_${color.toLowerCase()}`;
 /** A house of the harbor, of tarred boards, and the mill on the river, whose wheel is behind it (components/world/Watermill.tsx). */

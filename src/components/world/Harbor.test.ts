@@ -1,10 +1,11 @@
-// What moves by the water: the wheel of the mill turns, and the gulls fly round the mast of the ship by day.
+// What moves by the water: the wheel of the mill turns, the gulls fly round the mast of the ship by day, and the water of an aqueduct falls.
 import { createElement } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 vi.mock('./useRippleTexture', async () => { const { Texture } = await import('three'); return { useRippleTexture: () => new Texture() }; });
 
+import { FALLING } from '@/game/data/cityBuilds';
 import { MAST, WHEEL_WIDE } from '@/game/data/harborBuilds';
 import { sizeFor } from '@/game/data/buildables';
 import { WHEEL_AT } from '@/game/data/townBuilds';
@@ -13,6 +14,7 @@ import { boxOf } from '@/testing/measure';
 import { mountScene, type Mounted } from '@/testing/scene';
 import River from './River';
 import TradeShip from './TradeShip';
+import Waterfall from './Waterfall';
 import Watermill from './Watermill';
 
 let mounted: Mounted;
@@ -55,4 +57,14 @@ it('the water of a river and of its end is within its banks', async () => {
     expect([max.x - min.x, max.z - min.z]).toEqual([expect.closeTo(wide, 1), expect.closeTo(deep, 1)]);
     if (!end) await mounted.unmount();
   }
+});
+
+it('the water falls from the spout of the aqueduct into its basin, without a gap', async () => {
+  mounted = await mountScene(createElement(Waterfall));
+  const planes: { max: number; min: number; z: number }[] = [];
+  mounted.scene.traverse((o) => { if ((o as { geometry?: { type?: string } }).geometry?.type === 'PlaneGeometry') { const { min, max } = boxOf(o); planes.push({ min: min.y, max: max.y, z: max.z }); } });
+  planes.sort((a, b) => b.max - a.max);
+  expect([planes[0].max, planes.at(-1)!.min]).toEqual([expect.closeTo(FALLING.top, 2), expect.closeTo(FALLING.low, 2)]);
+  planes.slice(1).forEach((p, i) => expect(p.max).toBeCloseTo(planes[i].min, 2));
+  expect(Math.max(...planes.map(({ z }) => z))).toBeLessThan(FALLING.pool.z);
 });

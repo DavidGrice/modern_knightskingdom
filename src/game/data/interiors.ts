@@ -13,6 +13,7 @@ import { sizeFor } from './buildables';
 import { MADE, MODELS, type SetDown } from './dressing';
 import { HUT_DOOR, INFIRMARY_DOOR, STABLE_DOOR, TAVERN_DOOR } from './farmBuilds';
 import { CHAPEL_DOOR, MILL_DOOR } from './landmarkBuilds';
+import { GREAT_CHURCH_DOOR } from './cityBuilds';
 import { COTTAGE_DOOR, townHouse, TOWN_HOUSES } from './townBuilds';
 import { KEEP_CHEST_POS, KEEP_ENTER_RANGE, KEEP_INTERIOR, KEEP_THRONE_POS, PLAYER_RADIUS } from './world';
 import { hashId } from '@/lib/rng';
@@ -209,6 +210,19 @@ export const INTERIORS: Record<string, InteriorDef> = {
       { what: 'goblet', x: 0, z: ALTAR.z + 1.3, y: LID },
       { what: 'torch', x: -1.6, z: ALTAR.z + 1.3 },
       { what: 'torch', x: 1.6, z: ALTAR.z + 1.3 },
+    ],
+  },
+  // the same, as long and as high again
+  great_church: {
+    buildingType: 'great_church', name: 'the great church', doorLabel: 'the Great Church',
+    halfX: 4, halfZ: 7, height: 6.4,
+    enterRange: beforeIt('great_church'), door: GREAT_CHURCH_DOOR, shelter: true,
+    glow: { color: '#e9ecff', intensity: 0.6 },
+    furniture: [
+      ...[-4.4, -2.7, -1, 0.7].flatMap((z) => [-1, 1].map((side): SetDown => ({ what: 'bench', x: side * 2, z, yaw: QUARTER }))),
+      { what: 'table', x: 0, z: 5.2, yaw: QUARTER },
+      { what: 'goblet', x: 0, z: 5.2, y: LID },
+      ...[-1, 1].flatMap((side): SetDown[] => [{ what: 'torch', x: side * 1.6, z: 5.2 }, { what: 'torch', x: side * 3.6, z: 6.5 }, { what: 'torch', x: side * 3.6, z: -6.5 }]),
     ],
   },
   // the millstones under their shaft, and what is to be ground and what has been

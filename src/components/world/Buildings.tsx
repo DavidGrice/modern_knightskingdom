@@ -39,6 +39,7 @@ import TownFountain from './TownFountain';
 import TradeShip from './TradeShip';
 import Watermill from './Watermill';
 import SwanPond from './SwanPond';
+import Waterfall from './Waterfall';
 import Windmill from './Windmill';
 import { FarmPlot, MarketStall, Smithy } from './Workplaces';
 
@@ -63,6 +64,7 @@ const OWN: Readonly<Record<string, (b: PlacedBuilding) => ReactNode>> = {
   river_end: () => <River end />,
   moat: () => <Moat />,
   watermill: () => <Watermill />,
+  waterfall: () => <Waterfall />,
   trade_ship: () => <TradeShip />,
   lighthouse: () => <RiverLight />,
   torch: () => <Torch />,

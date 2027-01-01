@@ -6,7 +6,7 @@
 //
 // Pure, but for `layTown` at the end, which looks at the ground that is there now.
 import { BUILDABLE_BY_ID, crossing, footprintsMeet, sizeFor } from './data/buildables';
-import { AFLOAT, CITY, CASTLE_HILL, FORTIFIED, GONE, grows, ON_THE_HILL, OUTER, PHASES, phaseOf, planFor, PLANS, QUAYSIDE, type Drawing, type Phase, type Planned } from './data/phases';
+import { AFLOAT, CITY, CASTLE_HILL, FORTIFIED, GONE, grows, ON_THE_HILL, OUTER, PHASES, phaseOf, planFor, PLANS, QUAYSIDE, WATERWAY, type Drawing, type Phase, type Planned } from './data/phases';
 import { livesIn } from './data/villagers';
 import { levelFromXp } from './data/ranks';
 import { placesIn } from './data/worlds';
@@ -130,7 +130,7 @@ export function lotsFor(tier: number, { claim, gate, pieces, standing, heightAt,
       // (nor does anything stand where the river and its quay will be: `right` of it is how far it is to their side; nor where the walls of a city will be)
       const right = [x - middle.x, middle.z - z, middle.x - x, z - middle.z][gate], front = [z - middle.z, x - middle.x, middle.z - z, middle.x - x][gate];
       const half = { side: (gate % 2 ? deep : wide) / 2, fore: (gate % 2 ? wide : deep) / 2 };
-      if (out && !fixed && ((tier < AFLOAT && right + half.side > QUAYSIDE) || right - half.side < CITY.left || front - half.fore < CITY.back || front + half.fore > CITY.front)) continue;
+      if (out && !fixed && ((tier < AFLOAT && right + half.side > QUAYSIDE) || right - half.side < (front - half.fore < WATERWAY.front ? WATERWAY.left : CITY.left) || front - half.fore < CITY.back || front + half.fore > CITY.front)) continue;
       const isFree = [...pieces, ...lots].every((b) => (
         (joins && b.type.startsWith('mc')) || (up && (b.type === CASTLE_HILL || ON_THE_HILL.has(b.type))) || crossing(own, b) || !footprintsMeet(b, sizeFor(b.type, b.rot), { x, z }, [wide + 2 * apart, deep + 2 * apart])
       )) && standing.every((s) => Math.hypot(Math.max(Math.abs(s.x - x) - wide / 2, 0), Math.max(Math.abs(s.z - z) - deep / 2, 0)) >= (fixed ? s.r / 2 : s.r));
@@ -152,18 +152,20 @@ const ROOTS = 1.2;
  *  walls, on the nearest spot with room for it. (Where all of them were is told anew with every game that is loaded, so this is asked
  *  each time that somebody comes there.) */
 export function clearedOf<Node extends { id: string; x: number; z: number }>(nodes: readonly Node[], { world, claim, gate, pieces, standing, heightAt, holds }: Site, tier: number): Node[] {
-  const middle = { x: onGrid(claim.x), z: onGrid(claim.z) }, walls = [...earlier(world, tier + 1)].filter(({ fixed }) => fixed).map(({ type, rot, ...at }) => {
+  const middle = { x: onGrid(claim.x), z: onGrid(claim.z) }, spotOf = ({ type, rot, ...at }: Planned) => {
     const turn = ((rot + gate) % 4) as Rot, { x, z } = turnedTo(gate, at);
     return { x: middle.x + x, z: middle.z + z, size: sizeFor(type, turn) };
-  });
+  };
+  // (a tree that is moved stands in the way of nothing that is still to come)
+  const walls = earlier(world, tier + 1).filter(({ fixed }) => fixed).map(spotOf), all = earlier(world, PLANS.length).map(spotOf);
   const moved: Node[] = [];
   for (const node of nodes) {
-    const isIn = (x: number, z: number) => walls.some((w) => footprintsMeet(w, w.size, { x, z }, [2 * ROOTS, 2 * ROOTS]));
+    const isIn = (x: number, z: number, of = walls) => of.some((w) => footprintsMeet(w, w.size, { x, z }, [2 * ROOTS, 2 * ROOTS]));
     if (!isIn(node.x, node.z)) { moved.push(node); continue; }
     const others = [...nodes, ...moved].filter(({ id }) => id !== node.id);
     const to = NEAR.out.map(({ x, z }) => ({ x: Math.round(node.x) + x, z: Math.round(node.z) + z })).find(({ x, z }) => {
       const dx = x - middle.x, dz = z - middle.z, across = gate % 2 ? dz : dx, y = holds(x, z) ? heightAt(x, z) : null;
-      return !isIn(x, z) && Math.max(Math.abs(dx), Math.abs(dz)) >= OUTER + ROOTS && Math.abs(across) > 4 && y !== null && Math.abs(y - claim.groundY) < 3
+      return !isIn(x, z, all) && Math.max(Math.abs(dx), Math.abs(dz)) >= OUTER + ROOTS && Math.abs(across) > 4 && y !== null && Math.abs(y - claim.groundY) < 3
         && pieces.every((b) => !footprintsMeet(b, sizeFor(b.type, b.rot), { x, z }, [2 * ROOTS, 2 * ROOTS]))
         && standing.every((s) => others.some((o) => o.x === s.x && o.z === s.z) || (s.x === node.x && s.z === node.z) || Math.hypot(s.x - x, s.z - z) >= s.r + ROOTS)
         && others.every((o) => Math.hypot(o.x - x, o.z - z) >= 2 * ROOTS);

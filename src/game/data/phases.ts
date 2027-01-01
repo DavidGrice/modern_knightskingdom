@@ -38,6 +38,7 @@ export const PHASES: readonly Phase[] = [
   { name: 'a river port', brings: "a river with a quay, a trader's ship and three bridges, a water mill, a lighthouse, a ravens' tower and the houses of the harbor", needs: { folk: 14, goods: { plank: 160, stone: 80, iron_bar: 20 }, drawing: 'harbor' }, folk: 16, guards: 9, makes: 10, holds: 4, walls: 1.25 },
   { name: 'a walled city', brings: 'high walls with spired turrets on every side but that of the river, a moat, two cannons and more houses', needs: { folk: 16, goods: { plank: 80, stone: 320, iron_bar: 40 }, building: 7 }, folk: 18, guards: 10, makes: 12, holds: 4, walls: 1.5 },
   { name: 'a castle town', brings: 'a castle on a hill of its own, with a jewel tower, a jail tower and a yard for tournaments', needs: { folk: 18, goods: { plank: 120, stone: 400, iron_bar: 60 }, drawing: 'castle' }, folk: 21, guards: 11, makes: 14, holds: 5, walls: 1.7 },
+  { name: 'a city', brings: 'a great church, an aqueduct with a waterfall at its end, houses with three floors, a stone thrower and a small castle before the back gate', needs: { folk: 21, goods: { plank: 240, stone: 480, iron_bar: 80 }, building: 9 }, folk: 24, guards: 12, makes: 16, holds: 5, walls: 1.8 },
 ];
 
 /** what each settlement makes of its own, once it makes anything */
@@ -112,6 +113,8 @@ const RIVER = 33;
 export const AFLOAT = 6, QUAYSIDE = 25;
 /** ...and the lines on the other sides, where the walls of a city will be one day */
 export const CITY = { left: -25.6, back: -25.4, front: 31.2 };
+/** ...and along the wall on the left, as far to the front as this, where its aqueduct will be */
+export const WATERWAY = { left: -22.15, front: -2 };
 
 /** The walls of a city: round all of it but where the river is. Lengths of 8 m, plain and with windows by turns, between turrets; the Lion
  *  Gate once more in front, and a smaller gate at the back. */
@@ -159,32 +162,32 @@ export const PLANS: readonly (readonly Planned[])[] = [
   [
     { type: 'hut', x: -10.4, z: 1, rot: 1 }, { type: 'hut', x: 10.4, z: 1, rot: 3 }, { type: 'hut', x: -5, z: -10.6, rot: 0 }, { type: 'hut', x: -10.4, z: 5, rot: 1 },
     { type: 'well', x: 6, z: 2.4, rot: 0 }, { type: 'stockpile', x: 5.6, z: 6.2, rot: 0 },
-    ...[0, 1, 2].flatMap((i) => [0, 1].map((k): Planned => ({ type: 'farmplot', x: -17 + 2 * i, z: 19.5 + 2 * k, rot: 0, out: true }))),
+    ...[0, 1, 2].flatMap((i) => [0, 1].map((k): Planned => ({ type: 'farmplot', x: 10.7 + 2 * i, z: 26.4 + 2 * k, rot: 0, out: true }))),
     { type: 'paddock', x: 14, z: 21.8, rot: 0, out: true },
   ],
   [
     ...wall,
     { type: 'cottage', x: 5, z: -10.6, rot: 0 }, { type: 'stone_cottage', x: 10.4, z: -4, rot: 3 }, { type: 'cottage', x: -10.4, z: -4, rot: 1 },
     { type: 'long_table', x: -6, z: 7.4, rot: 0 }, { type: 'stable', x: 22, z: 21.6, rot: 0, out: true },
-    { type: 'windmill', x: -21.5, z: 9, rot: 0, out: true }, { type: 'swan_pond', x: -22, z: 23, rot: 0, out: true },
+    { type: 'windmill', x: -20.6, z: 9, rot: 0, out: true }, { type: 'swan_pond', x: 21, z: 13.9, rot: 0, out: true },
   ],
   [
     { type: 'tavern', x: 10.2, z: 6.2, rot: 3 }, { type: 'forge', x: 5.4, z: 10.4, rot: 2 }, { type: 'market_stall', x: -6.4, z: -3.4, rot: 1 },
     { type: 'infirmary', x: 0, z: -9.6, rot: 0 }, { type: 'cottage', x: -10.2, z: -10.2, rot: 0 }, { type: 'stone_cottage', x: 10.2, z: -10.2, rot: 3 }, { type: 'cottage', x: -10.4, z: 10, rot: 1 },
     { type: 'chapel', x: 21.5, z: -5, rot: 3, out: true },
-    ...[0, 1, 2].flatMap((i) => [0, 1].map((k): Planned => ({ type: 'tree', x: 8.4 + 3 * i, z: 26.6 + 3 * k, rot: 0, out: true }))),
+    ...[-23.6, 17].flatMap((x) => [26.8, 29.6].map((z): Planned => ({ type: 'tree', x, z, rot: 0, out: true }))),
   ],
   [
     ...fort,
     { type: 'oc6094-1', x: -10.4, z: 0.1, rot: 1 }, { type: 'oc6094-2', x: 10.4, z: 1, rot: 3 },
     { type: townHouse('Yellow'), x: -10.4, z: 4.8, rot: 1 }, { type: townHouse('White'), x: -4.7, z: -10.6, rot: 0 },
     { type: 'oc4806b2', x: -7.6, z: 19.6, rot: 0, out: true }, { type: 'oc4806b2', x: 7.6, z: 19.6, rot: 0, out: true },
-    { type: townHouse('Red'), x: -21, z: 0, rot: 1, out: true }, { type: townHouse('Blue'), x: 21, z: 2, rot: 3, out: true },
-    { type: townHouse('Green'), x: -21, z: -6, rot: 1, out: true }, { type: townHouse('Gray'), x: 21, z: 8, rot: 3, out: true },
+    { type: townHouse('Red'), x: -20.7, z: 0, rot: 1, out: true }, { type: townHouse('Blue'), x: 21, z: 2, rot: 3, out: true },
+    { type: townHouse('Green'), x: -20.7, z: -6, rot: 1, out: true }, { type: townHouse('Gray'), x: 21, z: 8, rot: 3, out: true },
   ],
   [
     { type: 'town_fountain', x: 4.4, z: -5.2, rot: 0 }, ...[-1, 1].map((side): Planned => ({ type: 'market_stall', x: 4.4 * side, z: 24, rot: side > 0 ? 3 : 1, out: true })), { type: 'market_stall', x: 4.4, z: 27.4, rot: 3, out: true },
-    { type: townHouse('White'), x: -21, z: -12, rot: 1, out: true }, { type: townHouse('Yellow'), x: 21, z: -11, rot: 3, out: true }, { type: townHouse('Red'), x: 4, z: -20.6, rot: 2, out: true },
+    { type: townHouse('White'), x: -20.7, z: -12, rot: 1, out: true }, { type: townHouse('Yellow'), x: 21, z: -11, rot: 3, out: true }, { type: townHouse('Red'), x: 4, z: -20.6, rot: 2, out: true },
     { type: 'storehouse', x: -3, z: -21, rot: 2, out: true }, { type: 'scribes_house', x: -10, z: -21, rot: 2, out: true },
     ...[-1, 1].flatMap((side) => [[2.9, 17.4], [2.9, 21.4]].map(([x, z]): Planned => ({ type: 'lantern', x: x * side, z, rot: 0, out: true }))), { type: 'lantern', x: -2.6, z: 9.4, rot: 0 }, { type: 'lantern', x: 2.6, z: 9.4, rot: 0 },
   ],
@@ -196,23 +199,60 @@ export const PLANS: readonly (readonly Planned[])[] = [
     { type: 'trade_ship', x: RIVER - 0.9, z: 12.5, rot: 1, out: true, fixed: true }, { type: 'rowboat', x: RIVER + 0.8, z: -8.1, rot: 1, out: true, fixed: true },
     ...[-14, 2.6, 21.8].map((z): Planned => ({ type: 'oc6096b5', x: RIVER + 0.2, z, rot: 1, out: true, fixed: true })),
     { type: 'watermill', x: RIVER - 5.2, z: -7.8, rot: 3, out: true, fixed: true }, { type: 'lighthouse', x: 25.6, z: 28.6, rot: 0, out: true },
-    { type: 'harbor_house', x: 27, z: -14, rot: 1, out: true }, { type: 'harbor_house', x: 27, z: -19, rot: 1, out: true }, { type: 'raven_tower', x: -21.5, z: 15.4, rot: 0, out: true },
+    { type: 'harbor_house', x: 27, z: -12.4, rot: 1, out: true }, { type: 'harbor_house', x: 27, z: -17, rot: 1, out: true }, { type: 'raven_tower', x: -21.5, z: 15.4, rot: 0, out: true },
   ],
   [
     ...city, ...[-8, 8].map((x): Planned => ({ type: 'cannon', x, z: 28.6, rot: 0, out: true })),
     { type: townHouse('Blue'), x: 10.4, z: -21, rot: 2, out: true }, { type: townHouse('Green'), x: 16, z: -21, rot: 2, out: true }, { type: townHouse('Gray'), x: -16.4, z: -21, rot: 2, out: true }, { type: townHouse('White'), x: -14, z: 27.4, rot: 2, out: true },
   ],
   [],
+  [
+    ...[-20.3, -11.2].map((z): Planned => ({ type: 'aqueduct', x: -23.58, z, rot: 0, out: true, fixed: true })), { type: 'waterfall', x: -23.58, z: -4.55, rot: 0, out: true, fixed: true },
+    { type: 'great_church', x: -16.2, z: 22, rot: 1, out: true },
+    // (where the cottages were)
+    { type: townHouse('Brick'), x: -10.2, z: -10.2, rot: 0 }, { type: townHouse('Ochre'), x: 10.2, z: -10.2, rot: 3 }, { type: townHouse('Marble'), x: -10.4, z: 10, rot: 1 },
+    { type: townHouse('Ochre'), x: 5, z: -10.6, rot: 0 }, { type: townHouse('Brick'), x: 10.4, z: -4, rot: 3 }, { type: townHouse('Marble'), x: -10.4, z: -4, rot: 1 },
+    { type: townHouse('Marble'), x: 21.5, z: -20, rot: 3, out: true }, { type: townHouse('Ochre'), x: -20.6, z: -21, rot: 1, out: true },
+    { type: townHouse('Brick'), x: -20.2, z: 27.6, rot: 2, out: true }, { type: 'harbor_house', x: 27, z: -21.6, rot: 1, out: true },
+  ],
 ];
-/** What only one of the places builds: a castle stands where there is room for it there. */
-const OWN: Readonly<Record<string, Readonly<Record<number, readonly Planned[]>>>> = {
-  'template-08': { 8: castle({ x: 5, z: -50 }, 0) },
-  'template-07': { 8: castle({ x: -52, z: -20 }, 1) },
-  'template-04': { 8: castle({ x: 54, z: -8 }, 3) },
+/** What only one of the places builds, and what one is told of it. A castle stands where there is room for it there; the Old Ruins become
+ *  a city of gardens, among which the ruins are kept; the Frozen Pass a stronghold with a mine and watch towers all round; and the Siege Camp
+ *  a city of engines, with a second wall behind the first. */
+interface Own { brings?: string; plan: readonly Planned[] }
+const yonder = (type: string, x: number, z: number, rot: 0 | 1 | 2 | 3 = 0): Planned => ({ type, x, z, rot, out: true, fixed: true });
+const OWN: Readonly<Record<string, Readonly<Record<number, Own>>>> = {
+  'template-08': {
+    4: { brings: 'an orchard', plan: [[19, 26.4], [22, 26.4], [19, 29.4], [22, 29.4]].map(([x, z]) => ({ type: 'tree', x, z, rot: 0, out: true })) },
+    5: { brings: 'a garden behind the town, where the old ruins are kept', plan: [
+      yonder('garden_arch', -16.5, -31.8, 1), ...[-20.4, -12.6].flatMap((x) => [-34.6, -37.4].map((z) => yonder('flowerbed', x, z))), ...[-21.6, -11.4].flatMap((x) => [-41.4, -45].map((z) => yonder('tree', x, z))),
+      yonder('mc010', -16.5, -50), yonder('mc009', -24.4, -38.5, 3),
+    ] },
+    7: { brings: 'a second pond for swans', plan: [yonder('swan_pond', -16.5, -43.6)] },
+    8: { plan: castle({ x: 5, z: -50 }, 0) },
+    9: { brings: 'a fountain in the garden', plan: [yonder('town_fountain', -16.5, -36.8), yonder('oc6098b1', 26, -36, 2), yonder('oc6096-3', 24, -31, 2)] },
+  },
+  'template-07': {
+    4: { brings: 'a mine', plan: [{ type: 'mine', x: 20.6, z: 27.6, rot: 2, out: true }] },
+    7: { brings: 'two watch towers before the gate', plan: [-12, 12].map((x) => yonder('tower', x, 47)) },
+    8: { plan: castle({ x: -52, z: -20 }, 1) },
+    9: { brings: 'four more watch towers', plan: [yonder('tower', -40, 12), yonder('tower', -40, 30), yonder('tower', -26, 47), yonder('tower', 26, 47), yonder('oc6098b1', 18, -35, 2), yonder('oc6096-3', 8, -34, 2)] },
+  },
+  'template-04': {
+    4: { brings: 'a yard where engines are built', plan: [{ type: 'engine_yard', x: 20.6, z: 27.6, rot: 2, out: true }] },
+    5: { brings: 'two catapults behind the town', plan: [yonder('oc6096-4', -12, -34.4, 2), yonder('oc6032b2', 9, -34.4, 2)] },
+    7: { brings: 'a second wall behind the first', plan: [
+      ...[-16, -8, 8, 16].map((x): Planned => ({ ...yonder('mc005', x < 0 ? x + 2 : x - 2, -42, 2), sunk: true })), yonder('gate', 0, -42, 2), ...[-20, 20].map((x): Planned => ({ ...yonder('mc004', x, -42), sunk: true, joins: true })),
+    ] },
+    8: { plan: castle({ x: 54, z: -8 }, 3) },
+    9: { brings: 'a siege tower, more engines and a second yard for them', plan: [yonder('oc6096b3', 16, -35.4), yonder('oc6096-3', -5, -34.4, 2), yonder('engine_yard', -18, -35), yonder('oc6098b1', 30, -36, 2)] },
+  },
 };
+/** what one is told that only this place gets with a phase */
+export const besidesOf = (world: string, tier: number): string | undefined => OWN[world]?.[tier]?.brings;
 /** what stands on the hill of a castle */
 export const ON_THE_HILL: ReadonlySet<string> = new Set(castle({ x: 0, z: 0 }, 0).filter(({ up }) => up).map(({ type }) => type));
 /** all that is built in a place for a phase */
-export const planFor = (world: string, tier: number): readonly Planned[] => [...PLANS[tier], ...(OWN[world]?.[tier] ?? [])];
+export const planFor = (world: string, tier: number): readonly Planned[] => [...PLANS[tier], ...(OWN[world]?.[tier]?.plan ?? [])];
 /** what the later phases need no more, by the phase in which it goes: people live in houses then */
-export const GONE: Readonly<Record<number, readonly string[]>> = { 3: ['tent'], 4: ['palisade', 'stake_gate', 'hut'] };
+export const GONE: Readonly<Record<number, readonly string[]>> = { 3: ['tent'], 4: ['palisade', 'stake_gate', 'hut'], 9: ['cottage', 'stone_cottage'] };

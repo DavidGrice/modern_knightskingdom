@@ -13,7 +13,7 @@ import { HOUSE_NAME } from '@/game/data/allegiance';
 import { amountOf } from '@/game/data/items';
 import { giverInSentence, isNpcRevealed, NPC_BY_ID, sideQuestOffers, errandById, isCarried, type NpcDef, type SideQuestDef } from '@/game/data/npcs';
 import { hasMarket } from '@/game/data/markets';
-import { PHASES, type Drawing } from '@/game/data/phases';
+import { besidesOf, PHASES, type Drawing } from '@/game/data/phases';
 import { realmErrandOf, timeLeft } from '@/game/data/realmErrands';
 import { SETTLEMENT_FOUNDING } from '@/game/data/settlements';
 import { CEDRIC_WORLD } from '@/game/data/world';
@@ -146,7 +146,7 @@ function growth(world: string, st: GameState): Topic[] {
   const s = st.settlements[world], next = nextPhase(world, s);
   if (s.growing) return [{ id: 'grow', mark: 'hammer', words: 'How is the building going?', said: { words: `We have marked out all of it. By tomorrow this is ${PHASES[s.growing.to].name}. If you have your hammer with you, it goes faster.`, replies: [] } }];
   if (!next) return [];
-  const { needs: { folk, goods, building, drawing }, name, brings } = next.phase, has = hasFor(world, st);
+  const { needs: { folk, goods, building, drawing }, name, brings } = next.phase, has = hasFor(world, st), besides = besidesOf(world, next.tier);
   const steps: Step[] = [
     { id: 'folk', words: `${counted(folk, 'person', 'people')} here, with the guards`, have: has.folk, need: folk },
     ...(building ? [{ id: 'building', words: `Level ${building} in building`, have: has.building, need: building }] : []),
@@ -154,7 +154,7 @@ function growth(world: string, st: GameState): Topic[] {
     ...goodsSteps(goods, st),
   ];
   const build: Reply = { words: 'Take it, and build.', mark: 'hammer', not: !canGrow(world, st), act: () => { game().growSettlement(world); leave(); } };
-  return [{ id: 'grow', mark: 'hammer', words: 'How can this place grow?', said: { words: `This is ${whatItIs(world, s)}. It could be ${name}, with ${brings}. Here is what it takes.`, steps, replies: [build] } }];
+  return [{ id: 'grow', mark: 'hammer', words: 'How can this place grow?', said: { words: `This is ${whatItIs(world, s)}. It could be ${name}, with ${brings}${besides ? `; and here with ${besides} too` : ''}. Here is what it takes.`, steps, replies: [build] } }];
 }
 
 /** The place that one can found, or has founded, where they live: its deed, its gold and its caravans. */

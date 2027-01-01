@@ -22,7 +22,8 @@ export const LATER_NAMES = [
   'Alfred', 'Berta', 'Cynric', 'Dunna', 'Edgar', 'Freda', 'Harold', 'Judith', 'Kenric', 'Mildred', 'Oswin', 'Tetta', 'Swithin', 'Elfrida', 'Wystan',
   'Aldith', 'Bartle', 'Bennet', 'Cateline', 'Denise', 'Ebba', 'Edwin', 'Emeline', 'Everard', 'Felise', 'Gilda', 'Hamon', 'Hobb', 'Lettice', 'Lora',
   'Magnus', 'Martin', 'Milo', 'Muriel', 'Nesta', 'Olive', 'Parnell', 'Ralf', 'Sabin', 'Selwin', 'Ulric', 'Yvette', 'Aylmer', 'Botolf', 'Dudda',
-  'Estrild', 'Hereward', 'Ingrith', 'Norman', 'Orrin',
+  'Estrild', 'Hereward', 'Ingrith', 'Norman', 'Orrin', 'Aldous', 'Amice', 'Bardolf', 'Cecily', 'Drogo', 'Eadgyth', 'Fulk', 'Godiva', 'Hesper', 'Ivo',
+  'Jocelin', 'Kinna', 'Leofric', 'Maude', 'Nigel', 'Osbert', 'Philippa', 'Randal', 'Sunniva', 'Thurstan', 'Ursula', 'Warin',
 ];
 
 // Working hours (shipped 2026-07-20): a workaday folk hour, not a night

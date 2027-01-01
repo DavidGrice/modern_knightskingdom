@@ -17,9 +17,10 @@ import { GATE, GATEHOUSE, just, layOut, type Build } from '../builds';
 import { CAMPFIRE, ridgeTent } from '../campBuilds';
 import { HUT, INFIRMARY, LONG_TABLE, PALISADE, STABLE, STOCKPILE, STOREHOUSE, TAVERN } from '../farmBuilds';
 import { BED, railOf } from '../hallBuilds';
+import { AQUEDUCT, ENGINE_YARD, GREAT_CHURCH, MINE, WATERFALL } from '../cityBuilds';
 import { LIGHTHOUSE, MOAT, QUAY, RIVER, RIVER_END, ROWBOAT, TRADE_SHIP } from '../harborBuilds';
 import { CHAPEL, LION_GATE, RAVEN_TOWER, SCRIBES_HOUSE, WINDMILL } from '../landmarkBuilds';
-import { COTTAGE, FOUNTAIN, HARBOR_HOUSE, LANTERN, PADDOCK, STAKE_GATE, STONE_COTTAGE, SWAN_POND, townHouse, TOWN_HOUSES, WATERMILL, WELL } from '../townBuilds';
+import { COTTAGE, FOUNTAIN, HARBOR_HOUSE, LANTERN, PADDOCK, STAKE_GATE, STONE_COTTAGE, floorsOf, SWAN_POND, townHouse, TOWN_HOUSES, WATERMILL, WELL } from '../townBuilds';
 import { fieldAt, MARKET_STALL, SMITHY } from '../workBuilds';
 import { drawnAt, fileOf, pictureOf, urlOf, type ModelFile } from '../modelSizes';
 import { GRID, STUD } from './region';
@@ -333,7 +334,7 @@ const PREFABS: Buildable[] = [
   ...Object.entries(TOWN_HOUSES).map(([color, house]): Buildable => ({
     id: townHouse(color), name: `${color} Town House`, mark: 'keep', ...built(house), sleeps: true,
     category: 'essentials', snap: GRID, stackable: false,
-    cost: { wood: 6, plank: 22, stone: 14 }, buildXp: 60, requiresUnlock: 'mining' })),
+    cost: floorsOf(color) > 2 ? { wood: 8, plank: 32, stone: 20 } : { wood: 6, plank: 22, stone: 14 }, buildXp: 30 * floorsOf(color), requiresUnlock: 'mining' })),
   { id: 'harbor_house', name: 'Harbor House', mark: 'keep', ...built(HARBOR_HOUSE), sleeps: true,
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 10, plank: 24, stone: 12 }, buildXp: 60, requiresUnlock: 'mining' },
@@ -343,6 +344,22 @@ const PREFABS: Buildable[] = [
   { id: 'lighthouse', name: 'River Lighthouse', mark: 'sun', ...built(LIGHTHOUSE),
     category: 'decor', snap: GRID, stackable: false,
     cost: { stone: 40, plank: 6, iron_bar: 2 }, buildXp: 80, requiresUnlock: 'mining' },
+  // what a city has (data/cityBuilds.ts)
+  { id: 'great_church', name: 'Great Church', mark: 'star', ...built(GREAT_CHURCH),
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { stone: 120, plank: 40, iron_bar: 6, gold: 60 }, buildXp: 200, requiresUnlock: 'mining' },
+  { id: 'aqueduct', name: 'Aqueduct', mark: 'waves', ...built(AQUEDUCT),
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 36 }, buildXp: 50, requiresUnlock: 'mining' },
+  { id: 'waterfall', name: 'Aqueduct Waterfall', mark: 'waves', ...built(WATERFALL), goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 26, flowers: 2 }, buildXp: 50, requiresUnlock: 'mining' },
+  { id: 'mine', name: 'Mine', mark: 'hammer', ...built(MINE),
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 30, wood: 6, iron_bar: 2 }, buildXp: 50, requiresUnlock: 'mining' },
+  { id: 'engine_yard', name: "Engine Builder's Yard", mark: 'hammer', ...built(ENGINE_YARD),
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { wood: 14, plank: 16, stone: 6 }, buildXp: 45, requiresUnlock: 'building2' },
   // one lies in it on the ground, as in the open but out of the rain
   { id: 'tent', name: 'Tent', mark: 'moon', ...built(ridgeTent()), sleeps: true,
     category: 'essentials', snap: GRID, stackable: false,
