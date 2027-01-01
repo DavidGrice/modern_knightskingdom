@@ -13,12 +13,12 @@ import { HOUSE_NAME } from '@/game/data/allegiance';
 import { amountOf } from '@/game/data/items';
 import { giverInSentence, isNpcRevealed, NPC_BY_ID, sideQuestOffers, errandById, isCarried, type NpcDef, type SideQuestDef } from '@/game/data/npcs';
 import { hasMarket } from '@/game/data/markets';
-import { PHASES } from '@/game/data/phases';
+import { PHASES, type Drawing } from '@/game/data/phases';
 import { realmErrandOf, timeLeft } from '@/game/data/realmErrands';
 import { SETTLEMENT_FOUNDING } from '@/game/data/settlements';
 import { CEDRIC_WORLD } from '@/game/data/world';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
-import { canGrow, hasFor, nextPhase, whatItIs } from '@/game/growing';
+import { canGrow, hasFor, knows, nextPhase, whatItIs } from '@/game/growing';
 import { settlementRaidSource } from '@/game/settlementRaid';
 import { pressedFor } from '@/game/war';
 import { tiltOffer } from '@/game/tilt/lists';
@@ -139,15 +139,18 @@ function welcome(id: string, name: string, st: GameState): Topic[] {
   return [{ id: 'welcome', mark: 'people', words: `${name}, will you live at my homestead?`, said: { words: it.words, steps: goodsSteps(it.cost, st), replies: [come] } }];
 }
 
+/** where one finds out how such a thing is built */
+const DRAWN: Readonly<Record<Drawing, string>> = { fort: "The First Builders' riddles solved, which tell how a wall stands for good" };
 /** How the settlement can grow: what the next phase brings, and what it takes. */
 function growth(world: string, st: GameState): Topic[] {
   const s = st.settlements[world], next = nextPhase(world, s);
   if (s.growing) return [{ id: 'grow', mark: 'hammer', words: 'How is the building going?', said: { words: `We have marked out all of it. By tomorrow this is ${PHASES[s.growing.to].name}. If you have your hammer with you, it goes faster.`, replies: [] } }];
   if (!next) return [];
-  const { needs: { folk, goods, building }, name, brings } = next.phase, has = hasFor(world, st);
+  const { needs: { folk, goods, building, drawing }, name, brings } = next.phase, has = hasFor(world, st);
   const steps: Step[] = [
     { id: 'folk', words: `${counted(folk, 'person', 'people')} here, with the guards`, have: has.folk, need: folk },
     ...(building ? [{ id: 'building', words: `Level ${building} in building`, have: has.building, need: building }] : []),
+    ...(drawing ? [{ id: 'drawing', words: DRAWN[drawing], have: knows(drawing, st) ? 1 : 0, need: 1 }] : []),
     ...goodsSteps(goods, st),
   ];
   const build: Reply = { words: 'Take it, and build.', mark: 'hammer', not: !canGrow(world, st), act: () => { game().growSettlement(world); leave(); } };

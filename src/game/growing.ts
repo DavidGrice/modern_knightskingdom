@@ -6,13 +6,14 @@
 //
 // Pure, but for `layTown` at the end, which looks at the ground that is there now.
 import { crossing, footprintsMeet, sizeFor } from './data/buildables';
-import { GONE, grows, PHASES, phaseOf, PLANS, WALL, type Phase } from './data/phases';
+import { FORTIFIED, GONE, grows, OUTER, PHASES, phaseOf, PLANS, type Drawing, type Phase } from './data/phases';
 import { livesIn } from './data/villagers';
 import { levelFromXp } from './data/ranks';
 import { placesIn } from './data/worlds';
 import { isLaid, visitedGroundAt, visitedValley } from './ground';
 import { standingIn, type Standing } from './claims';
 import { useGameStore, type GameState } from './store/gameStore';
+import { RIDDLES } from './wilds/field/riddles';
 import type { ClaimedPlot, PlacedBuilding, Settlement } from './types';
 
 type Rot = 0 | 1 | 2 | 3;
@@ -31,12 +32,14 @@ export function nextPhase(world: string, s: Pick<Settlement, 'growthTier' | 'gro
 export const hasFor = (world: string, st: Pick<GameState, 'villagers' | 'xp'>) => ({
   folk: st.villagers.filter((v) => livesIn(v) === world).length, building: levelFromXp(st.xp.building ?? 0),
 });
+/** whether the player has found out how such a thing is built */
+export const knows = (_: Drawing, { places }: Pick<GameState, 'places'>): boolean => places.riddles.length >= RIDDLES.length;
 /** whether all is there that it takes */
-export function canGrow(world: string, st: Pick<GameState, 'villagers' | 'xp' | 'settlements' | 'canAfford'>): boolean {
+export function canGrow(world: string, st: Pick<GameState, 'villagers' | 'xp' | 'settlements' | 'canAfford' | 'places'>): boolean {
   const s = st.settlements[world], next = s && nextPhase(world, s);
   if (!next || s.siege || s.lost) return false;
-  const { folk, goods, building = 0 } = next.phase.needs, has = hasFor(world, st);
-  return has.folk >= folk && has.building >= building && st.canAfford(goods);
+  const { folk, goods, building = 0, drawing } = next.phase.needs, has = hasFor(world, st);
+  return has.folk >= folk && has.building >= building && (!drawing || knows(drawing, st)) && st.canAfford(goods);
 }
 
 /** Which way the gate of a settlement looks, in quarters from the front: to where a traveler comes from. */
@@ -55,7 +58,7 @@ const MIDDLE = 3, WAY = { wide: 1.7, long: 24 };
 /** so far from where it is planned another place is looked for, and by so much each time */
 const LOOKS = { in: 7, out: 18 }, STEP = 1;
 /** how uneven the ground under a piece may be out before the walls, and on the plot */
-const UNEVEN = { out: 0.35, in: 0.6 };
+const UNEVEN = { out: 0.35, in: 0.6, sunk: 1.6 };
 /** the builders' grid, on which all of it lies: a wall of the player's own meets it */
 const onGrid = (n: number): number => Math.round(n / 2) * 2;
 
@@ -90,7 +93,7 @@ export function lotsFor(tier: number, { claim, gate, pieces, standing, heightAt,
     const at = turnedTo(gate, { x: 0, z: (i / 8) * WAY.long });
     return Math.abs(middle.x + at.x - x) < wide / 2 + WAY.wide && Math.abs(middle.z + at.z - z) < deep / 2 + WAY.wide;
   });
-  for (const { type, rot: own, out, fixed, ...spot } of PLANS[tier]) {
+  for (const { type, rot: own, out, fixed, sunk, joins, ...spot } of PLANS[tier]) {
     const has = there.get(type) ?? 0;
     if (goes.has(type)) continue;
     if (has > 0 && !fixed) { there.set(type, has - 1); continue; }
@@ -103,16 +106,17 @@ export function lotsFor(tier: number, { claim, gate, pieces, standing, heightAt,
         if (y === null) return null;
         low = Math.min(low, y); high = Math.max(high, y);
       }
+      if (sunk) return high - low <= UNEVEN.sunk ? low : null;
       if (!out) return Math.max(high - claim.groundY, claim.groundY - low) <= UNEVEN.in ? claim.groundY : null;
       return high - low <= UNEVEN.out ? (low + high) / 2 : null;
     };
     for (const by of NEAR[fixed ? 'fixed' : out ? 'out' : 'in']) {
       const x = middle.x + planned.x + by.x, z = middle.z + planned.z + by.z, own = { type, x, z, rot };
       if (!fixed && (Math.hypot(Math.max(0, Math.abs(x - claim.x) - wide / 2), Math.max(0, Math.abs(z - claim.z) - deep / 2)) < MIDDLE || onTheWay(x, z, wide, deep))) continue;
-      // (what lies out before the wall leaves it room, whether it stands already or not)
-      if (out && Math.abs(x - middle.x) < WALL + 1 + wide / 2 && Math.abs(z - middle.z) < WALL + 1 + deep / 2) continue;
+      // (what lies out before the walls leaves them room, whether they stand already or not)
+      if (out && Math.abs(x - middle.x) < OUTER + wide / 2 && Math.abs(z - middle.z) < OUTER + deep / 2) continue;
       const isFree = [...pieces, ...lots].every((b) => (
-        crossing(own, b) || !footprintsMeet(b, sizeFor(b.type, b.rot), { x, z }, [wide + 2 * apart, deep + 2 * apart])
+        (joins && b.type.startsWith('mc')) || crossing(own, b) || !footprintsMeet(b, sizeFor(b.type, b.rot), { x, z }, [wide + 2 * apart, deep + 2 * apart])
       )) && standing.every((s) => Math.hypot(Math.max(Math.abs(s.x - x) - wide / 2, 0), Math.max(Math.abs(s.z - z) - deep / 2, 0)) >= (fixed ? s.r / 2 : s.r));
       if (!isFree) continue;
       const y = heightOf(x, z);
@@ -124,20 +128,52 @@ export function lotsFor(tier: number, { claim, gate, pieces, standing, heightAt,
   return lots;
 }
 
+/** how much room a tree or a rock takes, to every side (metres) */
+const ROOTS = 1.2;
+/** The trees and rocks of a place that has stone walls, or gets them: whichever stands where those go is a little further out, before the
+ *  walls, on the nearest spot with room for it. (Where all of them were is told anew with every game that is loaded, so this is asked
+ *  each time that somebody comes there.) */
+export function clearedOf<Node extends { id: string; x: number; z: number }>(nodes: readonly Node[], { claim, gate, pieces, standing, heightAt, holds }: Site): Node[] {
+  const middle = { x: onGrid(claim.x), z: onGrid(claim.z) }, walls = PLANS[FORTIFIED].filter(({ fixed }) => fixed).map(({ type, rot, ...at }) => {
+    const turn = ((rot + gate) % 4) as Rot, { x, z } = turnedTo(gate, at);
+    return { x: middle.x + x, z: middle.z + z, size: sizeFor(type, turn) };
+  });
+  const moved: Node[] = [];
+  for (const node of nodes) {
+    const isIn = (x: number, z: number) => walls.some((w) => footprintsMeet(w, w.size, { x, z }, [2 * ROOTS, 2 * ROOTS]));
+    if (!isIn(node.x, node.z)) { moved.push(node); continue; }
+    const others = [...nodes, ...moved].filter(({ id }) => id !== node.id);
+    const to = NEAR.out.map(({ x, z }) => ({ x: Math.round(node.x) + x, z: Math.round(node.z) + z })).find(({ x, z }) => {
+      const dx = x - middle.x, dz = z - middle.z, across = gate % 2 ? dz : dx, y = holds(x, z) ? heightAt(x, z) : null;
+      return Math.max(Math.abs(dx), Math.abs(dz)) >= OUTER + ROOTS && Math.abs(across) > 4 && y !== null && Math.abs(y - claim.groundY) < 3
+        && pieces.every((b) => !footprintsMeet(b, sizeFor(b.type, b.rot), { x, z }, [2 * ROOTS, 2 * ROOTS]))
+        && standing.every((s) => others.some((o) => o.x === s.x && o.z === s.z) || (s.x === node.x && s.z === node.z) || Math.hypot(s.x - x, s.z - z) >= s.r + ROOTS)
+        && others.every((o) => Math.hypot(o.x - x, o.z - z) >= 2 * ROOTS);
+    });
+    moved.push(to ? { ...node, ...to } : node);
+  }
+  return moved;
+}
+
 /** Sets out what is still to be built in the settlement where the player is, up to the phase it is in or is growing to. Nothing, as long as
  *  its ground is not there. */
 export function layTown(world: string | null): void {
   const st = useGameStore.getState(), s = world ? st.settlements[world] : undefined, claim = world ? st.claimedWorlds[world] : undefined;
   if (!world || !s || !claim || !grows(world) || s.siege || s.lost || !isLaid(world) || st.destination !== world) return;
   const to = Math.min(s.growing?.to ?? s.growthTier ?? 0, PLANS.length - 1), from = (s.laid ?? -1) + 1, valley = visitedValley(world);
-  if (from > to || !valley) return;
+  if (!valley) return;
   // what the place needs no more is taken away as it grows (slices/growthSlice.ts), so it is in nobody's way
   const goes = new Set(Object.entries(GONE).flatMap(([at, types]) => (Number(at) <= to ? types : [])));
-  const lots: Lot[] = [], pieces = st.buildings.filter((b) => (b.world ?? null) === world && !b.siegeOf && !(b.gift && goes.has(b.type)));
+  const pieces = st.buildings.filter((b) => (b.world ?? null) === world && !b.siegeOf && !(b.gift && goes.has(b.type)));
+  const site = { claim, gate: gateSide(claim, placesIn(world).arrival), heightAt: visitedGroundAt, holds: valley.holds, goes };
+  if (to >= FORTIFIED) {
+    const here = st.nodes.filter((n) => n.world === world), moved = clearedOf(here, { ...site, pieces, standing: standingIn(world, st.nodes) });
+    if (moved.some((n, i) => n !== here[i])) useGameStore.setState({ nodes: st.nodes.map((n) => moved.find(({ id }) => id === n.id) ?? n) });
+  }
+  if (from > to) return;
+  const lots: Lot[] = [], standing = standingIn(world, useGameStore.getState().nodes);
   for (let tier = from; tier <= to; tier++) {
-    lots.push(...lotsFor(tier, {
-      claim, gate: gateSide(claim, placesIn(world).arrival), pieces: [...pieces, ...lots], standing: standingIn(world, st.nodes), heightAt: visitedGroundAt, holds: valley.holds, goes,
-    }));
+    lots.push(...lotsFor(tier, { ...site, pieces: [...pieces, ...lots], standing }));
   }
   st.setOutTown(world, lots, to);
 }

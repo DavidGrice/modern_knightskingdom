@@ -5,6 +5,7 @@ import { hashId, mulberry32 } from '@/lib/rng';
 import type { Brick } from '../data/builds';
 import { INTERIORS, WALLS_OUT } from '../data/interiors';
 import { BLUE, board, lay as set, post, RED, STONE, upTo, WOOD } from '../data/laying';
+import { townHouse, TOWN_HOUSES } from '../data/townBuilds';
 import { PLATE, STUD, type Colours } from './floors';
 import { flagsRound, isOpen, PANE, WINDOWS, type Window } from './hall';
 import { BRICK, BRICKS, lay, moved, small, TILES, type Area } from './lay';
@@ -42,6 +43,7 @@ const STYLES: Readonly<Record<string, Style>> = {
   hut: { floor: { boards: WOOD }, walls: onStone(DAUB), ceiling: ['#cfa73a', '#c59b30'], beams: WOOD[2] },
   cottage: { floor: { boards: WOOD }, walls: onStone(['#e6d5a4', '#dcc68c']), ceiling: WOOD, beams: WOOD[2] },
   stone_cottage: { floor: { flags: ['#8f8f8f', '#a3a29a'] }, walls: onStone(['#b9b4a6', '#c4bfb1', '#a9a497']), ceiling: WOOD, beams: WOOD[2] },
+  ...Object.fromEntries(Object.keys(TOWN_HOUSES).map((color): [string, Style] => [townHouse(color), { floor: { boards: WOOD }, walls: onStone(['#efe6cf', '#e4d9bf'], 3), ceiling: WOOD, beams: WOOD[2] }])),
   tavern: { floor: { boards: WOOD }, walls: onStone(DAUB, 3), ceiling: WOOD, beams: WOOD[2] },
   infirmary: { floor: { boards: WOOD }, walls: onStone(['#e8e4d8', '#dfdacb']), ceiling: WOOD, beams: WOOD[2] },
   windmill: { floor: { boards: WOOD }, walls: onStone(WOOD, 4), ceiling: WOOD, beams: WOOD[2] },

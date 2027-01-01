@@ -3,6 +3,7 @@
 import { figureTurn } from '../facing';
 import { BUILDABLE_BY_ID, labAssetId } from './buildables';
 import { engineOf } from './engines';
+import { townHouse, TOWN_HOUSES } from './townBuilds';
 
 /** How far the front of some models is turned from their +z (rotation.y: towards +x), by their name. Each has been looked
  *  at; where an engine shoots is measured instead (data/engines.ts). */
@@ -26,6 +27,7 @@ const FRONTS: Readonly<Record<string, number>> = {
   hut: 0,
   cottage: 0,
   stone_cottage: 0,
+  ...Object.fromEntries(Object.keys(TOWN_HOUSES).map((color) => [townHouse(color), 0])),
   tent: 0,
   paddock: 0,
   tavern: 0,

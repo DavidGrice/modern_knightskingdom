@@ -18,7 +18,7 @@ import { CAMPFIRE, ridgeTent } from '../campBuilds';
 import { HUT, INFIRMARY, LONG_TABLE, PALISADE, STABLE, STOCKPILE, STOREHOUSE, TAVERN } from '../farmBuilds';
 import { BED, railOf } from '../hallBuilds';
 import { CHAPEL, LION_GATE, RAVEN_TOWER, SCRIBES_HOUSE, WINDMILL } from '../landmarkBuilds';
-import { COTTAGE, PADDOCK, STAKE_GATE, STONE_COTTAGE, SWAN_POND, WELL } from '../townBuilds';
+import { COTTAGE, FOUNTAIN, LANTERN, PADDOCK, STAKE_GATE, STONE_COTTAGE, SWAN_POND, townHouse, TOWN_HOUSES, WELL } from '../townBuilds';
 import { fieldAt, MARKET_STALL, SMITHY } from '../workBuilds';
 import { drawnAt, fileOf, pictureOf, urlOf, type ModelFile } from '../modelSizes';
 import { GRID, STUD } from './region';
@@ -328,6 +328,11 @@ const PREFABS: Buildable[] = [
   { id: 'stone_cottage', name: 'Stone Cottage', mark: 'keep', ...built(STONE_COTTAGE), sleeps: true,
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 4, plank: 8, stone: 18 }, buildXp: 50, requiresUnlock: 'mining' },
+  // the houses of a town, one like the other but for their colors
+  ...Object.entries(TOWN_HOUSES).map(([color, house]): Buildable => ({
+    id: townHouse(color), name: `${color} Town House`, mark: 'keep', ...built(house), sleeps: true,
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 6, plank: 22, stone: 14 }, buildXp: 60, requiresUnlock: 'mining' })),
   // one lies in it on the ground, as in the open but out of the rain
   { id: 'tent', name: 'Tent', mark: 'moon', ...built(ridgeTent()), sleeps: true,
     category: 'essentials', snap: GRID, stackable: false,
@@ -339,6 +344,12 @@ const PREFABS: Buildable[] = [
   { id: 'swan_pond', name: 'Swan Pond', mark: 'waves', ...built(SWAN_POND), goneRound: true,
     category: 'decor', snap: GRID, stackable: false,
     cost: { stone: 12, flowers: 2 }, buildXp: 25 },
+  { id: 'town_fountain', name: 'Town Fountain', mark: 'waves', ...built(FOUNTAIN), goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 30, gold: 20 }, buildXp: 50, requiresUnlock: 'mining' },
+  { id: 'lantern', name: 'Lantern', mark: 'sun', ...built(LANTERN),
+    category: 'essentials', snap: 1, stackable: false,
+    cost: { stone: 2, iron_bar: 1 }, buildXp: 10, requiresUnlock: 'smithing' },
   { id: 'paddock', name: 'Paddock', mark: 'horse', ...built(PADDOCK), goneRound: true,
     category: 'decor', snap: GRID, stackable: false,
     cost: { wood: 4, plank: 14 }, buildXp: 25 },

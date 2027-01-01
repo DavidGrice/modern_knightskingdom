@@ -7,6 +7,7 @@ import { BUILDABLE_BY_ID, standsAt } from '../data/buildables';
 import { sizeOf, type SetDown, type ThingName } from '../data/dressing';
 import { KEEP_PART_BY_ID } from '../data/keep';
 import { measured, type ModelFile } from '../data/modelSizes';
+import { townHouse, TOWN_HOUSES } from '../data/townBuilds';
 import type { Setting } from '../scenery';
 import { SITE_LAYOUTS, siteSockets, siteSocketWorld, siteStands, type SocketSite } from '../sites/sites';
 import { isBuilt, type PlacedBuilding } from '../types';
@@ -21,7 +22,7 @@ export const PIECE_SEEN: Readonly<Record<string, Seen | null>> = {
   weapons_rack: null, banner: null, garden_arch: null, c5_bench: null, c6_bench: null, long_table: null, oc6032b4: null,
   l248901: null, l473801: null, l394101: null, l4105278: null,
   tree: 'tree', plant: 'tree', farmplot: 'field', flowerbed: 'field', fence: 'fence', keep: 'floor',
-  forge: 'house', storehouse: 'house', market_stall: 'house', stable: 'house', hut: 'house', cottage: 'house', stone_cottage: 'house', tent: 'house', paddock: 'fence', swan_pond: 'field', well: null, tavern: 'house', infirmary: 'house', windmill: 'house', chapel: 'house', raven_tower: 'tower', scribes_house: 'house',
+  forge: 'house', storehouse: 'house', market_stall: 'house', stable: 'house', hut: 'house', cottage: 'house', stone_cottage: 'house', town_fountain: 'field', lantern: null, ...Object.fromEntries(Object.keys(TOWN_HOUSES).map((color): [string, Seen] => [townHouse(color), 'house'])), tent: 'house', paddock: 'fence', swan_pond: 'field', well: null, tavern: 'house', infirmary: 'house', windmill: 'house', chapel: 'house', raven_tower: 'tower', scribes_house: 'house',
   'oc6094-2': 'house', c5_jail: 'house', c6_jail: 'house', 'oc6095-1': 'house',
   palisade: 'fence', stonewall: 'wall', mc005: 'wall', mc006: 'wall', mc008: 'wall', mc009: 'wall', mc010: 'wall', c2_wall: 'wall',
   gate: 'gate', gatehouse: 'gate', lion_gate: 'gate', gatehouse_arch: 'gate', stake_gate: 'gate', door: 'gate', 'oc6098-1': 'gate',

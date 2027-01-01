@@ -13,7 +13,7 @@ import { sizeFor } from './buildables';
 import { MADE, MODELS, type SetDown } from './dressing';
 import { HUT_DOOR, INFIRMARY_DOOR, STABLE_DOOR, TAVERN_DOOR } from './farmBuilds';
 import { CHAPEL_DOOR, MILL_DOOR } from './landmarkBuilds';
-import { COTTAGE_DOOR } from './townBuilds';
+import { COTTAGE_DOOR, townHouse, TOWN_HOUSES } from './townBuilds';
 import { KEEP_CHEST_POS, KEEP_ENTER_RANGE, KEEP_INTERIOR, KEEP_THRONE_POS, PLAYER_RADIUS } from './world';
 import { hashId } from '@/lib/rng';
 
@@ -152,6 +152,7 @@ export const INTERIORS: Record<string, InteriorDef> = {
   },
   cottage: cottage('cottage', 'the cottage', 'the Cottage'),
   stone_cottage: cottage('stone_cottage', 'the stone cottage', 'the Cottage'),
+  ...Object.fromEntries(Object.keys(TOWN_HOUSES).map((color) => [townHouse(color), cottage(townHouse(color), `the ${color.toLowerCase()} town house`, 'the Town House')])),
   // where the village has its supper and spends the evening (game/tavern.ts), at two long tables. The hearth is on the side that
   // the chimney is on
   tavern: {
@@ -321,7 +322,7 @@ export const INTERIORS: Record<string, InteriorDef> = {
 };
 
 /** what somebody's own home is called */
-export const NAMED: Readonly<Record<string, string>> = { hut: 'Hut', cottage: 'Cottage', stone_cottage: 'Cottage' };
+export const NAMED: Readonly<Record<string, string>> = { hut: 'Hut', cottage: 'Cottage', stone_cottage: 'Cottage', ...Object.fromEntries(Object.keys(TOWN_HOUSES).map((color) => [townHouse(color), 'House'])) };
 
 /** what the door of a building is called: by whoever lives there, if somebody does */
 export function doorLabelOf({ type, owner }: PlacedBuilding, villagers: readonly Villager[]): string {

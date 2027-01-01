@@ -4,18 +4,20 @@ import { audio } from '@/lib/audio';
 import { begin, game } from '@/testing/session';
 import { isBed } from './beds';
 import { BUILDABLE_BY_ID, crossing, footprintsMeet, sizeFor } from './data/buildables';
-import { frontOf } from './data/fronts';
-import { GONE, GOODS, grows, madeIn, PHASES, PLANS, phaseOf, STORED } from './data/phases';
+import { INTERIORS } from './data/interiors';
+import { FORTIFIED, GONE, GOODS, grows, madeIn, PHASES, PLANS, phaseOf, STORED } from './data/phases';
 import { RAVENS } from './data/ravens';
 import { SETTLEMENT_FOUNDING, SETTLEMENT_NODES } from './data/settlements';
 import { placesIn } from './data/worlds';
 import { rollDay } from './dayRollover';
 import { worldEnv } from './env';
 import { standingIn } from './claims';
-import { canGrow, gateSide, lotsFor, nextPhase, type Lot, type Site } from './growing';
+import { canGrow, clearedOf, gateSide, lotsFor, nextPhase, type Lot, type Site } from './growing';
+import { ownToWorld } from '@/lib/math';
 import { NavGrid } from './nav/grid';
 import { useGameStore } from './store/gameStore';
 import type { Settlement, Villager } from './types';
+import { RIDDLES } from './wilds/field/riddles';
 
 const RUINS = 'template-08', WORLDS = Object.keys(SETTLEMENT_FOUNDING);
 const folk = (n: number, world = RUINS): Villager[] => Array.from({ length: n }, (_, i) => ({ id: `f${i}`, name: `Wat ${i}`, job: 'farmer', world }));
@@ -26,12 +28,19 @@ const site = (world: string, more: Partial<Site> = {}): Site => {
   expect(game().nodes.filter((n) => n.world === world), 'its trees and rocks').toHaveLength(SETTLEMENT_NODES[world]?.length ?? 0);
   return { claim, gate: gateSide(claim, at.arrival), pieces: [], standing: standingIn(world, game().nodes), heightAt: () => 2, holds: () => true, ...more };
 };
+/** ...in which a tree in the way of the walls is moved, once there are any */
+const fortified = (world: string, tier: number, pieces: readonly Lot[]): Site => {
+  const it = site(world, { pieces });
+  if (tier < FORTIFIED) return it;
+  useGameStore.setState({ nodes: clearedOf(game().nodes.filter((n) => n.world === world), it) });
+  return { ...it, standing: standingIn(world, game().nodes) };
+};
 /** all that a settlement has, phase by phase, the later ones in between the earlier */
 const grown = (world: string, to: number, more: Partial<Site> = {}): Lot[] => {
   let lots: Lot[] = [];
   for (let tier = 0; tier <= to; tier++) {
     lots = lots.filter(({ type }) => !GONE[tier]?.includes(type));
-    lots.push(...lotsFor(tier, site(world, { pieces: lots, ...more })));
+    lots.push(...lotsFor(tier, { ...fortified(world, tier, lots), ...more }));
   }
   return lots;
 };
@@ -70,33 +79,37 @@ describe('the phases', () => {
   });
 });
 
-describe.each(WORLDS)('what is built in %s', (world) => {
-  const all = grown(world, PLANS.length - 1), ring = all.filter(({ type }) => type === 'palisade'), at = placesIn(world);
+/** the lengths of a wall, and the ways through it */
+const WALLS = ['palisade', 'mc001', 'mc004', 'mc005'], GATES = ['stake_gate', 'lion_gate'];
+const VILLAGE = 3, houses = (lots: readonly Lot[]) => lots.filter(({ type }) => INTERIORS[type]?.door);
+
+describe.each(WORLDS.flatMap((world) => [VILLAGE, PLANS.length - 1].map((tier) => ({ world, tier, name: PHASES[tier].name }))))('$name in $world', ({ world, tier }) => {
+  const all = grown(world, tier), at = placesIn(world), { x, z } = at.plot;
+  const gone = new Set(Object.entries(GONE).flatMap(([from, types]) => (Number(from) <= tier ? types : [])));
 
   it('has room for all but the lengths of the wall where a tree or a rock is', () => {
-    const planned = tally(PLANS.flat().filter(({ type }) => !Object.values(GONE).flat().includes(type))), has = tally(all);
-    expect({ ...has, palisade: 0 }).toEqual({ ...planned, palisade: 0 });
-    expect(has.palisade).toBeGreaterThanOrEqual(planned.palisade - (SETTLEMENT_NODES[world]?.length ?? 0) - 2);
+    const planned = tally(PLANS.slice(0, tier + 1).flat().filter(({ type }) => !gone.has(type))), has = tally(all), lengths = (of: Record<string, number>) => WALLS.reduce((n, type) => n + (of[type] ?? 0), 0);
+    const others = (of: Record<string, number>) => Object.fromEntries(Object.entries(of).filter(([type]) => !WALLS.includes(type)).sort());
+    expect(others(has)).toEqual(others(planned));
+    expect(lengths(has)).toBeGreaterThanOrEqual(lengths(planned) - (tier < FORTIFIED ? (SETTLEMENT_NODES[world]?.length ?? 0) + 2 : 0));
   });
 
   it('stands clear of each other, of whoever is there and of the trees', () => {
     all.forEach((a, i) => all.slice(i + 1).forEach((b) => {
+      // (the towers beside the back gate take in the ends of its wall)
+      if (WALLS.includes(a.type) && WALLS.includes(b.type) && tier > VILLAGE) return;
       expect(crossing(a, b) || !footprintsMeet(a, sizeFor(a.type, a.rot), b, sizeFor(b.type, b.rot)), `${a.type} at ${a.x}, ${a.z} and ${b.type}`).toBe(true);
     }));
-    for (const s of standingIn(world, site(world) && game().nodes)) {
-      for (const a of all.filter(({ type }) => type !== 'palisade' && type !== 'stake_gate')) {
+    for (const s of fortified(world, tier, all).standing) {
+      for (const a of all.filter(({ type }) => ![...WALLS, ...GATES, 'gate'].includes(type))) {
         const [w, d] = sizeFor(a.type, a.rot);
         expect(Math.hypot(Math.max(Math.abs(s.x - a.x) - w / 2, 0), Math.max(Math.abs(s.z - a.z) - d / 2, 0)), a.type).toBeGreaterThanOrEqual(s.r - 1e-6);
       }
     }
   });
 
-  it('has beds for everybody whom each phase has room for', () => {
-    PHASES.forEach((p, tier) => expect(beds(grown(world, tier)), p.name).toBeGreaterThanOrEqual(tier ? p.folk : SETTLEMENT_FOUNDING[world].residents.length));
-  });
-
   it('opens its gate to where a traveler comes from, and nothing stands in the way', () => {
-    const door = all.find(({ type }) => type === 'stake_gate')!, { x, z } = at.plot;
+    const door = all.find(({ type }) => GATES.includes(type))!;
     const out = { x: door.x - x, z: door.z - z }, way = { x: at.arrival.x - x, z: at.arrival.z - z };
     expect(out.x * way.x + out.z * way.z).toBeGreaterThan(0);
     for (let t = 0; t <= 0.95; t += 0.05) {
@@ -105,24 +118,28 @@ describe.each(WORLDS)('what is built in %s', (world) => {
     }
   });
 
-  it('lets whoever lives there walk from the middle out through the gate, to every field and to the trees', () => {
-    site(world);
+  it('lets whoever lives there walk from the middle to every house, every field and out', () => {
+    fortified(world, tier, all);
     useGameStore.setState({ buildings: all.map((l, i) => ({ id: `b${i}`, ...l, world, built: 1 })) });
-    const grid = new NavGrid({ region: world, originX: at.plot.x, originZ: at.plot.z, halfExtent: 40, cellSize: 1, mode: 'fixed' }), { x, z } = at.plot;
+    const grid = new NavGrid({ region: world, originX: x, originZ: z, halfExtent: 44, cellSize: 1, mode: 'fixed' });
     grid.rebuild();
     const from = { x: x + 2, z: z + 2 };
     for (const a of all.filter(({ type }) => type === 'farmplot')) expect(grid.reachable(from.x, from.z, a.x, a.z), 'a field').toBe(true);
-    expect(grid.reachable(from.x, from.z, at.arrival.x, at.arrival.z), 'the way out').toBe(true);
-  });
-
-  it('has its houses within the wall, each with its door to the middle or along it', () => {
-    const mid = { x: ring.reduce((n, r) => n + r.x, 0) / ring.length, z: ring.reduce((n, r) => n + r.z, 0) / ring.length };
-    for (const a of all.filter(({ type }) => ['hut', 'cottage', 'stone_cottage', 'tavern', 'forge', 'infirmary'].includes(type))) {
-      expect(Math.max(Math.abs(a.x - mid.x), Math.abs(a.z - mid.z)), a.type).toBeLessThan(13);
-      const yaw = ((a.rot + (frontOf(a.type) ?? 0)) * Math.PI) / 2, to = { x: at.plot.x - a.x, z: at.plot.z - a.z };
-      expect(Math.sin(yaw) * to.x + Math.cos(yaw) * to.z, `${a.type} at ${a.x}, ${a.z}`).toBeGreaterThan(-1);
+    for (const a of houses(all)) {
+      // (a step before its door)
+      const { door } = INTERIORS[a.type], yaw = (a.rot * Math.PI) / 2, p = ownToWorld({ x: a.x, z: a.z, turn: yaw }, door!.x, door!.z + 0.9);
+      expect(grid.reachable(from.x, from.z, p.x, p.z), `${a.type} at ${a.x - x}, ${a.z - z}`).toBe(true);
     }
+    expect(grid.reachable(from.x, from.z, at.arrival.x, at.arrival.z), 'the way out').toBe(true);
+    // (and by the back gate: with the front one shut there is still a way)
+    useGameStore.setState({ gateOpen: { [`b${all.findIndex(({ type }) => GATES.includes(type))}`]: false } });
+    grid.rebuild();
+    if (tier > VILLAGE) expect(grid.reachable(from.x, from.z, at.arrival.x, at.arrival.z), 'the way out at the back').toBe(true);
   });
+});
+
+it.each(WORLDS)('has beds in %s for everybody whom each phase has room for', (world) => {
+  PHASES.forEach((p, tier) => expect(beds(grown(world, tier)), p.name).toBeGreaterThanOrEqual(tier ? p.folk : SETTLEMENT_FOUNDING[world].residents.length));
 });
 
 describe('where it goes', () => {
@@ -169,6 +186,14 @@ describe('growing', () => {
     expect(canGrow(RUINS, game())).toBe(false);
     stands({ growthTier: 2 }, { villagers: folk(8), inventory: { plank: 60, stone: 60 } });
     expect(canGrow(RUINS, game())).toBe(false);
+  });
+
+  it('asks for a drawing where one has to know how it is built', () => {
+    const { drawing, folk: many, goods } = PHASES[FORTIFIED].needs, { places } = game();
+    stands({ growthTier: FORTIFIED - 1 }, { villagers: folk(many), inventory: goods });
+    expect([drawing, canGrow(RUINS, game())]).toEqual(['fort', false]);
+    useGameStore.setState({ places: { ...places, riddles: RIDDLES.map(({ id }) => id) } });
+    expect(canGrow(RUINS, game())).toBe(true);
   });
 
   it('is paid once, sets out its sites, and is done when all of them stand', () => {

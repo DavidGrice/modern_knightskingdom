@@ -646,9 +646,9 @@ const s = __kk.getState(); __kk.setState({ unlocks: [...new Set([...s.unlocks, '
 - [ ] Nothing in it stands in anything else, and one walks in between the two torches at the front, round the quintain and over the bridge.
 - [ ] Undo takes all 21 away at once and gives the materials back.
 
-## 29. Settlements that grow: from a camp to a village
+## 29. Settlements that grow: from a camp to a market town
 
-From `claude/settlement-phases`, the first of five parts of your plan "From a camp to a city". The rules are in `docs/rules/settlements.md`. **Nobody has seen it in the game yet:** the houses are known from drawings, the places of the houses from plans on level ground. Whether the real ground round each settlement has room for the fields, the mill, the pond and the chapel is the first thing to find out.
+From `claude/settlement-phases`, the first two of five parts of your plan "From a camp to a city". The rules are in `docs/rules/settlements.md`. **Nobody has seen it in the game yet:** the houses are known from drawings, the places of the houses from plans on level ground. Whether the real ground round each settlement has room for the fields, the mill, the pond and the chapel is the first thing to find out.
 
 **How to see it:** go to the Old Ruins (`template-08`), the Frozen Pass (`template-07`) or the siege camp (`template-04`), with a save that has a settlement there. Without one, stand there and type `__kksettlements.found('template-08')` in the console: it is founded for nothing, with the people who come with it. `__kksettlements.grow('template-08')` takes it one phase further for nothing, and `__kksettlements.nextDay()` finishes what is being built.
 
@@ -656,14 +656,18 @@ From `claude/settlement-phases`, the first of five parts of your plan "From a ca
 - [ ] **A farmstead** (after the errand that made it earn more until now): four huts, a well, a stockpile, six field plots and a paddock with two horses, first as building sites. A builder who lives there raises them, your hammer helps, and by the next morning all of it stands. A save from before gets camp and farmstead on the next visit, and nothing that you built there is moved or built over.
 - [ ] **A hamlet:** talk to the founder: "How can this place grow?" It takes 6 people, 40 planks and 20 stone. A wall of stakes with an open gateway in the King's colors goes up round the plot, with three cottages, a long table, a stable, a windmill and a pond with three swans.
 - [ ] **A village:** 8 people, 60 planks, 60 stone and level 3 in building. A tavern, a smithy, a market stall, an infirmary, a chapel, six trees and three more cottages. The tents are gone.
-- [ ] The wall is closed all round, but for where a tree or a rock stands in it (the Frozen Pass has some there). One gets out through its gateway on foot and on horseback, and its people do too. (It cannot be shut. The fort gets a gate that can.)
+- [ ] **A fort:** 10 people, 40 planks, 160 stone, 10 iron bars, and all riddles of the First Builders' Field solved (the founder says so). The stakes come down and walls of stone go up a little further out: a corner tower at each end, the Lion Gate in front, and a smaller gate between two towers at the back. The huts make room for a weapons tower, a jail and two houses with two floors; four more such houses and two crossbow stations stand before the walls.
+- [ ] **A market town:** 12 people, 120 planks, 120 stone and level 5 in building. A fountain with water in it, lanterns that burn, three more market stalls before the gate, a storehouse, a scribe's house and three more houses.
+- [ ] The town houses come in six colorings, and all of it can be built at home too: six town houses, fountain, lantern, cottages, well, tent, pond, paddock and the gateway for a palisade. Inside, a town house has one room.
+- [ ] The walls of stone are closed all round, stand on the ground everywhere, and both gates open, shut and let people and riders through. At the Frozen Pass the trees and rocks that were in their way stand further out.
+- [ ] The wall of stakes is closed all round, but for where a tree or a rock stands in it (the Frozen Pass has some there). One gets out through its gateway on foot and on horseback, and its people do too. (It cannot be shut. The fort gets a gate that can.)
 - [ ] Nothing hangs in the air or sinks into the ground out before the wall, and nothing stands on the road, in water or in a rock.
 - [ ] The people who live there sleep in the tents, huts and cottages. Inside a cottage there is a fireplace, a bed, a chest and a table.
 - [ ] The swans swim round the pond, look where they swim, and rest now and then.
-- [ ] A hamlet has room for 8 people and 5 guards, a village for 10 and 6. A village holds out for three days against raiders, all others for two.
-- [ ] A hamlet makes 2 of its own goods a day, a village 4: wheat at the ruins, iron ore at the pass, planks at the camp. They come with its gold, for five days at the most.
+- [ ] A hamlet has room for 8 people and 5 guards, a village for 10 and 6, a fort for 12 and 7, a market town for 14 and 8. From the village on they hold out for three days against raiders, smaller ones for two.
+- [ ] A hamlet makes 2 of its own goods a day, a village 4, a fort 6, a market town 8: wheat at the ruins, iron ore at the pass, planks at the camp. They come with its gold, for five days at the most.
 - [ ] The lore's page "The realm" says what each settlement is and what comes next. The chronicle, the villagers, people on the road and, if you are elsewhere, a raven tell that it has grown.
-- [ ] Frames a second in a village with everything in view, by day and at night: tell us, before the large walls are built.
+- [ ] Frames a second in a market town with everything in view, by day and at night: tell us, before the walls of the city are built.
 
 **Not in it yet:** the bridge with torches, which the plan had in the village. It comes with the river port, where there is water for it to cross.
 

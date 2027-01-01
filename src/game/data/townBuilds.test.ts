@@ -7,9 +7,10 @@ import { layOut, STUD_UNITS, type Build } from './builds';
 import { BUILDABLE_BY_ID } from './buildables';
 import { drawnAt } from './modelSizes';
 import { shapeOf } from './shapes';
-import { COTTAGE, COTTAGE_DOOR, PADDOCK, STAKE_GATE, STONE_COTTAGE, SWAN, SWAN_POND, SWIM, WELL } from './townBuilds';
+import { COTTAGE, COTTAGE_DOOR, FOUNTAIN, LANTERN, PADDOCK, STAKE_GATE, STONE_COTTAGE, SWAN, SWAN_POND, SWIM, townHouse, TOWN_HOUSES, WELL } from './townBuilds';
 
-const PIECES: Record<string, Build> = { cottage: COTTAGE, stone_cottage: STONE_COTTAGE, well: WELL, swan_pond: SWAN_POND, paddock: PADDOCK, stake_gate: STAKE_GATE };
+const PIECES: Record<string, Build> = { cottage: COTTAGE, stone_cottage: STONE_COTTAGE, well: WELL, swan_pond: SWAN_POND, paddock: PADDOCK, stake_gate: STAKE_GATE, town_fountain: FOUNTAIN, lantern: LANTERN,
+  ...Object.fromEntries(Object.entries(TOWN_HOUSES).map(([color, house]) => [townHouse(color), house])) };
 
 describe('what a settlement builds', () => {
   it.each(Object.entries({ ...PIECES, swan: SWAN }))('%s is laid as bricks are: none is in another, none hangs in the air, and each has its color', (_, build) => {
