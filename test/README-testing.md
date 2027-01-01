@@ -779,11 +779,12 @@ From `claude/known-faults`. What was wrong is no longer on the list in `docs/kno
 **Siege camps and Richard's challenges**
 
 - [ ] A stronghold: the camp offers the engine that it then sets up, says when there is no room, and does not stand in what you built. A gatehouse that is battered down is rubble. No building and no claim within the band's walls.
+- [ ] Leave your ram at the gate of a stronghold while a hired crew fires at it: their shots do the ram no harm, however long it stands there. A shot of your own still does, and so does everything else that did.
 - [ ] Shots and people are stopped by the engine of an enemy crew, and it stands on when its man has fallen.
 - [ ] At a challenge ground the way home takes a key that is held, a second and a half.
 - [ ] The third: the cannon cannot be built on its own mark. The fourth: nobody walks or shoots through Cedric's tower, nothing can be built in its way or the soldiers' until the challenge is passed, and one is told why. Afterward the cannon and the catapult are gone from the road once you are thirty meters off.
 
-**Not mended, and why:** the Springboard and the Drawbridge Front need the original's models. Raiders wade through a ditch that leaves them no other way, or a moat would make a raid endless. How a raid is reckoned without you, and whether your hired crews may hit your own ram, are for David to decide. The sections of `docs/known-faults.md` on windows, people and the world, speed and tidying were not part of this.
+**Not mended, and why:** the Springboard and the Drawbridge Front need the original's models. Raiders wade through a ditch that leaves them no other way, or a moat would make a raid endless. How a raid is reckoned without you is for David to decide. The sections of `docs/known-faults.md` on windows, people and the world, speed and tidying were not part of this.
 
 ## Mended while testing
 

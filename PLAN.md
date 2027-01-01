@@ -85,9 +85,8 @@ The forge is in the game: see "Weapons of your own making" and "Armor of your ow
 
 ## Questions for David
 
-None of these holds anything up.
+This one holds nothing up.
 - Four hired crews for a siege cost more than the bounty for winning it (against a band of strength 4, the crews cost 240 gold and the bounty is 160). Is that right, because the stronghold is the prize, or should it pay?
-- Your own crews can hit the ram you left standing at the gate. Realistic, or annoying?
 
 ## Where to find what
 

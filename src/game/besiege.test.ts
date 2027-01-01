@@ -407,7 +407,7 @@ describe('a deployed copy', () => {
     const { gate: g, out } = gateLine(walls());
     expect([ram.type, ram.x, ram.z]).toEqual(['warcart', g.x + out.x * RAM_OUT, g.z + out.z * RAM_OUT]);
     expect(notes.at(-1)).toMatch(/Push it to the gatehouse/);
-    // a blow it took (a crew's ball bursts within 3.2 m of a ram let go at the gate)
+    // a blow it took (the player's own ball bursts within 3.2 m of a ram let go at the gate)
     useGameStore.setState({ buildingHp: { ...game().buildingHp, [ram.id]: 9 } });
     const saved = game().toSave() as SaveGame;
     expect(saved.buildings.some((b) => b.siegeOf)).toBe(false);
@@ -568,6 +568,26 @@ describe('the crews', () => {
     leaveEngine();
     bake.region = null;
     expect(run(10)).toEqual([]);
+  });
+
+  it("spare the player's ram that stands at the gate, one set up and one of his own; his own shots do not, nor do theirs spare anything else", () => {
+    at(LANCES, 4);
+    home('cannon', 'warcart');
+    atCamp();
+    for (const act of ['raise', 'deploy', 'deploy', 'hire']) siegeAct(act);
+    const [cannon, ram] = copies(), { x, z } = gate(), near = (id: string, type: string) => put(id, type, x + 1, z + 1, LANCES.destination);
+    useGameStore.setState({ buildings: [...game().buildings.map((b) => (b.id === ram.id ? { ...b, x: x + 1, z } : b)), near('mine', 'warcart'), near('fire', 'campfire')] });
+    const hp = () => [ram.id, 'mine', 'fire'].map((id) => game().buildingHp[id] ?? null), whole = hp();
+    const fly = () => { while (shots().length) { now += 1000 / 60; stepShots(); } };
+    tickSiege(1 / 60);
+    expect(shots().map((shot) => [shot.byPlayer, shot.byHire])).toEqual([[false, true]]);
+    fly();
+    expect(hp().slice(0, 2)).toEqual(whole.slice(0, 2));
+    expect([hp()[2] !== whole[2] || !game().buildings.some((b) => b.id === 'fire'), walls().hp?.gate]).toEqual([true, 432 - 18]);
+    now += 60_000;
+    expect(fireEngine(cannon, true, { ...gate(), y: LANCES.groundY } as never)).toBe(true);
+    fly();
+    for (const id of [ram.id, 'mine']) expect(game().buildingHp[id] !== undefined || !game().buildings.some((b) => b.id === id), id).toBe(true);
   });
 
   it('bring an engine that the player has left turned another way back round to the gate before they loose it', () => {

@@ -55,6 +55,9 @@ export interface EngineShot extends Shot {
   /** loosed by the player — from an engine he crews, or by hand — rather than by an engine of the homestead firing on its
    *  own, a siege's hired crew or a foe; a kill pays by it (combat/kill.ts) */
   readonly byPlayer: boolean;
+  /** loosed by a crew that the player has hired for a siege: it spares his rams, which stand at the very gate they aim at
+   *  (burst) */
+  readonly byHire?: boolean;
   /** Wave 67 · the world of the engine that loosed it (absent = home): a home emplacement goes on firing while the
    *  player is away, so where it bursts is the engine's world, not the player's */
   readonly world?: string | null;
@@ -78,7 +81,7 @@ const LETS_GO: Readonly<Record<Load, SoundName>> = { stone: 'trebuchet', barrel:
 
 /** An engine lets fly at `aim`, or along the way it points (engines.ts's loose): what it throws is on its way from now,
  *  and bursts where it comes down (stepShots). */
-export function letFly(e: EngineAtWork, whose: Pick<EngineShot, 'byPlayer' | 'world' | 'mark'>, aim?: Spot): void {
+export function letFly(e: EngineAtWork, whose: Pick<EngineShot, 'byPlayer' | 'byHire' | 'world' | 'mark'>, aim?: Spot): void {
   const shot: EngineShot = { id: shotSeq++, ...loose(e, aim), ...whose };
   useSiegeStore.setState(({ shots }) => ({ shots: [...shots, shot] }));
   audio.playAt(LETS_GO[loadIs(shot.load)], e.x, e.z, 0.9);
@@ -108,13 +111,14 @@ export function reloading(b: Pick<PlacedBuilding, 'id' | 'siegeOf'>): boolean {
 export function fireEngine(b: PlacedBuilding, byPlayer: boolean, aim?: Spot): boolean {
   const st = useGameStore.getState();
   if (reloading(b)) return false;
-  if (!BUILDABLE_BY_ID[b.type]?.fixture && !(b.siegeOf && !byPlayer)) {
+  const byHire = !!b.siegeOf && !byPlayer;
+  if (!BUILDABLE_BY_ID[b.type]?.fixture && !byHire) {
     if ((st.inventory.stone ?? 0) < 1) return false;
     st.addItems({ stone: -1 });
   }
   if (b.siegeOf) lastShot.set(b.id, { at: gameClock.now(), byPlayer });
   if (byPlayer && crewState.engineId === b.id) crewState.loosed++;
-  letFly(engineAt(b), { byPlayer, world: b.world ?? null }, aim);
+  letFly(engineAt(b), { byPlayer, byHire, world: b.world ?? null }, aim);
   return true;
 }
 
@@ -160,7 +164,7 @@ export function stepShots(): void {
 const POWDER: ReadonlySet<Load> = new Set<Load>(['missile', 'barrel']);
 
 /** Bursts a shot where it is: splash damage to enemies AND any building caught in the
- *  blast (an engine doesn't discriminate — mind where you aim it). G-11 · one
+ *  blast (an engine doesn't discriminate — mind where you aim it — but for a hired crew's, which spares a ram). G-11 · one
  *  it leaves standing it throws flat (combat/knockdown.ts), as a charge does. */
 export function burst(shot: EngineShot) {
   useSiegeStore.setState(({ shots }) => ({ shots: shots.filter((other) => other.id !== shot.id) }));
@@ -202,6 +206,7 @@ export function burst(shot: EngineShot) {
     // damaging it directly would delete it at 0 HP and orphan the real
     // assembled castle (st.keep), which damageSitesNear below already covers
     if (b.type === 'keep' || Math.hypot(b.x - x, b.z - z) > 3.2) continue;
+    if (shot.byHire && BUILDABLE_BY_ID[b.type]?.pushable?.rams) continue;
     st.damageBuilding(b.id, 18, 'was knocked down by a shot');
   }
   damageSitesNear(world, x, z, 3.2, 18, 'was knocked down by a shot');

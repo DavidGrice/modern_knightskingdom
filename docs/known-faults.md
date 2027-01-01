@@ -18,10 +18,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - The bridge of the Drawbridge Front leads three meters up to a gate with no floor behind it. One gets in over it by jumping down, and not out again, for nobody gets through beneath it; and it cannot be raised. How it should lie where no castle hill is behind it has to be seen on the model (`buildings/oc6098-1.glb`). (`lib/movingParts.ts`, `types/world.ts`)
 - A roof or a wall that was laid low over an older forge or market stall is now pierced by it: both are higher since they are laid of bricks. (`data/workBuilds.ts`)
 
-## The siege of an outlaw stronghold
-
-- The shots of your hired crews also smash your own ram when it is left standing at the gate. ([A question for David](../PLAN.md#questions-for-david).) (`siege.ts`)
-
 ## Richard's challenges
 
 - What already stood in the way of Cedric's tower or of Richard's soldiers in the fourth challenge, before nothing could be built there any more, they still go straight through. (`game/campaignSiege.ts`)
