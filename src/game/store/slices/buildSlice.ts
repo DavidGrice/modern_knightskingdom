@@ -1,7 +1,7 @@
 // CLN-07 · the store's build slice: placing, raising, moving, undoing and removing buildings; gates, damage and
 // ruins, carts, explosive charges, and a building's own menu.
 import type { BuildTool, ItemId, PlacedBuilding } from '../../types';
-import { inWorld, isBuilt, isHomeBuilding } from '../../types';
+import { inWorld, isBuilt, isHomeBuilding, opensAs, standsOpen } from '../../types';
 import { buildingsIn } from '../../byWorld';
 // The ground's heights come from a leaf that imports nothing which leads back to the store: this slice is loaded while
 // gameStore.ts still is, so whatever it (or any other slice) imports must never import the store (game/ground.ts's head
@@ -10,21 +10,23 @@ import { homeGroundY, visitedGroundAt } from '@/game/ground';
 import { swingTimes } from '../../data/derivedStats';
 import { capOf, labDamagedForm } from '../../data/labCapabilities';
 import {
-  activeBuildRegion, BUILDABLE_BY_ID, KEEP_HOME_ONLY, MAX_STACK_HEIGHT, buildableForLabAsset, buildableHere, crossing, footprintsMeet, heightOf,
+  activeBuildRegion, BUILDABLE_BY_ID, KEEP_HOME_ONLY, MAX_STACK_HEIGHT, buildableForLabAsset, buildableHere, crossing, footprintsMeet, heightOf, isRichards,
   keepAway, labAssetId, maxHpFor, placedAt, sizeFor,
 } from '../../data/buildables';
 import { wallSnap } from '../../walls';
 import { buildingBase, formAt, missingText, pieceWorth, repairCost, salvageOf } from '../../repair';
-import { withoutBuildings } from '../../buildingRecords';
+import { leftStanding, withoutBuildings } from '../../buildingRecords';
+import { heightsLost, putBack } from '../../stacks';
 import { audio } from '@/lib/audio';
 import { aName, capital, spokenName, theName } from '@/lib/words';
 import { builtUnderRaid } from '../../barks';
 import { cartLivePos } from '../../carts';
 import { waterworksInRect } from '../../waterworks';
 import { buildChallengeState, BUILD_CHALLENGE_ID, BUILD_CHALLENGE_TARGET } from '../../buildChallenge';
-import { campaignBuildSite, placingCost } from '../../campaign';
+import { campaignBuildSite, campaignPushedTo, placingCost, PUSHED_THERE } from '../../campaign';
 import { buildUndo, seq } from '../storeCounters';
-import { KEEP_SITE_ID, siteById, siteWrite } from '../../sites/sites';
+import { keepTurn } from '../../data/keep';
+import { KEEP_SITE_ID, siteById, sitesIn, siteTakes, siteWrite } from '../../sites/sites';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
 
@@ -36,6 +38,9 @@ const topOf = (b: Footing) => (b.y ?? 0) + heightOf(b.type);
 /** a piece's name; a placed one can outlive its catalog entry (a save from before a buildable was renamed or removed) */
 /** a building's name within a sentence: "the Castle Wall (Plain)", "Richard's Jail" */
 const nameOf = (type: string) => theName(BUILDABLE_BY_ID[type]?.name ?? 'building');
+
+/** what is said of the pieces that came down as others went from under them, if any did */
+const cameDownText = (were: PlacedBuilding[], are: PlacedBuilding[]) => (Object.keys(heightsLost(were, are)).length ? ' What stood on top has come down.' : '');
 
 /** G-13 · a piece stood free (standPieces): where, at the ground there, turned — and G-16b, a siege's copy, also how it
  *  faces (its aim), given and the siege's */
@@ -132,13 +137,11 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
 
     toggleGate: (buildingId, forced = false) => {
       const st = get();
-      const wasOpen = st.gateOpen[buildingId] ?? true;
+      const b = st.buildings.find((x) => x.id === buildingId), wasOpen = b ? standsOpen(b, st.gateOpen) : st.gateOpen[buildingId] ?? true;
       set({ gateOpen: { ...st.gateOpen, [buildingId]: !wasOpen }, dirty: true });
       // doors and windows share this record and this action (see isDoorLike): what differs is only what it sounds and reads
       // like. A door creaks, and a portcullis grinds
-      const type = st.buildings.find((b) => b.id === buildingId)?.type;
-      const isDoor = type === 'door';
-      const isWindow = type === 'window';
+      const as = b && opensAs(b.type), isDoor = as === 'door', isWindow = as === 'window';
       if (isDoor || isWindow) audio.play('door_open', 0.75);
       else audio.play(wasOpen ? 'portcullis' : 'drawbridge', 0.8);
       if (forced) return;
@@ -154,7 +157,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
     damageBuilding: (id, amount, cause, leaveRuin) => {
       const st = get();
       const b = st.buildings.find((x) => x.id === id);
-      if (!b) return;
+      if (!b || isRichards(b.type)) return;
       // Wave 68 (G-05) · priced by the piece placed, not the damaged form it shows: a breached wall used to take its
       // HP from mc009's own (cheaper) cost mid-siege, and go down for the ruined mold's refund. The first blow writes
       // the base down, before the damage phases overwrite `type`.
@@ -312,10 +315,14 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // G-12b · a challenge ground's own piece stands on that ground alone (so no placement, row or blueprint lays one
       // anywhere else). G-15b · nor the castle's foundation anywhere but home (keepAway)
       if (!buildableHere(def, st.destination) || keepAway(type, st.destination)) return invalid;
+      // (nor is what is to be pushed to a mark set down on it from above)
+      if (campaignPushedTo(st.destination, st.campaign, type, x, z)) return invalid;
       if (!onSite) {
         if (x - hx < region.minX || x + hx > region.maxX) return invalid;
         if (z - hz < region.minZ || z + hz > region.maxZ) return invalid;
       }
+      // nor within the walls of an outlaw band, whoever has claimed the land round them (siteTakes)
+      if (st.destination && sitesIn(st, st.destination).some((walls) => siteTakes(walls, x, z, hx, hz))) return invalid;
       // Wave 12 · nothing stands in the player's own water. A plain footprint
       // test rather than a nav-grid question: placement is asked about this one
       // rectangle, live, long before the 1Hz rebuild has seen a fresh cut. Home
@@ -366,6 +373,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       }
       const { y, valid } = st.evalPlacement(type, x, z, rot);
       if (!valid) {
+        if (campaignPushedTo(st.destination, st.campaign, type, x, z)) st.notify(PUSHED_THERE);
         audio.play('brick_collide', 0.5);
         return false;
       }
@@ -386,7 +394,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
         // Wave 31 · `y` above is a real evalPlacement-computed elevation —
         // used to be discarded here, leaving the keep permanently at y:0
         // regardless of what evalPlacement actually said.
-        get().foundKeep(x, z, y);
+        get().foundKeep(x, z, y, rot);
         if (!st.destination) builtUnderRaid(); // G-09 · Cedric's taunt, if he leads a raid on
         return true;
       }
@@ -612,9 +620,11 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // challenge stood another in its place, so a cancel put back a second (wave 76.3's adversarial check). G-16b · nor
       // a siege's copy, which the siege stood and packs away
       if (!b || st.movingBuilding || BUILDABLE_BY_ID[b.type]?.fixture || b.siegeOf) return;
-      // anything resting on top stays floating visually until re-placed; keep it simple
+      // what stood on it alone comes down while it is carried, and is back up there if it is put back
+      const buildings = leftStanding(st, new Set([id]));
+      buildUndo.cameDown = heightsLost(st.buildings, buildings);
       set({
-        buildings: st.buildings.filter((x) => x.id !== id),
+        buildings,
         movingBuilding: b,
         buildSelection: null,
         dirty: true,
@@ -627,11 +637,13 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       const mv = st.movingBuilding;
       if (!mv) return;
       const restoredKeep = mv.type === 'keep' && buildUndo.carriedKeepExtra
-        ? { x: mv.x, z: mv.z, ...buildUndo.carriedKeepExtra }
+        ? { x: mv.x, z: mv.z, y: mv.y ?? 0, ...buildUndo.carriedKeepExtra }
         : null;
+      const cameDown = buildUndo.cameDown;
       buildUndo.carriedKeepExtra = null;
+      buildUndo.cameDown = {};
       set({
-        buildings: [...st.buildings, mv],
+        buildings: putBack(st.buildings, mv, cameDown),
         movingBuilding: null,
         ...(restoredKeep ? { keep: restoredKeep } : {}),
       });
@@ -646,25 +658,23 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
         audio.play('brick_collide', 0.5);
         return false;
       }
-      // the keep's socket layout has no rotation of its own (SiteAssembly.tsx
-      // renders it unrotated regardless of PlacedBuilding.rot) — force 0 so a
-      // rotated ghost during placement can never leave the synthetic entry
-      // and the real KeepState disagreeing about which way it faces
-      const placeRot = mv.type === 'keep' ? 0 : rot;
-      const { y, valid } = st.evalPlacement(mv.type, x, z, placeRot, mv.id);
+      const { y, valid } = st.evalPlacement(mv.type, x, z, rot, mv.id);
       if (!valid) {
+        if (campaignPushedTo(st.destination, st.campaign, mv.type, x, z)) st.notify(PUSHED_THERE);
         audio.play('brick_collide', 0.5);
         return false;
       }
+      // the castle is turned with its foundation: its own record says how far, as the foundation's does
       const restoredKeep = mv.type === 'keep' && buildUndo.carriedKeepExtra
-        ? { x, z, ...buildUndo.carriedKeepExtra }
+        ? { ...buildUndo.carriedKeepExtra, x, z, y, rot: keepTurn(rot) }
         : null;
       buildUndo.carriedKeepExtra = null;
+      buildUndo.cameDown = {};
       // Wave 9 · a piece set down in freeform keeps its true facing; set down
-      // back on the grid (or as the keep, which has no facing of its own) it
+      // back on the grid (or as the keep, which is turned by quarters alone) it
       // sheds any it was carrying, so the record stays exactly as clean as it
       // would have been had freeform never been touched
-      const freeYaw = mv.type !== 'keep' && yaw !== undefined && Math.abs(yaw - (placeRot * Math.PI) / 2) > 1e-4
+      const freeYaw = mv.type !== 'keep' && yaw !== undefined && Math.abs(yaw - (rot * Math.PI) / 2) > 1e-4
         ? yaw : undefined;
       // Wave 51 (C6) · same rule, same reason, for `scale` — set down with
       // freeform off (or as the keep, which never took a `scale` from
@@ -676,7 +686,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       set({
         // world stamped to wherever it's actually being set down — covers the
         // edge case of a pickup→travel→place happening in one build session
-        buildings: [...st.buildings, { ...mv, x, z, y, rot: placeRot, yaw: freeYaw, scale: freeScale, world: st.destination ?? null }],
+        buildings: [...st.buildings, { ...mv, x, z, y, rot, yaw: freeYaw, scale: freeScale, world: st.destination ?? null }],
         movingBuilding: null,
         ...(restoredKeep ? { keep: restoredKeep } : {}),
         dirty: true,
@@ -709,9 +719,10 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
         const many = gone.length > 1, harmed = gone.some((id) => st.buildingHp[id] !== undefined || placed(id).ruin);
         const what = many ? `The last ${gone.length} pieces are` : `${capital(nameOf(kind))} is`;
         const said = back > 0 ? ` You got ${harmed ? 'some of ' : ''}${many ? 'their' : 'its'} materials back.` : gone.some((id) => placed(id).ruin) ? ' A ruin gives nothing back.' : '';
-        set({ ...withoutBuildings(st, gone), inventory: inv, dirty: true });
+        const rest = withoutBuildings(st, gone);
+        set({ ...rest, inventory: inv, dirty: true });
         audio.play('brick_collide', 0.6);
-        st.notify(`${what} gone again.${said}`);
+        st.notify(`${what} gone again.${said}${cameDownText(st.buildings, rest.buildings)}`);
         return;
       }
       st.notify('There is nothing to undo.');
@@ -754,6 +765,8 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       const st = get();
       const b = st.buildings.find((x) => x.id === id);
       if (!b) return;
+      // (what is Richard's is not the player's to take down; his challenge takes it away itself)
+      if (!consumed && isRichards(b.type)) return;
       // G-07 · named and refunded by what was placed (repair.ts's buildingBase), as damageBuilding's own delete is —
       // half of what it is worth now (salvageOf: less the repair it wants, nothing from a ruin not yet paid to raise):
       // a breached wall pulled down gave back half the breached mold's cost
@@ -763,12 +776,13 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // there's nothing left to salvage — only a deliberate teardown refunds
       const salvage = consumed ? {} : salvageOf(b, st.buildingHp[id]);
       for (const [itemId, n] of Object.entries(salvage)) inv[itemId as ItemId] = (inv[itemId as ItemId] ?? 0) + (n as number);
-      set({ ...withoutBuildings(st, [id]), inventory: inv, dirty: true });
+      const rest = withoutBuildings(st, [id]);
+      set({ ...rest, inventory: inv, dirty: true });
       if (!quiet) audio.play('brick_collide', 0.6);
       // a consumed piece (a charge that went off) left nothing to salvage —
       // don't claim a refund that didn't happen
       if (!consumed && !quiet) {
-        st.notify(`You removed ${name}.${Object.keys(salvage).length ? ` You got ${st.buildingHp[id] === undefined ? 'half' : 'some of'} its materials back.` : b.ruin ? ' A ruin gives nothing back.' : ''}`);
+        st.notify(`You removed ${name}.${Object.keys(salvage).length ? ` You got ${st.buildingHp[id] === undefined ? 'half' : 'some of'} its materials back.` : b.ruin ? ' A ruin gives nothing back.' : ''}${cameDownText(st.buildings, rest.buildings)}`);
       }
     },
   };

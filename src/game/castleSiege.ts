@@ -30,9 +30,8 @@ import { beaten, foesOf, host, MEN_OF, sendAway, stillFights, tickHost, type Hos
 import type { Target } from './interaction/types';
 import { onKnockOut } from './knockOutHooks';
 import { majorEventOn } from './majorEvents';
-import { nextInTrain, siegeTrain } from './siegeCamp';
 import { activeQuestOf, useGameStore, type GameState } from './store/gameStore';
-import { bakeFloor, bakeWalkable, BUSY, deployFrom, packUp, placesAbout, SIEGE_HOLD, standRam, type Front, type SiegeTarget } from './strongholdSiege';
+import { bakeFloor, bakeWalkable, BUSY, deployFrom, packUp, placesAbout, setUpOffer, SIEGE_HOLD, standRam, type Front, type SiegeTarget } from './strongholdSiege';
 import { sideOf } from './war';
 
 const FOOT = CASTLE_AT[CEDRIC_WORLD];
@@ -174,11 +173,10 @@ export function castleTargets(st: GameState): SiegeTarget[] {
     const here = isAsked(st) ? markerNow() : null;
     return here ? [at(here, 0.9, of('raise', 'Set up a siege camp in front of the Rival Castle'))] : [];
   }
-  const next = on.stage === 'camp' ? nextInTrain(siegeTrain(st.buildings, CEDRIC_WORLD).filter(({ home }) => home)) : null;
+  const next = on.stage === 'camp' ? setUpOffer(st, CEDRIC_WORLD, FRONT_OF, on.camp, 'You have no more engines at home to set up') : null;
   return [
     at(on.banner, 1.2, of('strike', 'Take down the siege camp and end the siege')),
-    ...(on.stage !== 'camp' ? [] : [at(on.camp, 0.9, next ? of('deploy', `Set up the ${next.row.name} (${next.more ? `${next.more} more after it` : 'your last engine'})`)
-      : of('deploy', 'You have no more engines at home to set up', false, 0))]),
+    ...(next ? [at(on.camp, 0.9, of('deploy', next.label, next.actionable, next.duration))] : []),
   ];
 }
 /** performAction's part in it, by the target's id */

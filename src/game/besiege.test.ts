@@ -336,6 +336,61 @@ describe('where a copy is laid: its own shot flown to the gate', () => {
   });
 });
 
+describe('what is asked at the marker', () => {
+  /** what the camp's marker says once it has been worked out where the engines can go (some bearings at every frame) */
+  const asked = (id: string) => {
+    for (let i = 0; i < 200; i++) siegeTargets(game());
+    const t = siegeTargets(game()).find((s) => s.t.id === id);
+    return t && [t.t.label, t.t.actionable];
+  };
+
+  it('is what will be set up, and how many more there is a place for: not those that do not fit', () => {
+    at(LANCES, 4);
+    home('cannon', 'cannon', 'oc6096-4', 'oc6096-3', 'oc6096-3', 'oc6096-3', 'warcart');
+    atCamp();
+    siegeAct('raise');
+    // (the Catapult finds no room beside two cannons: another engine is offered then, and that is what goes up)
+    const all: [string, string][] = [];
+    for (let label = asked('deploy')!; label[1] && all.length < 9; label = asked('deploy')!) {
+      siegeAct('deploy');
+      all.push([label[0] as string, BUILDABLES.find(({ id }) => id === copies().at(-1)!.type)!.name]);
+    }
+    expect(all).toEqual([
+      ['Set up the Cannon (4 more after it)', 'Cannon'], ['Set up the Cannon (3 more after it)', 'Cannon'],
+      ['Set up the Stone Thrower (2 more after it)', 'Stone Thrower'], ['Set up the Stone Thrower (1 more after it)', 'Stone Thrower'],
+      ['Set up the Battering Cart (the last one there is room for)', 'Battering Cart'],
+    ]);
+    expect(asked('deploy')).toEqual(['There is no room left for another of your engines', false]);
+    useGameStore.setState({ buildings: game().buildings.filter((b) => b.siegeOf || !['oc6096-4', 'oc6096-3'].includes(b.type)) });
+    expect(asked('deploy')).toEqual(['All your engines are set up', false]);
+  });
+
+  it('is asked somewhere else once the player has built where the camp would stand, and says so where there is no room for one', () => {
+    at(LANCES, 4);
+    home('cannon');
+    atCamp();
+    const { gate: g, out } = gateLine(walls()), marker = () => { now += 1100; const { x, z } = siegeTargets(game()).find((s) => s.t.id === 'raise')!; return Math.round(Math.hypot(x - g.x, z - g.z)); };
+    const inTheWay = (r: number) => put(`b${r}`, 'campfire', g.x + out.x * r, g.z + out.z * r, LANCES.destination);
+    expect(marker()).toBe(CAMP_OUT);
+    useGameStore.setState({ buildings: [...game().buildings, inTheWay(CAMP_OUT)] });
+    expect(marker()).toBeGreaterThan(CAMP_OUT + 2);
+    siegeAct('raise');
+    expect(Math.hypot(siegeState.on!.camp.x - g.x, siegeState.on!.camp.z - g.z)).toBeGreaterThan(CAMP_OUT + 2);
+    endSiege('abandoned');
+    useGameStore.setState({ buildings: [...game().buildings, inTheWay(30), inTheWay(34)] });
+    now += 1100;
+    expect(asked('raise')).toEqual(["There is no room for a siege camp in front of the Broken Lances' gate", false]);
+    expect(marker()).toBe(CAMP_OUT);
+    notes = [];
+    siegeAct('raise');
+    expect(siegeState.on).toBeNull();
+    // ...and nothing is said of it before there is any ground
+    bake.region = null;
+    now += 1100;
+    expect(siegeTargets(game())).toEqual([]);
+  });
+});
+
 describe('a deployed copy', () => {
   it('is free, finished, a gift and the siege\'s, aimed at the gate — and never saved, not even mid-move; it cannot be carried off', () => {
     at(LANCES, 4);
@@ -680,6 +735,29 @@ describe('the siege\'s course', () => {
     expect(walls().hp?.s1).toBe(42 * 12 - 50);
     game().turnHideouts(11);
     expect(walls().hp).toBeUndefined();
+  });
+
+  it('the way home says that it is the attack one gives up once their camp is stormed', () => {
+    at(LANCES, 4);
+    home('cannon');
+    atCamp();
+    siegeAct('raise');
+    const p = holder(0), prompt = () => {
+      p.pos.current.set(playerState.x + 40, LANCES.groundY + 1.6, playerState.z + 40);
+      p.frame();
+      return [game().prompt?.words, game().prompt?.held];
+    };
+    game().damageSitePart(LANCES.id, STRONGHOLD_GATE, 9999);
+    Object.assign(playerState, { x: fire().x + 90, z: fire().z });
+    tickSiege(0.1);
+    expect([siegeState.on!.stage, prompt()]).toEqual(['breached', ['Return home and give up the siege', true]]);
+    Object.assign(playerState, { x: fire().x + 5, z: fire().z });
+    tickSiege(0.1);
+    tickSiege(0.1);
+    expect([siegeState.on!.stage, prompt()]).toEqual(['storming', ['Return home and give up the attack', true]]);
+    // ...and just so at a camp without walls, which nobody besieges
+    siegeState.on = null;
+    expect(prompt()).toEqual(['Return home and give up the attack', true]);
   });
 
   it('abandoned at the banner; lost by a knock-out, whose own dawn mends the walls and shuts the gate; not saved', () => {

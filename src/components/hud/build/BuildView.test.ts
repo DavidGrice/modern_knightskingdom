@@ -15,7 +15,8 @@ import type { PlacedBuilding } from '@/game/types';
 import { begin, game } from '@/testing/session';
 import { Asking } from '../../ui/kit';
 import BuildView from './BuildView';
-import { KINDS, offered } from './offers';
+import { SET_PLANS } from '@/lib/setBuild';
+import { KINDS, offered, pieceLock } from './offers';
 
 vi.mock('@/lib/audio', () => ({ audio: { play() {}, playVoice() {}, stopVoice() {} } }));
 
@@ -45,7 +46,19 @@ describe('what there is to build with', () => {
   it('is of every kind, and all of it is somewhere', () => {
     const all = KINDS.flatMap(({ id }) => offered(id, '', null));
     expect(new Set(all).size).toBe(all.length);
-    expect(all).toHaveLength(BUILDABLES.filter(({ onlyAt, fixture }) => !onlyAt && !fixture).length);
+    expect(all).toHaveLength(BUILDABLES.filter(({ onlyAt, fixture, retired }) => !onlyAt && !fixture && !retired).length);
+  });
+
+  it('has the large pieces of the sets once, each only when its set has been built in the workshop', () => {
+    const all = KINDS.flatMap(({ id }) => offered(id, '', null)), models = all.map(({ made }) => made?.of.map(({ what }) => what).join()).filter((of) => of?.startsWith('buildings/oc'));
+    expect(new Set(models).size).toBe(models.length);
+    const [unlocks, sets] = [[...new Set(all.flatMap(({ requiresUnlock }) => requiresUnlock ?? []))], Object.keys(SET_PLANS)];
+    const cheap = all.filter(({ id }) => /^gen_oc/.test(id));
+    expect(cheap.map(({ id }) => id)).toEqual(['gen_oc6095b4', 'gen_oc6095b5', 'gen_oc6098-2']); // (these are nowhere else)
+    for (const b of cheap) expect([pieceLock(b, unlocks, []), pieceLock(b, unlocks, sets)], b.id).toEqual([expect.stringContaining('in the workshop first'), null]);
+    expect(pieceLock(BUILDABLE_BY_ID.warcart, unlocks, [])).toBeNull();
+    // what a save has of the others is still a piece of the game
+    expect(BUILDABLE_BY_ID.gen_oc6098b2).toMatchObject({ retired: true, name: 'Castle Piece 24×21' });
   });
 
   it("has a challenge ground's own pieces there alone", () => {

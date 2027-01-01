@@ -28,6 +28,7 @@ import { useTexture } from '@react-three/drei';
 import { useGameStore } from '@/game/store/gameStore';
 import { MARKED_OUT } from '@/game/data/builds';
 import { KEEP_PART_BY_ID } from '@/game/data/keep';
+import { RUBBLE } from '@/game/data/landBuilds';
 import { KEEP_SITE_ID, SITE_LAYOUTS, siteById, siteGate, siteSockets, sitesIn, type SocketSite } from '@/game/sites/sites';
 import { groupBy } from '@/lib/groupBy';
 import { buildableForLabAsset, labAssetId } from '@/game/data/buildables';
@@ -138,7 +139,8 @@ export default function SiteAssembly({ siteId }: { siteId: string }) {
         return (built < 1 || part.gate) && (
           <group key={sock.id} position={[sock.x, 0, sock.z]} rotation-y={sock.yaw}>
             <Suspense fallback={null}>
-              {built < 1
+              {/* (a band's walls are nobody's to build: what has been battered down there is no plan of anything) */}
+              {built < 1 && site.ruined?.[sock.id] && SITE_LAYOUTS[site.layout].bare ? <Laid build={RUBBLE[sock.kind]} /> : built < 1
                 ? <ConstructionSite type={site.ruined?.[sock.id] ? ruinOf(part.piece) : part.piece} progress={built} ground={site.y ?? 0} />
                 : <Gate type={part.piece} open={siteGate(site, sock.id) === 'open'} />}
             </Suspense>

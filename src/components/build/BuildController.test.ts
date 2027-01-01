@@ -1,7 +1,7 @@
 // The build view's hand: what is shown of the piece in it, and when it sets that down. (What is drawn is BuildGhost's.)
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createElement as h } from 'react';
-import type * as THREE from 'three';
+import * as THREE from 'three';
 
 vi.mock('@/lib/audio', () => ({ audio: { play() {}, playAt() {}, setLoop() {}, panOf: () => 0 } }));
 vi.mock('@react-three/drei', () => ({ OrthographicCamera: ({ ref }: { ref: unknown }) => h('orthographicCamera', { ref } as object) }));
@@ -11,6 +11,9 @@ vi.mock('./BuildGhost', () => ({ default: (props: BuildGhostProps) => { shown = 
 
 import { sizeFor } from '@/game/data/buildables';
 import { useGameStore } from '@/game/store/gameStore';
+import { layHomeGround } from '@/game/ground';
+import { playerState } from '@/game/playerState';
+import { slope } from '@/testing/ground';
 import { mountScene, type Mounted } from '@/testing/scene';
 import { buildActs } from '@/game/buildActs';
 import BuildController from './BuildController';
@@ -130,6 +133,27 @@ it('shows nothing where a run of walls begins that has just been laid', async ()
   expect([seen(), shown.held]).toEqual([[], null]);
   await mouse('onPointerMove', long / 2, deep / 2 + 6);
   expect(seen()).toHaveLength(1);
+});
+
+it('is seen from the same angle over a hill as beside it, with the ground under the middle of the view', async () => {
+  // level land, and to the west of it land that is ten meters higher
+  layHomeGround(new THREE.Group().add(slope(-60, 0, -60, 60, 10)));
+  const at = playerState.x;
+  const view = async (x: number) => {
+    playerState.x = x;
+    await hold('campfire');
+    await mounted.frames(3, FRAME);
+    let camera!: THREE.Camera;
+    mounted.scene.traverse((thing) => { if ((thing as THREE.OrthographicCamera).isOrthographicCamera) camera = thing as THREE.Camera; });
+    const looks = camera.getWorldDirection(new THREE.Vector3()), down = Math.asin(-looks.y), { y } = camera.position;
+    await mounted.unmount();
+    return [y, down * 180 / Math.PI];
+  };
+  const [[low, there], [high, here]] = [await view(12), await view(-12)];
+  playerState.x = at;
+  layHomeGround(null);
+  expect([high - low, there, here]).toEqual([expect.closeTo(10, 6), expect.closeTo(52, 6), expect.closeTo(52, 6)]);
+  mounted = await mountScene(null);
 });
 
 describe('a finger', () => {

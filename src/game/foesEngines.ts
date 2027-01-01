@@ -9,6 +9,7 @@ import { KEEP_PART_BY_ID, KEEP_SOCKETS } from './data/keep';
 import { buildingsIn } from './byWorld';
 import { bring, type EngineAtWork, type Spot } from './engines';
 import { letFly } from './siege';
+import { siteSocketWorld } from './sites/sites';
 import type { GameState } from './store/gameStore';
 import { isBuilt } from './types';
 
@@ -29,10 +30,10 @@ export function marksIn(st: Homestead): Mark[] {
   return [
     ...buildingsIn(buildings, null).filter((b) => isBuilt(b) && b.type !== 'keep')
       .map(({ id, type, x, y = 0, z, scale = 1 }): Mark => ({ id, keep: false, x, y: y + (heightOf(type) * scale) / 2, z })),
-    ...KEEP_SOCKETS.filter(({ id }) => keepPieceStands(st, id))
-      .map(({ id, x, z }): Mark => ({
-        id, keep: true, x: keep!.x + x, y: (keep!.y ?? 0) + heightOf(KEEP_PART_BY_ID[keep!.parts[id]].piece) / 2, z: keep!.z + z,
-      })),
+    ...KEEP_SOCKETS.filter(({ id }) => keepPieceStands(st, id)).map(({ id }): Mark => {
+      const { x, z } = siteSocketWorld({ ...keep!, layout: 'grandKeep' }, id)!;
+      return { id, keep: true, x, y: (keep!.y ?? 0) + heightOf(KEEP_PART_BY_ID[keep!.parts[id]].piece) / 2, z };
+    }),
   ];
 }
 const stillStands = (st: Homestead, { id, keep }: Mark): boolean => (

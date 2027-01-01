@@ -145,7 +145,7 @@ describe('the castle of a world', () => {
   });
 });
 
-describe.each(['door', 'window'])('a %s', (type) => {
+describe.each([['door', 100], ['window', 100], ['gen_12_l407100', 0], ['gen_14_l453201', 0], ['gen_16_l453202', 0]] as const)('the piece %s', (type, atFirst) => {
   const leaf = () => groupOfKind(mounted.scene.getObjectByName(type)!, 'leaf');
   /** how far its leaf is turned on its hinges, the way that it opens (radians) */
   const opened = () => {
@@ -172,7 +172,7 @@ describe.each(['door', 'window'])('a %s', (type) => {
 
   it('is there at once as it was left', async () => {
     mounted = await mountScene(createElement(Opening, opening(type)));
-    expect(opened()).toBeCloseTo(100 * Math.PI / 180, 6);
+    expect(opened()).toBeCloseTo(atFirst * Math.PI / 180, 6);
   });
 });
 

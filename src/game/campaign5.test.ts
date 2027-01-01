@@ -86,7 +86,7 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
     // a workbench standing at a destination is no workshop
     const o = { x: -1600, z: -4200 };
     useGameStore.setState({ destination: V, buildings: [put('w2', 'workbench', o.x, o.z, V)] });
-    expect(target(o.x, o.z + 2, o.x, 1.2, o.z)).toEqual({ id: 'travel_return', kind: 'travel_return', duration: 0, actionable: true, label: 'Return home', aside: true });
+    expect(target(o.x, o.z + 2, o.x, 1.2, o.z)).toEqual({ id: 'travel_return', kind: 'travel_return', duration: 1.5, actionable: true, label: 'Return home', aside: true });
   });
 
   it('a set built on the home bench: one at a time, each piece paid for by its volume, the last one unlocking it', () => {
@@ -512,7 +512,7 @@ describe('the ground\'s workbench and jail', () => {
     }
     const want = campaignEnginesToStand(V, {}, []);
     expect(want.map((e) => [e.type, +(e.x - O.x).toFixed(3), +(e.z - O.z).toFixed(3)])).toEqual(SCRIPT.engines!.map((e) => [e.type, e.x, e.z]));
-    expect(campaignEnginesToStand(V, { [V]: BEATS.length }, [])).toEqual([]);
+    expect(campaignEnginesToStand(V, { [V]: BEATS.length }, [])).toEqual(want); // (they stay once it is done)
     // apart, and clear of Richard, of Cedric and of where the pieces are laid from
     const [jail, bench] = SCRIPT.engines!.map((e) => ({ ...e, w: BUILDABLE_BY_ID[e.type].size[0] / 2, d: BUILDABLE_BY_ID[e.type].size[2] / 2 }));
     expect(jail.x - jail.w - (bench.x + bench.w)).toBeGreaterThan(0.5);

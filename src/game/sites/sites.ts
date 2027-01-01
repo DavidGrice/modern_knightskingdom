@@ -44,8 +44,6 @@ export interface SocketSite extends KeepState {
   id: string;
   /** the template world it stands in; null = the homestead (the PlacedBuilding convention) */
   world: string | null;
-  /** the layout's turn about its origin, radians, the way three's rotation-y turns a group; absent = 0 */
-  rot?: number;
   layout: SiteLayoutId;
 }
 
@@ -58,8 +56,8 @@ interface SiteHolder {
   sites: SocketSite[];
 }
 
-/** the home keep seen as a site. It never turns yet: OPEN-023 (the player turning the keep) would store a `rot` on
- *  KeepState, and every reader that goes through siteSocketWorld follows it. */
+/** the home keep seen as a site: turned as its foundation was laid, which every reader follows that goes through
+ *  siteSocketWorld */
 function keepSite(keep: KeepState): SocketSite {
   return { ...keep, id: KEEP_SITE_ID, world: null, layout: 'grandKeep' };
 }
@@ -158,6 +156,15 @@ export function siteSocketWorld(site: Pick<SocketSite, 'x' | 'z' | 'rot' | 'layo
   };
 }
 
+/** What a place on a site is called: by where it has come to with the turn of the site. (The keep's North Wall is on its west
+ *  side once the keep has been turned by a quarter.) */
+export function siteSocketName(site: Pick<SocketSite, 'rot' | 'layout'>, socketId: string): string | undefined {
+  const own = siteSocket(site, socketId);
+  if (!own || !site.rot) return own?.name;
+  const at = ownToWorld({ x: 0, z: 0, turn: site.rot }, own.x, own.z);
+  return (siteSockets(site).find((s) => Math.hypot(s.x - at.x, s.z - at.z) < 0.1) ?? own).name;
+}
+
 /** G-16b · the HP the piece on a socket stands at whole: its own (maxHpForPart), and on a band's stronghold
  *  STRONGHOLD_HP_FACTOR times it — by the layout, so a grand keep's site anywhere stands as the keep's own. 0 for none. */
 export function siteMaxHp(site: Pick<SocketSite, 'parts' | 'layout'>, socketId: string): number {
@@ -216,6 +223,15 @@ export function siteSocketOutside(
   const edge = Math.min(Math.abs(u) > 1e-9 ? at.along / Math.abs(u) : Infinity, Math.abs(v) > 1e-9 ? at.across / Math.abs(v) : Infinity);
   const off = (inside ? -1 : 1) * (edge + gap);
   return { x: at.x + nx * off, z: at.z + nz * off };
+}
+
+/** whether what reaches `hx` and `hz` metres to either side of (x, z) takes up any of the ground a site stands on, from the
+ *  outside of its walls inward */
+export function siteTakes(site: Pick<SocketSite, 'x' | 'z' | 'rot' | 'layout'>, x: number, z: number, hx: number, hz: number): boolean {
+  const { rot = 0, layout } = site, half = SITE_LAYOUTS[layout].size / 2, dx = Math.abs(x - site.x), dz = Math.abs(z - site.z);
+  // two squares are apart if they are so along a side of the one or of the other
+  const [c, s] = [flat(Math.cos(rot)), flat(Math.sin(rot))], { u, v } = worldToOwn({ x: site.x, z: site.z, turn: rot }, x, z);
+  return dx < hx + half * (c + s) && dz < hz + half * (c + s) && Math.abs(u) < half + c * hx + s * hz && Math.abs(v) < half + s * hx + c * hz;
 }
 
 /** G-02 · whether (x, z) lies on a site's plate, inside the ring its sockets stand round */

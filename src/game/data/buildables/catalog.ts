@@ -312,6 +312,14 @@ const GENERATED_BUILDABLES: Buildable[] = (GENERATED as unknown as GeneratedPiec
   requiresUnlock: g.cat === 'castle' || g.cat === 'walls' ? 'mining' : 'building2',
 }));
 
+/** The list has the large pieces of the original's sets as well, and most of these are pieces with a name, a price and a use of
+ *  their own, which are earned in the workshop (components/hud/build/offers.ts). They are not to be had a second time for a
+ *  few stones. */
+function retire(generated: Buildable[], named: readonly Buildable[]): Buildable[] {
+  const ofSets = new Set(named.flatMap(({ made }) => (made?.of.length === 1 ? [made.of[0].what] : [])).filter((file) => file.startsWith('buildings/')));
+  return generated.map((b) => (ofSets.has(b.made!.of[0].what) ? { ...b, retired: true } : b));
+}
+
 // Walls, towers and the larger set pieces. What a wall is to the game (straight, corner or tower, breached or ruined) is in
 // the rig lab's data (data/labCapabilities.ts), as is what stands on what.
 const PREFABS: Buildable[] = [
@@ -605,7 +613,7 @@ const SIEGE: Buildable[] = [
     cost: { stone: 12, iron_bar: 2 }, buildXp: 40, requiresUnlock: 'richards_jail', jail: 3 },
 ];
 
-export const BUILDABLES: Buildable[] = [...CRAFTED, ...PREFABS, ...SIEGE, ...GENERATED_BUILDABLES];
+export const BUILDABLES: Buildable[] = [...CRAFTED, ...PREFABS, ...SIEGE, ...retire(GENERATED_BUILDABLES, [...CRAFTED, ...PREFABS, ...SIEGE])];
 
 export const BUILDABLE_BY_ID: Record<string, Buildable> = Object.fromEntries(
   BUILDABLES.map((b) => [b.id, b]),
@@ -617,6 +625,13 @@ export const BUILDABLE_BY_ID: Record<string, Buildable> = Object.fromEntries(
 export function buildableHere(b: Buildable, destination: string | null): boolean {
   return !b.fixture && (!b.onlyAt || b.onlyAt === destination);
 }
+
+/** whether it is one of the things that Richard's challenges stand on their grounds: those are his. Nothing harms them, and
+ *  the player neither moves them nor takes them down. */
+export const isRichards = (type: string): boolean => {
+  const b = BUILDABLE_BY_ID[type];
+  return !!b?.fixture && !!b.onlyAt;
+};
 
 /** G-15b · the castle's foundation set down, or moved, anywhere but home (`destination` not null): refused. Its pieces
  *  are the home keep's site (sites/sites.ts), which stands at home whatever world its foundation is put in — laid or

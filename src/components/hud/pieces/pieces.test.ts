@@ -54,8 +54,12 @@ describe('a piece that stands', () => {
   });
 
   it('stays where a challenge has set it', () => {
-    at({ ...wall, siegeOf: 'x' } as PlacedBuilding);
+    const { unmount } = at({ ...wall, siegeOf: 'x' } as PlacedBuilding);
     expect(screen.queryByRole('button', { name: 'Move it' })).toBeNull();
+    unmount();
+    at({ ...wall, type: 'c4_cannon', world: 'challenge-4' });
+    expect(screen.queryAllByRole('button', { name: /Move it|Take it down/ })).toEqual([]);
+    expect(screen.getByText("It is Richard's, and stays where he has set it.")).toBeTruthy();
   });
 
   it('can have one charge on it, if it is a wall', () => {

@@ -9,7 +9,7 @@
 export { LAND_TIERS, MAX_LAND_TIER, landHalf, landSouthHalf } from './landTiers';
 export { GRID, STUD, BUILD_REGION, MAX_STACK_HEIGHT, CLAIM_RADIUS, activeBuildRegion } from './buildables/region';
 export {
-  BUILDABLES, BUILDABLE_BY_ID, KEEP_HOME_ONLY, buildableHere, isJail, keepAway, labAssetId,
+  BUILDABLES, BUILDABLE_BY_ID, KEEP_HOME_ONLY, buildableHere, isJail, isRichards, keepAway, labAssetId,
   buildableForLabAsset, maxHpFor,
 } from './buildables/catalog';
 export { costBill } from './buildables/costBill';

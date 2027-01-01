@@ -12,7 +12,7 @@ import { JAILS } from '@/game/data/jails';
 import { doorOf } from '@/game/prisoners/inmates';
 import { quintainSpins } from '@/game/quintain';
 import { useGameStore } from '@/game/store/gameStore';
-import type { PlacedBuilding } from '@/game/types';
+import { opensAs, standsOpen, type PlacedBuilding } from '@/game/types';
 import type { Livery } from '@/lib/livery';
 import { modelName } from '@/lib/modelName';
 import { groupOf, groupOfKind, movingPartsOf } from '@/lib/movingParts';
@@ -116,11 +116,11 @@ export function Jail(b: PlacedBuilding) {
   );
 }
 
-const OPENING = { gate: Gate, lion_gate: Gate, door: Leaf, window: Leaf };
+const OPENING = { gate: Gate, door: Leaf, window: Leaf };
 
-/** a placed gate, door or window: all are open until somebody shuts them */
+/** a placed gate, door or window, open or shut */
 export function Opening({ id, type }: PlacedBuilding) {
-  const open = useGameStore((s) => s.gateOpen[id] ?? true), Kind = OPENING[type as keyof typeof OPENING];
+  const open = useGameStore((s) => standsOpen({ id, type }, s.gateOpen)), Kind = OPENING[opensAs(type)!];
   return <Kind type={type} open={open} />;
 }
 

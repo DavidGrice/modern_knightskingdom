@@ -19,6 +19,10 @@ import { shotAt } from '@/testing/siege';
 // kept, built back to 0, `ruined` set, no refund — where it was deleted with half its materials (the siege damage, the
 // refund, the charge and the loaded save's tests); and the ram passes by a socket with nothing standing on it, where
 // it landed an empty blow that started its cooldown (the ram's test: the same fault as the open gate it thudded on).
+//
+// The seal goes by what is solid of each piece since the check of the walls was mended (fort.ts), and no longer by the squares
+// of the grid: so there is more free ground in the yard (some 160 square meters, where it was told as 77), and a yard with a hall
+// in its middle is walled in like any other.
 
 const HERO: CharacterConfig = { name: 'Golden', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const game = () => useGameStore.getState();
@@ -155,7 +159,7 @@ describe('the Grand Keep, as main had it (G-36 golden)', () => {
     expect(game().keep!.ruined).toEqual({ hall: true, e: true });
   });
 
-  it('seals ground with the old footprints: a ring of eight finished pieces walls in the bailey', () => {
+  it('seals the ground that nobody can walk to: a ring of eight finished pieces walls in the bailey', () => {
     lay();
     // a wall standing elsewhere: the seal counts only once some barrier stands (fort.ts)
     useGameStore.setState({ buildings: [...game().buildings, { id: 'w9', type: 'stonewall', x: 12, z: -12, rot: 0, built: 1, world: null }] });
@@ -166,13 +170,13 @@ describe('the Grand Keep, as main had it (G-36 golden)', () => {
     expect(fortState.enclosed).toBe(false);
     game().workKeepPart('w', 1);
     refreshFort(true);
-    expect({ ...fortState }).toEqual({ enclosed: true, ring: 0, doors: 0, area: 77, longestRun: 1 });
+    expect({ ...fortState }).toEqual({ enclosed: true, ring: 0, doors: 0, area: 160.875, longestRun: 1 });
     // the ring's outer edge: every cell from -8 to 8 each way is sealed or stamped, and none beyond
     expect(notOutside(0, 0)).toBe(289);
-    // a finished great hall fills the bailey's middle: the homestead's centre is under it, not walled in
+    // a finished great hall fills the bailey's middle: the yard round it is walled in still
     stand('hall', 'great_hall');
     refreshFort(true);
-    expect(fortState.enclosed).toBe(false);
+    expect(fortState.enclosed).toBe(true);
   });
 
   it('seals with each socket\'s own footprint, off the origin too, whatever stands in it', () => {
@@ -183,7 +187,7 @@ describe('the Grand Keep, as main had it (G-36 golden)', () => {
     for (const s of ['e', 'w']) stand(s, 'wall_low');
     refreshFort(true);
     // the homestead's centre (0, 0) is inside this ring too
-    expect({ ...fortState }).toEqual({ enclosed: true, ring: 0, doors: 0, area: 77, longestRun: 1 });
+    expect({ ...fortState }).toEqual({ enclosed: true, ring: 0, doors: 0, area: 162.9375, longestRun: 1 });
     expect(notOutside(2, -2)).toBe(289);
   });
 

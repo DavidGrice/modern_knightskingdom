@@ -82,6 +82,8 @@ export function useBuildCamera({ gl, area, destination, keys }: {
   // outside it still opens somewhere useful.
   const opens = within(area, 26, playerState.x, playerState.z);
   const center = useRef(new THREE.Vector3(opens.x, 0, opens.z));
+  /** how high the ground is that it looks at */
+  const level = useRef(groundYIn(destination, opens.x, opens.z));
   const [zoom, setZoom] = useState(11);
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
@@ -228,13 +230,13 @@ export function useBuildCamera({ gl, area, destination, keys }: {
       // the grid AND each piece's front/side faces are both visible (see
       // ELEV_DEG above). `up` is world-up now — the old (0,0,-1) only made
       // sense for a camera staring straight down the Y axis.
-      cam.position.set(c.x + Math.sin(az) * CAM_BACK, CAM_H, c.z + Math.cos(az) * CAM_BACK);
+      // It looks at the ground that is in the middle of the view, and goes up
+      // and down with that: so it looks down as steeply over a hill as beside
+      // it, and rises to one that has a sharp edge instead of jumping up.
+      level.current += (groundYIn(destination, c.x, c.z) - level.current) * Math.min(1, dt * ROT_EASE);
+      cam.position.set(c.x + Math.sin(az) * CAM_BACK, level.current + CAM_H, c.z + Math.cos(az) * CAM_BACK);
       cam.up.set(0, 1, 0);
-      // Wave 31 · was a fixed y=0 lookAt target — panning far enough to bring
-      // an elevated terrain region (home) or a sloped bake (a claimed
-      // destination plot) into view kept the camera aimed at the old flat
-      // ground plane instead of the terrain actually under the cursor.
-      cam.lookAt(c.x, groundYIn(destination, c.x, c.z), c.z);
+      cam.lookAt(c.x, level.current, c.z);
     }
   });
 

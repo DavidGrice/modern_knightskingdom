@@ -105,8 +105,9 @@ export interface CampaignStep {
 export interface CampaignStand { x: number; z: number; yaw: number }
 
 /** G-13 · an engine the challenge stands at its ground for the player to man (a fixture: catalog.ts), in metres from
- *  its origin, at a quarter turn (`rot`, as a placed piece has it) */
-export interface CampaignEngine { type: string; x: number; z: number; rot: 0 | 1 | 2 | 3 }
+ *  its origin, at a quarter turn (`rot`, as a placed piece has it). One that `leaves` is taken away for as long as a Trial
+ *  runs there, and for good once the challenge is over; any other stays. */
+export interface CampaignEngine { type: string; x: number; z: number; rot: 0 | 1 | 2 | 3; leaves?: true }
 
 /** G-13 · the tower the player brings down (campaignSiege.ts): a piece's model (`type`, drawn at its catalogue size),
  *  rolling to and fro between two points (metres from the ground's origin) at `speed` m/s, with `hp` hit points */
@@ -124,7 +125,7 @@ export interface CampaignScript {
   cast: Readonly<Record<string, CampaignStand>>;
   /** where the player works the castle's drawbridge and its portcullis from, and from how far */
   gates?: Readonly<Record<GateName, CampaignSite>>;
-  /** G-13 · the engines it stands there, while it runs (and leaves standing) — and G-14a's workbench and jail */
+  /** G-13 · the engines it stands there, while it runs — and G-14a's workbench and jail, which stay */
   engines?: readonly CampaignEngine[];
   /** G-13 · the tower it has the player bring down */
   tower?: CampaignTower;
@@ -456,7 +457,7 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
     cast: { richard: { x: 4.6, z: -38, yaw: NORTH } },
     // the cannon on the road, the catapult on the grass to the east of it, each pointing north, at the arrival (the catapult's
     // own front is its model's back: data/engines.ts)
-    engines: [{ type: 'c4_cannon', x: -3.2, z: -42, rot: 2 }, { type: 'c4_catapult', x: 14, z: -62, rot: 0 }],
+    engines: [{ type: 'c4_cannon', x: -3.2, z: -42, rot: 2, leaves: true }, { type: 'c4_catapult', x: 14, z: -62, rot: 0, leaves: true }],
     // up beside the road, on the west, toward the castle and back: at its south end within the cannon's reach (a shot from
     // level ground carries some 18 m), at its north end some 40 m off
     tower: { type: 'oc6096-1', from: { x: -15.2, z: -80 }, to: { x: -15.2, z: -52 }, speed: 1.1, hp: 18 },

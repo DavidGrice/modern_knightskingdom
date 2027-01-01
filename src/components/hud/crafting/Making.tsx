@@ -40,8 +40,8 @@ function useMakes() {
   });
 }
 
-/** `more`: what else there is to do from here, below all of it */
-export default function Making({ station, more }: { station: Station; more?: ReactNode }) {
+/** `first` and `more`: what else there is to do from here, above and below all of it */
+export default function Making({ station, first, more }: { station: Station; first?: ReactNode; more?: ReactNode }) {
   const near = useGameStore((s) => s.nearStations), here = isHere(station, near), makes = useMakes();
   const buildings = useGameStore((s) => s.buildings), all = RECIPES.filter((recipe) => recipe.station === station).map((recipe) => ({ ...recipe, outputCount: yieldOf(recipe, buildings) }));
   const canNow = (recipe: Recipe) => { const { locked, done, times } = makes(recipe); return !locked && !done && times > 0; };
@@ -55,6 +55,7 @@ export default function Making({ station, more }: { station: Station; more?: Rea
       <div className="game-side cr-side">
         {!here && <p>You are not at {at(station)}. Look round as much as you like: things are made there.</p>}
         {station === 'forge' && <p>Finer weapons, of other metals and with jewels in them, are made when you use the forge itself.</p>}
+        {first}
         {station === 'workbench' && <Mending here={here} />}
         {all.length > 1 && (
           <div className="cr-find">

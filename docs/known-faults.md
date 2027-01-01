@@ -10,10 +10,7 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 - A single model file that is missing or broken takes the whole world away behind an error card, instead of only that one thing. (`stacks/GameScreen.tsx`, `game/models.ts`)
 - Villagers and the merchant walk straight through walls and shut gates when they find no way round. (`nav/steering.ts`, `villagerRoutine.ts`, `world/Merchant.tsx`)
-- At a challenge ground, one press of the action key a step too far from a cannon or a person sends you home at once, in the middle of the challenge. (`interaction/findTarget.ts`)
-- When you take away a lower piece, what stood on it stays hanging in the air. (`slices/buildSlice.ts`)
 - With a controller you cannot get through the main menu, the options or the making of a knight. (`fps/GamepadMenuController.tsx`)
-- Large castle parts that should be earned at the workshop, engines among them, are also in the build list as "Castle Piece 24×21" and the like, for 6 stone each. (`data/bricks.generated.json`, `lib/setBuild.ts`)
 
 ## Raids, guards and raiders
 
@@ -45,34 +42,18 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 ## Building and walls
 
-- The Grand Keep cannot be turned. (`slices/buildSlice.ts`)
-- The Springboard stands still. Of the small doors and windows only the Barred Door and the Window open. (`lib/movingParts.ts`, `types/world.ts`)
-- The check whether your walls are closed takes gaps of about a meter for closed, takes a freely turned wall for a square one, and counts only a ring round the exact middle of the homestead. (`fort.ts`)
-- The bridge of the Drawbridge Front stays half raised and cannot be let down, so nobody can walk in, though there is an opening behind it. (`lib/movingParts.ts`, `types/world.ts`)
+- The Springboard stands still when it throws you up: which part of it moves is not in the list of moving parts. It takes the original's own model to find out (`oc6096b5`, by `tools/model-parts.py`). (`lib/movingParts.generated.json`)
+- The bridge of the Drawbridge Front leads three meters up to a gate with no floor behind it. One gets in over it by jumping down, and not out again, for nobody gets through beneath it; and it cannot be raised. How it should lie where no castle hill is behind it has to be seen on the model (`buildings/oc6098-1.glb`). (`lib/movingParts.ts`, `types/world.ts`)
 - A roof or a wall that was laid low over an older forge or market stall is now pierced by it: both are higher since they are laid of bricks. (`data/workBuilds.ts`)
-- In the build view the camera stays at one height, so its angle changes over hills. (`build/useBuildCamera.ts`)
-- A castle wall laid crosswise over the end of another goes up on top of it, and leaves a way in under it, though your walls are said to be closed. Palisades no longer do that. (`slices/buildSlice.ts`, `buildables/footprints.ts`)
-- On land claimed at an outlaw stronghold you can build inside the band's walls. (`slices/buildSlice.ts`)
-- The list of workshop sets opens only when you look above the workbench, and once a set is laid out you cannot open the list or clear the bench. (`interaction/findTarget.ts`)
-- Prompts for a site, a cart, a horse, a door or a window that stands high up appear only when you look down. (`interaction/findTarget.ts`)
-- Looking from "Repair" to "Open" on the same gate while you hold the key carries the progress over. (`interaction/holdToAct.ts`)
 
 ## The siege of an outlaw stronghold
 
-- The game offers one engine and may set up another, counts engines that no longer fit, and keeps asking when there is no room left. Where there is no room for a camp at all, it does not say so. (`strongholdSiege.ts`)
-- A gatehouse that has been battered down shows as a yellow building plan with stakes instead of rubble. (`world/SiteAssembly.tsx`)
-- While you are storming the stronghold, the way home still says that you give up the siege. (`interaction/findTarget.ts`)
 - The shots of your hired crews also smash your own ram when it is left standing at the gate. ([A question for David](../PLAN.md#questions-for-david).) (`siege.ts`)
-- The place for the camp is chosen once and kept, even if you build on it later. (`strongholdSiege.ts`)
 
 ## Richard's challenges
 
-- In the third, the cannon can be built right on its mark, without ever being pushed. (`game/campaign.ts`)
 - In the fourth, you can walk straight through Cedric's rolling tower. (`game/solids.ts`)
-- In the fourth, cannon and catapult stay standing on the road during the ring riding, and afterwards. (`game/campaign.ts`)
-- Richard's own cannon, catapult and workbenches fall to a single shot from an engine nearby. Once the challenge is over, they never come back. (`data/buildables/catalog.ts`)
-- What a challenge sets up can stand inside something you built on that spot. (`game/campaign.ts`)
-- During the first, you cannot work on your own sites near the castle's drawbridge. (`interaction/findTarget.ts`)
+- In the fourth, Cedric's tower and Richard's soldiers go straight through whatever you built in their way. (`game/campaignSiege.ts`)
 
 ## Windows, words and controls
 
@@ -124,7 +105,7 @@ None of these is known to be felt; they matter as castles and villages grow.
 - Every villager who follows the daily routine looks through all trees and rocks, or the buildings, in every frame, and everybody who walks measures the way to every road tile. (`villagerRoutine.ts`, `data/road.ts`)
 - Villagers and guards stay hidden until the last of about twenty other things has loaded. (`world/GameWorld.tsx`)
 - Each swing of a villager's axe makes the whole list of trees and rocks anew, and all of them are set up for drawing again. (`slices/gatheringSlice.ts`, `world/ResourceNodes.tsx`)
-- While villagers build, the list of buildings is replaced twice a second, and whether the walls are closed is worked out again each time. (`worldTick.ts`, `fort.ts`)
+- While villagers build, the list of buildings is replaced twice a second. (`worldTick.ts`)
 - Whenever a villager thinks, every tree, rock and building is gone through, also for work that his trade or the hour rules out. (`ai/core/TargetRegistry.ts`, `ai/core/Reasoner.ts`)
 - In a raid every raider goes through all buildings twice a frame, and the castle's record is copied on nearly every question. (`enemyAi/targeting.ts`, `sites/sites.ts`)
 - All models that can ever be built are loaded at the start. (`preload.ts`)

@@ -17,7 +17,7 @@ import { JOB_BY_ID, LOADOUT_KIND, tradesFor } from '@/game/data/villagers';
 import { defenderOrders, orderFor } from '@/game/defenders';
 import { garrisonMost, garrisonOf, isFree, nameOfPlace } from '@/game/garrisons';
 import { horses, mountOf, stabledHorses } from '@/game/riding';
-import { KEEP_SITE_ID, siteById, sitePost } from '@/game/sites/sites';
+import { KEEP_SITE_ID, siteById, sitePost, siteSocketName } from '@/game/sites/sites';
 import { useGameStore } from '@/game/store/gameStore';
 import { isBuilt, isHomeBuilding, type DefenderLoadout, type PlacedBuilding, type Villager } from '@/game/types';
 import { capital, counted } from '@/lib/words';
@@ -135,7 +135,7 @@ export function WatchPage({ v }: { v: Villager }) {
         <p>{own ? 'They have an order of their own, whatever you tell the others.' : `They do as all the defenders are told: ${usual.label}.`}</p>
       </Choices>
       <Choices
-        title="Post" all={[post(null, 'Round the homestead', 'keep'), post(MERCHANT_CAMP_STATION, "The merchant's camp", 'coin'), ...postsUp(manned).map(({ id, name }) => post(id, name, 'eye')), ...walls.map(({ id, name }) => post(`keep:${id}`, name, 'gate')), ...Object.keys(settlements).map(settlement)]}
+        title="Post" all={[post(null, 'Round the homestead', 'keep'), post(MERCHANT_CAMP_STATION, "The merchant's camp", 'coin'), ...postsUp(manned).map(({ id, name }) => post(id, name, 'eye')), ...walls.map(({ id }) => post(`keep:${id}`, siteSocketName(castle!, id)!, 'gate')), ...Object.keys(settlements).map(settlement)]}
       >
         {v.garrison ? <p>They keep watch at {nameOfPlace(v.garrison)}. Their order, their hours and their horse wait for them at home.</p> : !manned.length && !walls.length ? <p>Build a Watch Tower, or raise a piece of your castle&apos;s walls, and a defender can stand on it.</p> : v.loadout === 'bow' && <p>On a tower whoever shoots is well covered.</p>}
       </Choices>

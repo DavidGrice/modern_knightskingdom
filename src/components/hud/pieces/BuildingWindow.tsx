@@ -2,7 +2,7 @@
 // What can be done with a piece that one has built: move it, take it down, or put a charge on it, if it is a wall.
 import { Button, Part, Setting } from '@/components/ui/kit';
 import { buildingsIn } from '@/game/byWorld';
-import { BUILDABLE_BY_ID, labAssetId } from '@/game/data/buildables';
+import { BUILDABLE_BY_ID, isRichards, labAssetId } from '@/game/data/buildables';
 import { labIsExplosive } from '@/game/data/labCapabilities';
 import { billText, salvageOf } from '@/game/repair';
 import { useGameStore } from '@/game/store/gameStore';
@@ -38,7 +38,8 @@ export default function BuildingWindow() {
             <>
               {/* (what a challenge or a siege has set there stays where it is) */}
               {!def?.fixture && !it.siegeOf && <Setting name="Move it" hint="You pick it up and put it down somewhere else."><Button mark="turn" aria-label="Move it" onClick={then(() => pickupBuilding(it.id))}>Move it</Button></Setting>}
-              <Setting name="Take it down" hint={back ? `You get back ${back}.` : 'It gives nothing back.'}><Button kind="danger" mark="close" aria-label="Take it down" onClick={then(() => removeBuilding(it.id))}>Take it down</Button></Setting>
+              {isRichards(it.type) && <p>It is Richard's, and stays where he has set it.</p>}
+              {!isRichards(it.type) && <Setting name="Take it down" hint={back ? `You get back ${back}.` : 'It gives nothing back.'}><Button kind="danger" mark="close" aria-label="Take it down" onClick={then(() => removeBuilding(it.id))}>Take it down</Button></Setting>}
             </>
           )}
         </div>

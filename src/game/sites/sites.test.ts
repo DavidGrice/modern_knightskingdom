@@ -251,7 +251,7 @@ describe('damage by world', () => {
     expect(fortState.enclosed).toBe(false); // a ring at a destination seals nothing at home
     useGameStore.setState({ sites: [{ ...CAMP, ...ring, id: 'tower', world: null, rot: Math.PI / 2 }] });
     refreshFort(true);
-    // a quarter-turned ring at home seals what the keep's own ring did (keepGolden.test.ts: 77 m²)
-    expect({ enclosed: fortState.enclosed, area: fortState.area }).toEqual({ enclosed: true, area: 77 });
+    // a quarter-turned ring at home seals what the keep's own ring did (keepGolden.test.ts: 160.9 m²)
+    expect({ enclosed: fortState.enclosed, area: fortState.area }).toEqual({ enclosed: true, area: 158.8125 });
   });
 });

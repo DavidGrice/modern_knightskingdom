@@ -576,9 +576,9 @@ describe('the ground\'s engines', () => {
     expect(game().evalPlacement('stonewall', O.x, O.z - 117.5, 0).valid).toBe(true); // the control: the spot takes a piece
   });
 
-  it('stood by the challenge while it runs — each once, finished, free, the ground\'s; one blown apart stood again', () => {
+  it('stood by the challenge while it runs — each once, finished, free, the ground\'s; one that is gone stood again', () => {
     const want = campaignEnginesToStand(IV, { [IV]: 0 }, []);
-    expect(want).toEqual(SCRIPT.engines!.map((e) => ({ ...e, x: O.x + e.x, z: O.z + e.z })));
+    expect(want).toEqual(SCRIPT.engines!.map(({ type, rot, x, z }) => ({ type, rot, x: O.x + x, z: O.z + z })));
     expect(campaignEnginesToStand(IV, { [IV]: CAMPAIGN_BEATS[IV].length }, [])).toEqual([]); // done
     expect(campaignEnginesToStand('challenge-3', { 'challenge-3': 0 }, [])).toEqual([]);
     const inv = { ...game().inventory };

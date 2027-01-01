@@ -15,7 +15,9 @@ import { useGameStore } from '@/game/store/gameStore';
 import { audio } from '@/lib/audio';
 import { CAMPAIGN } from '@/game/data/campaign';
 import { halvesOf, turnToLook } from '@/game/data/fronts';
-import { campaignColumn, campaignEnginesToStand, campaignTower } from '@/game/campaign';
+import { campaignColumn, campaignEnginesToStand, campaignEnginesToTake, campaignTower } from '@/game/campaign';
+import { hasRoomAt } from '@/game/challengeGrounds/room';
+import { playerState } from '@/game/playerState';
 import { clearTower, columnAt, columnState, marchColumn, raiseTower, rollTower, towerState } from '@/game/campaignSiege';
 import { settleWreck } from '@/game/raiderProps';
 import { figureTurn } from '@/game/facing';
@@ -75,7 +77,8 @@ export default function CampaignSiege() {
 
     // the engines, stood on the ground under each once it is laid: not on the floor's fallback (the last height found,
     // or 0), which is all there is until then
-    const want = campaignEnginesToStand(st.destination, st.campaign, st.buildings);
+    for (const id of campaignEnginesToTake(st.destination, st.campaign, st.buildings, playerState)) st.removeBuilding(id, true, true);
+    const want = campaignEnginesToStand(st.destination, st.campaign, st.buildings, st.destination ? hasRoomAt(st.destination) : undefined);
     if (want.length > 0 && getMountedRegion() === st.destination) {
       const ys = want.map((e) => visitedGroundAt(e.x, e.z));
       if (ys.every((y) => y !== null)) st.standPieces(st.destination!, want.map((e, i) => ({ ...e, y: ys[i] })));

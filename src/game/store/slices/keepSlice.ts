@@ -4,7 +4,7 @@
 import type { ItemId, PlacedBuilding } from '../../types';
 import { SET_PLANS, locateStep, setStepCount } from '@/lib/setBuild';
 import { swingTimes } from '../../data/derivedStats';
-import { KEEP_PART_BY_ID, maxHpForPart } from '../../data/keep';
+import { KEEP_PART_BY_ID, keepTurn, maxHpForPart } from '../../data/keep';
 import {
   KEEP_SITE_ID, siteById, siteComplete, siteGate, siteMaxHp, siteSocket, siteSockets, siteWrite,
 } from '../../sites/sites';
@@ -34,7 +34,7 @@ export interface KeepSlice {
   /** J51 · lay the castle foundation at (x, z, y) — sockets open once it
    *  exists. Wave 31 adds `y`: the caller (placeBuilding) already computed a
    *  real elevation via evalPlacement and used to discard it here. */
-  foundKeep: (x: number, z: number, y: number) => void;
+  foundKeep: (x: number, z: number, y: number, rot?: 0 | 1 | 2 | 3) => void;
   /** open the socket panel for one named socket (of the home keep, unless a site is named) */
   openKeepSocket: (socketId: string, siteId?: string) => void;
 
@@ -76,7 +76,7 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
     // ---- J51 · the composed keep -------------------------------------
     openKeepSocket: (socketId, siteId = KEEP_SITE_ID) => set({ keepSocket: { site: siteId, socket: socketId }, panel: 'keepSocket' }),
 
-    foundKeep: (x, z, y) => {
+    foundKeep: (x, z, y, rot = 0) => {
       const st = get();
       if (st.keep) { st.notify('Your castle has its foundation already.'); return; }
       // a real PlacedBuilding, `type: 'keep'`, alongside the socket-tracking
@@ -89,8 +89,8 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
       // on top keep their own separate construction time (workKeepPart).
       // Wave 31 · `y` threaded through from placeBuilding's own
       // evalPlacement result rather than hardcoded — see KeepState.y.
-      const placed: PlacedBuilding = { id: `b${seq.build++}`, type: 'keep', x, z, y, rot: 0, built: 1, world: null };
-      set({ keep: { x, z, y, parts: {}, built: {} }, buildings: [...st.buildings, placed], dirty: true });
+      const placed: PlacedBuilding = { id: `b${seq.build++}`, type: 'keep', x, z, y, rot, built: 1, world: null };
+      set({ keep: { x, z, y, rot: keepTurn(rot), parts: {}, built: {} }, buildings: [...st.buildings, placed], dirty: true });
       audio.play('brick_link', 0.8);
       st.notify('The foundation is laid! Choose a corner and build something on it.', true, 'keep');
     },

@@ -1,9 +1,10 @@
 // What stands on the land, laid of the original's loose bricks (laying.ts): rocks to mine, what is left of a tree, a spring, a
 // cairn, a dock, a ladder, and the posts and stones that mark something. The front is where z is greatest.
 import { memoEach } from '@/lib/memo';
-import { UNIT } from '@/lib/scale';
+import { GRID_UNIT, UNIT } from '@/lib/scale';
 import type { ResourceNodeState } from '../types';
 import { PLATE_UNITS, STUD_UNITS, type Brick, type Build } from './builds';
+import type { SocketKind } from './keep';
 import { bricks, lay, plates, STONE, upTo, WATER, WOOD } from './laying';
 
 /** bricks that fall to one side, two studs wide and deep: by how many bricks they are high, and how each is turned to fall to
@@ -70,6 +71,25 @@ export const CAIRN: Build = { unit: UNIT, of: [
   ...crag(['0110', '1331', '1231', '0110'], STONE), lay('basic/26_l300300', 3, 9, 3, STONE[2]), lay('slim/34_l303100', 2, 12, 2, STONE[0]),
   lay('cylindrical/06_l394100', 3, 13, 3, STONE[1]), lay('wedge/22_l368800', 3, 16, 3, STONE[2]),
 ] };
+
+const [LIGHT, PALE, DARK] = STONE;
+const HEAP: Build = { unit: GRID_UNIT, of: [
+  ...plates('x', 2, 0, 0, [4, PALE], [2], [1, DARK]), ...bricks('x', 1, 0, 1, [2, DARK], [1], [4, LIGHT]), ...bricks('x', 0, 0, 2, [4, LIGHT], [2], [3, PALE]),
+  ...bricks('x', 2, 0, 3, [6, DARK], [1], [1, LIGHT]), ...bricks('x', 0, 0, 4, [1, PALE], [2], [3, LIGHT], [1], [2, DARK]), ...bricks('x', 1, 0, 5, [4, PALE], [1], [3, DARK]),
+  ...bricks('x', 3, 0, 6, [2, DARK], [1], [4, LIGHT]), ...plates('x', 0, 0, 7, [3, LIGHT], [2], [2, PALE]), ...plates('x', 2, 0, 8, [6, DARK]), ...plates('x', 5, 0, 9, [2, LIGHT]),
+  ...plates('x', 4, 3, 3, [3, PALE]), ...plates('x', 1, 3, 5, [2, DARK]),
+] };
+/** What is left of a piece of a castle that was battered down, where nobody will raise it again: stones that lie about on the
+ *  ground it took up, so low that whoever comes steps over them. */
+export const RUBBLE: Readonly<Record<SocketKind, Build>> = {
+  corner: HEAP, centre: HEAP,
+  wall: { unit: GRID_UNIT, of: [
+    ...plates('x', 1, 0, 0, [4, LIGHT], [3], [6, PALE], [2], [3, DARK]), ...bricks('x', 0, 0, 1, [1, DARK], [1], [4, PALE], [1], [2, LIGHT], [3], [3, PALE], [1], [4, LIGHT]),
+    ...bricks('x', 1, 0, 2, [3, LIGHT], [1], [6, DARK], [1], [2, LIGHT], [2], [3, PALE]), ...bricks('x', 2, 0, 3, [4, PALE], [2], [3, LIGHT], [1], [4, DARK]),
+    ...plates('x', 0, 0, 4, [3, DARK], [2], [4, LIGHT], [3], [2, PALE], [1], [4, DARK]), ...plates('x', 4, 0, 5, [2, PALE], [4], [1], [3, LIGHT]),
+    ...plates('x', 3, 3, 1, [2, DARK]), ...plates('x', 6, 3, 2, [4, LIGHT]), ...plates('x', 13, 3, 3, [2, PALE]), ...plates('x', 1, 1, 4, [1, LIGHT]),
+  ] },
+};
 
 const ROUND = 'cylindrical/00_l306200', CAP = 'cylindrical/04_l614100';
 /** A dock: planks on a frame of beams, and at its far end two posts to tie a boat to. It runs out to the front. */

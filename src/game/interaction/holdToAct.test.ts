@@ -194,3 +194,15 @@ describe('what the player is told of it', () => {
     expect(setPrompt.mock.calls).toEqual([[words]]);
   });
 });
+
+describe('a hold that has begun', () => {
+  it('begins anew when the look goes to something else that the same thing offers', () => {
+    const repair: Target = { ...DOOR, kind: 'repair', duration: 0.9, label: 'Repair the Castle Gate' };
+    keys.KeyE = true;
+    frames(repair, 50); // 0.83 s: nearly mended
+    frames(DOOR, 29); // 0.48 s, and it takes 0.5
+    expect(acted).toEqual([]);
+    frames(DOOR, 2);
+    expect(acted).toEqual(['gate']);
+  });
+});
