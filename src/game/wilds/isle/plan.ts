@@ -96,7 +96,7 @@ export const CAMP = { x: -16, z: 74 };
 const DRESSING: readonly SetDown[] = [
   { what: 'campfire', x: CAMP.x, z: CAMP.z }, { what: 'tent', x: CAMP.x + 5, z: CAMP.z + 5, yaw: NORTH, colour: '#7a3b2a' }, { what: 'bench', x: CAMP.x + 2.4, z: CAMP.z, yaw: SOUTH }, { what: 'crate', x: CAMP.x + 5.6, z: CAMP.z - 2, yaw: 0.4 }, { what: 'barrel', x: CAMP.x + 7, z: CAMP.z - 1.4 },
   { what: 'chest', x: HOARD.x + 3.6, z: HOARD.z + 1.6, yaw: 0.7 }, { what: 'chest', x: HOARD.x - 3.4, z: HOARD.z + 1.9, yaw: -0.5 }, { what: 'throne', x: HOARD.x - 0.6, z: HOARD.z - 4.6, yaw: SOUTH },
-  { what: 'torch', x: LANDING.x * STUD - 1.6, z: LANDING.z * STUD - 1.4 }, { what: 'torch', x: (LANDING.x + LANDING.w) * STUD + 1.6, z: LANDING.z * STUD - 1.4 }, { what: 'crate', x: -56.6, z: 135, yaw: 0.3 },
+  { what: 'torch', x: LANDING.x * STUD - 1.6, z: LANDING.z * STUD - 1.4 }, { what: 'torch', x: (LANDING.x + LANDING.w) * STUD + 1.6, z: LANDING.z * STUD - 1.4 }, { what: 'crate', x: -52.2, z: 138, yaw: 0.3 },
 ];
 
 const FIRE = [0.5, 0.09, 0.012] as const;

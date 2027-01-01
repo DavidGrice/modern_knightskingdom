@@ -153,6 +153,24 @@ describe('a model as one shape', () => {
     expect(meshesOf(model)).toHaveLength(3); // (the model itself is as it was)
   });
 
+  it('is `painted` in the colors of its pictures, triangle by triangle, and white where a picture is not there yet', () => {
+    // (a picture that is red above and blue below)
+    const data = new Uint8ClampedArray(4 * 16 * 16).map((_, i) => [i < 512 ? 255 : 0, 0, i < 512 ? 0 : 255, 255][i % 4]), draw = { drawImage: () => {}, getImageData: () => ({ data }) };
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => draw }) });
+    try {
+      const map = new THREE.Texture(), geometry = new THREE.PlaneGeometry(1, 1, 1, 2), held = group(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map })));
+      expect(Object.keys(coloursIn(shellOf(held, true)))).toEqual(['#ffffff']);
+      map.image = { width: 64, height: 64 } as never;
+      const colours = coloursIn(shellOf(held, true));
+      expect(Object.keys(colours).sort()).toEqual(['#0000ff', '#ff0000']);
+      expect(colours['#ff0000'].box[1]).toBe(0); // (the upper half)
+      expect(Object.keys(coloursIn(shellOf(held)))).toEqual(['#ffffff']);
+      // (and one that is of nothing but numbers: two by two, and red below)
+      (held.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>).material.map = new THREE.DataTexture(new Uint8Array([255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255]), 2, 2);
+      expect(coloursIn(shellOf(held, true))['#ff0000'].box[4]).toBe(0);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it('has each part of a mesh with a list of materials in that one\'s color, and nothing that is hidden', () => {
     const two = new THREE.Mesh(new THREE.BoxGeometry(), [plain(RED), plain(BLUE)]), hidden = group(cube(plain(RED), 9, 9, 9));
     two.geometry.clearGroups();

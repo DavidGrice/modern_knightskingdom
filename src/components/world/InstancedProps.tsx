@@ -86,13 +86,13 @@ function bare({ material }: SubMesh): void {
 /** what all of a thing is made of, in place of what its file says, and when that is drawn (as of SubMesh) */
 export type Look = Required<Pick<SubMesh, 'material' | 'renderOrder'>>;
 
-function useInstancedSubMeshes(url: string, selfLit: boolean, painted: boolean, look?: Look, change?: (material: THREE.Material) => void): SubMesh[] {
+function useInstancedSubMeshes(url: string, selfLit: boolean, painted: boolean, look?: Look, change?: (material: THREE.Material, part: SubMesh) => void): SubMesh[] {
   const scene = useModel(url);
   const subMeshes = useMemo(() => {
     const parts = subMeshesOf(standUpright(modelName(url), scene.clone(true))); // (as PropModel.tsx does)
     if (selfLit) parts.forEach(lightUp);
     if (painted) parts.forEach(bare);
-    if (change) parts.forEach(({ material }) => change(material));
+    if (change) parts.forEach((part) => change(part.material, part));
     return look ? parts.map((part) => ({ ...part, ...look })) : parts;
   }, [scene, url, selfLit, painted, look, change]);
   useDisposeSubMeshes(subMeshes);
@@ -256,8 +256,8 @@ export function InstancedProp({ url, nodes, selfLit = false, painted = false, lo
   painted?: boolean;
   /** made of this, each copy in its node's colour */
   look?: Look;
-  /** changes each of its materials, which are nobody else's: keep the identity of what does it */
-  change?: (material: THREE.Material) => void;
+  /** changes each of its materials, which are nobody else's, or when it is drawn: keep the identity of what does it */
+  change?: (material: THREE.Material, part: SubMesh) => void;
   /** O6 · give the instances a low, always-on emissive so they stay visibly
    *  findable at night instead of depending entirely on scene lighting. */
   selfLit?: boolean;

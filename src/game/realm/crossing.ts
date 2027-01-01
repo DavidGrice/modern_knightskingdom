@@ -11,7 +11,7 @@ export function onCrossing(goes: (to: string | null) => void): void { along.add(
 /** ...and has `goes` called whenever the player has been put down somewhere else in the realm, at the end of a journey: whoever goes with
  *  them on their own feet has to be there too */
 const after = new Set<(at: Arrival) => void>();
-export interface Arrival { readonly x: number; readonly z: number; readonly place: string | null }
+export interface Arrival { readonly x: number; readonly z: number; /** where they look */ readonly yaw: number; readonly place: string | null }
 export function onArrival(goes: (at: Arrival) => void): void { after.add(goes); }
 export function arrived(at: Arrival): void { for (const goes of after) goes(at); }
 export function crossed(to: string | null): void { for (const goes of along) goes(to); }

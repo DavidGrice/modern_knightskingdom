@@ -26,6 +26,7 @@ import { plotSpot } from './plotRaiders';
 import { activeQuestOf, useGameStore, type GameState } from './store/gameStore';
 import { onSessionReset } from './store/sessionHooks';
 import { bakeFloor, bakeWalkable, BUSY, type SiegeTarget } from './strongholdSiege';
+import { isSummoned } from './summons';
 import { placesWon, sideOf, type Side } from './war';
 
 export const BATTLE_QUEST = 'last_battle';
@@ -68,7 +69,9 @@ export function bannerSpot(st: Pick<GameState, 'completedQuests' | 'destination'
 export function musterFor(st: GameState, at: { x: number; z: number }): Fellow[] {
   const side = sideOf(st), many = Math.min(SOLDIERS_MOST, SOLDIERS + placesWon(st)), day = worldEnv.dayCount;
   const guards = st.villagers.filter((v) => guardsHome(v) && !isWounded(v, day)).slice(0, OWN_GUARDS_MOST);
-  const post = (i: number, row: number) => ({ x: at.x + (i - 4) * 1.8, z: at.z + 2.5 + row * 2 });
+  // (two rows behind the banner, and nobody in or on what stands about there: the lists have a figure to ride at)
+  const walkable = bakeWalkable(BATTLE_WORLD), inRow = (row: number) => Array.from({ length: 2 * SOLDIERS_MOST }, (_, i) => ({ x: at.x + (i - 4) * 1.8, z: at.z + 2.5 + row * 2 })).filter(({ x, z }) => walkable(x, z));
+  const rows = [inRow(0), inRow(1)], post = (i: number, row: number) => rows[row][i] ?? { x: at.x, z: at.z + 2.5 + row * 2 };
   const soldiers = Array.from({ length: many }, (_, i): Fellow => {
     const id = `soldier ${i}`, name = side === 'leo' ? 'Royal Knight' : side === 'cedric' ? "Cedric's man" : 'Volunteer';
     const loadout = (['sword_shield', 'halberd', 'bow'] as const)[i % 3];
@@ -149,7 +152,7 @@ export function tickLastBattle(dt: number): void {
 
 /** How it all has ended is told once the ceremony is over and the player is at nothing else (the realm's page of the lore has it again). */
 export function tellTheEnd(st: GameState): void {
-  if (st.war.ending && !st.war.ending.told && !st.ceremony && st.panel === 'none' && !lastBattle.on) st.setPanel('epilogue');
+  if (st.war.ending && !st.war.ending.told && !st.ceremony && !isSummoned() && st.panel === 'none' && !lastBattle.on) st.setPanel('epilogue');
 }
 
 /** What can be done at the banner on the field. */

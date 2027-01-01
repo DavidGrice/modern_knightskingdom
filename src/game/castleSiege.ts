@@ -48,7 +48,7 @@ const FRONT_OF: Front = {
   within: (x, z) => { const { u, v } = worldToOwn(FOOT, x, z); return Math.abs(u) < HALF && v < FRONT + 1; },
 };
 /** where the camp can stand, as one looks at the castle (metres): beside the way, for in the middle of it is the Bull's own */
-const MARKERS = [[9, 12], [-9, 12], [11, 16], [-11, 16], [8, 9], [-8, 9], [14, 14], [-14, 14]] as const;
+const MARKERS = [[14, 13], [9, 12], [-9, 12], [11, 16], [-11, 16], [8, 9], [-8, 9], [-14, 14]] as const;
 /** where those within come to, and their keeper last of all: before the end of the bridge */
 const BEFORE_IT = spot(0, 5), ON_THE_BRIDGE = spot(0, 1.5);
 

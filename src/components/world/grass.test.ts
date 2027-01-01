@@ -55,6 +55,18 @@ describe('the grass', () => {
     season().forEach((v, i) => expect(v).toBeCloseTo(spring[i], 2));
   });
 
+  it('leaves whatever else lies on the ground its own colour but in winter, when there is snow on that too', () => {
+    const { uniforms, fragmentShader } = shaderOf(COUNTRY, 'lambert'), snow: unknown[] = [];
+    for (const day of [0, 3, 6, 9, 12]) {
+      worldEnv.dayCount = day;
+      growGrass(Infinity);
+      snow.push(uniforms.snow.value);
+    }
+    expect(snow).toEqual([0, 0, 0, 1, 0]);
+    expect(fragmentShader).toContain('vSoil.a * ( 1.0 - 0.3 * snow )');
+    expect(fragmentShader).toContain('uniform float snow;');
+  });
+
   it('is left out wherever a waterway is dug, on the hills and in the field', () => {
     digGrass([{ x: 10, z: -20, halfX: 3, halfZ: 6 }, { x: -4, z: 0, halfX: 4, halfZ: 4 }]);
     for (const shader of [shaderOf(GRASS, 'lambert'), shaderOf(COUNTRY, 'lambert')]) {

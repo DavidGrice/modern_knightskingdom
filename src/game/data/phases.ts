@@ -129,7 +129,7 @@ const city: Planned[] = [
   // before them a moat, as far as the ground is level, with a bridge to the gate
   ...[-16.8, -8.4, 0, 8.4, 16.8].map((x): Planned => ({ type: 'moat', x, z: RING.front + 6, rot: 1, out: true, fixed: true })),
   ...upToSeven.map((i): Planned => ({ type: 'moat', x: RING.left - 5.5, z: -21 + 8.4 * i, rot: 0, out: true, fixed: true })),
-  { type: 'oc6096b5', x: 0, z: RING.front + 6.2, rot: 0, out: true, fixed: true },
+  { type: 'town_bridge', x: 0, z: RING.front + 8, rot: 0, out: true, fixed: true },
 ];
 
 /** A castle as the original builds it: a hill behind a drawbridge, the keep on top of it and a tower on each of its corners; and beside it a
@@ -197,7 +197,7 @@ export const PLANS: readonly (readonly Planned[])[] = [
     { type: 'river_end', x: RIVER, z: -23.45, rot: 0, out: true, fixed: true }, { type: 'river_end', x: RIVER, z: 23.45, rot: 2, out: true, fixed: true },
     ...[11.8, 20.2].map((z): Planned => ({ type: 'quay', x: RIVER - 6.15, z, rot: 0, out: true, fixed: true })),
     { type: 'trade_ship', x: RIVER - 0.9, z: 12.5, rot: 1, out: true, fixed: true }, { type: 'rowboat', x: RIVER + 0.8, z: -8.1, rot: 1, out: true, fixed: true },
-    ...[-14, 2.6, 21.8].map((z): Planned => ({ type: 'oc6096b5', x: RIVER + 0.2, z, rot: 1, out: true, fixed: true })),
+    ...[-14, 2.6, 21.8].map((z): Planned => ({ type: 'town_bridge', x: RIVER + 1.86, z, rot: 1, out: true, fixed: true })),
     { type: 'watermill', x: RIVER - 5.2, z: -7.8, rot: 3, out: true, fixed: true }, { type: 'lighthouse', x: 25.6, z: 28.6, rot: 0, out: true },
     { type: 'harbor_house', x: 27, z: -12.4, rot: 1, out: true }, { type: 'harbor_house', x: 27, z: -17, rot: 1, out: true }, { type: 'raven_tower', x: -21.5, z: 15.4, rot: 0, out: true },
   ],
@@ -244,7 +244,7 @@ const OWN: Readonly<Record<string, Readonly<Record<number, Own>>>> = {
     7: { brings: 'a second wall behind the first', plan: [
       ...[-16, -8, 8, 16].map((x): Planned => ({ ...yonder('mc005', x < 0 ? x + 2 : x - 2, -42, 2), sunk: true })), yonder('gate', 0, -42, 2), ...[-20, 20].map((x): Planned => ({ ...yonder('mc004', x, -42), sunk: true, joins: true })),
     ] },
-    8: { plan: castle({ x: 54, z: -8 }, 3) },
+    8: { plan: castle({ x: 56, z: -8 }, 3) },
     9: { brings: 'a siege tower, more engines and a second yard for them', plan: [yonder('oc6096b3', 16, -35.4), yonder('oc6096-3', -5, -34.4, 2), yonder('engine_yard', -18, -35), yonder('oc6098b1', 30, -36, 2)] },
   },
 };

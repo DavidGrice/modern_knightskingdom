@@ -22,6 +22,7 @@ import { playerState } from '../../playerState';
 import { inFrontOf } from '../../facing';
 import { NPC_KING } from '../../data/world';
 import { standDown } from '../../standDown';
+import { summon } from '../../summons';
 import { resetDungeon } from '../../dungeon';
 import { endArenaRun } from '../../arena';
 import { onSessionReset } from '../sessionHooks';
@@ -111,10 +112,10 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
 
     beginCeremony: (rank) => {
       const rankDef = RANKS.find((r) => r.name === rank);
-      holdCeremony({ rank }, `You are now a ${rank}${rankDef ? `: ${rankDef.title}` : ''}!`);
+      summon('rank', () => holdCeremony({ rank }, `You are now a ${rank}${rankDef ? `: ${rankDef.title}` : ''}!`));
     },
 
-    bestowTitle: (title, words) => holdCeremony({ title, words }, `You are now ${words ? 'the' : 'a'} ${title}!`),
+    bestowTitle: (title, words) => summon('title', () => holdCeremony({ title, words }, `You are now ${words ? 'the' : 'a'} ${title}!`)),
 
     choosePerk: (id) => {
       const st = get();

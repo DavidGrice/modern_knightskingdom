@@ -1,6 +1,6 @@
 // What a settlement lays by the water (data/phases.ts): the river itself, for none of their places has one, its quay, the ships on it, and
 // what stands beside it. All of it can be built at the homestead too. A river runs from the back to the front.
-import { UNIT } from '@/lib/scale';
+import { GRID_UNIT, UNIT } from '@/lib/scale';
 import { mulberry32 } from '@/lib/rng';
 import { BRICK, BRICKS, hanging, lay as fill, moved, pile, PLATES, small, type Area } from '../brickwork/lay';
 import { hipRoof } from '../brickwork/things';
@@ -38,6 +38,15 @@ export const MOAT: Build = { unit: UNIT, of: (() => {
 export const DITCH_WATER = { wide: (DITCH.wide - 2 * DITCH.bank) * STUD, long: (LENGTH - 2 * DITCH.bank) * STUD };
 /** the water in them: how high it stands, and how wide and long it is (metres) */
 export const FLOWS = { y: 1.65 * PLATE, wide: (ACROSS - 2 * bank) * STUD, long: LENGTH * STUD, end: (END - bank) * STUD };
+
+/** The bridge over a river or a moat: the original's with its torches, as large as a castle's pieces. That begins with a step too high for a
+ *  horse at one end, and breaks off at the other, as high as one's belt: so both get a ramp, a plate higher with every stud. */
+export const TOWN_BRIDGE: Build = (() => {
+  const row = (z: number, from: number, to: number): Brick[] => upTo(to - from).flatMap((i) => plates('x', -3.5, from + i, z, [6, '#3a3a3f']));
+  return { unit: GRID_UNIT, of: [
+    { what: 'buildings/oc6096b5', at: [0, 0, 0] }, ...row(-13.5, 0, 1), ...row(-12.5, 0, 2), ...row(10.5, 4, 8), ...upTo(7).flatMap((i) => row(11.5 + i, 0, 7 - i)),
+  ] };
+})();
 
 /** A length of quay: slabs, two bollards, a crate and a barrel, and a crane. The river is on its right. */
 export const QUAY: Build = { unit: UNIT, of: [

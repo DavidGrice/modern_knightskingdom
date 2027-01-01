@@ -132,9 +132,9 @@ describe('whose shadows are drawn', () => {
     expect(data.length).toBeGreaterThan(4 * width);
     return shining.lit.map(({ x }, i) => ({ of: x, at: new THREE.Vector3().fromArray(data, 4 * (i + 1)) }));
   };
-  const frame = () => {
+  const frame = (dark = 1) => {
     drawn.length = 0;
-    frames(1);
+    frames(1, dark);
     shining.drawShadows(([light], about) => {
       const from = new THREE.Vector3().setFromMatrixPosition(light.matrixWorld);
       drawn.push({ of: shining.lit.toSorted((a, b) => Math.abs(a.x - from.x) - Math.abs(b.x - from.x))[0].x, from, many: about.children.length });
@@ -195,6 +195,30 @@ describe('whose shadows are drawn', () => {
     expect(throwing()[7]).toEqual([true, false, false, true]);
     for (let i = 0; i < 60; i++) frame();
     expect(throwing()[7]).toEqual([true, true, true, true]);
+  });
+
+  it('draws them less often where there is much to draw, but each in its turn', () => {
+    const turns = (many: number) => {
+      for (let i = 0; i < many; i++) box(5 + 0.001 * i).receiveShadow = false;
+      const of: number[] = [];
+      for (let i = 0; i < 90; i++) { frame(); of.push(...drawn.map((one) => one.of)); }
+      return of;
+    };
+    for (const x of [3, 7]) shine(scene, { light: STEADY, at: at(x) });
+    const few = turns(10), many = turns(400);
+    expect([few.length > 60, many.length < 40]).toEqual([true, true]);
+    for (const of of [few, many]) expect(of.filter((x) => x === 3).length / of.length).toBeCloseTo(0.5, 1);
+  });
+
+  it('draws them less often by day, and has nothing that moves throw one then', () => {
+    const horse = box(4.5, 1.5);
+    shine(scene, { light: STEADY, at: at(3) });
+    const by = { day: 0, night: 0 };
+    for (const [when, dark] of [['night', 1], ['day', 0]] as const) {
+      for (let i = 0; i < 60; i++) { horse.position.x += i < 30 ? 0.05 : -0.05; frame(dark); by[when] += drawn.length; }
+      expect(shining.lit[0].throws).toEqual(when === 'day' ? [] : [horse]);
+    }
+    expect([by.night > 50, by.day < 15]).toEqual([true, true]);
   });
 
   it('lets what only sways, as the head of a horse at rest, throw its shadow', () => {

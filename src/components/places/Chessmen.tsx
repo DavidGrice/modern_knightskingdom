@@ -15,7 +15,7 @@ import { playerState } from '@/game/playerState';
 import { useAppStore } from '@/game/store/appStore';
 import { shellOf } from '@/lib/fold';
 import { SADDLE_Y, TAIL } from '@/lib/horses';
-import { meshesOf } from '@/lib/meshesOf';
+import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import { ON_A_SEAT, SEATED, type Stance } from '@/lib/rig/stances';
 import { Armed } from '../character/gear/held';
@@ -52,10 +52,12 @@ function useOneShape(a: Actor) {
     const isStill = farFrom(a) > ONE && isShown(a) && !a.going && a.play.clip === CLIPS.rests;
     if (isStill && (state.wait -= dt) <= 0) {
       state.wait = LOOK_EVERY;
-      const meshes = meshesOf(own.current), now = `${meshes.map(({ id }) => id).join()} ${a.asleep}`;
+      const meshes = meshesOf(own.current);
+      // (their pictures come one by one as well)
+      const now = `${meshes.map((mesh) => `${mesh.id}:${(materialsOf(mesh) as THREE.MeshStandardMaterial[]).filter(({ map }) => map?.image).length}`).join()} ${a.asleep}`;
       if (now !== state.drawn && now === state.seen && meshes.length) {
         state.shape?.dispose();
-        one.current.geometry = state.shape = shellOf(own.current);
+        one.current.geometry = state.shape = shellOf(own.current, true);
         state.drawn = now;
       } else if (now !== state.drawn) state.drawn = '';
       state.seen = now;
