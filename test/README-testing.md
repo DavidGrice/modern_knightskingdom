@@ -685,10 +685,11 @@ From `claude/settlement-phases`, all five parts of your plan "From a camp to a c
 
 ## 30. Music
 
-From `claude/game-music`. The rules are in `docs/rules/music.md`. Which recordings there are says `public/music/pieces.json`; a piece that is not in it is silent. **Nobody has heard it in the game yet:** which piece plays when is known from the tests, and the recordings themselves were chosen by what Suno's own listening tool says of them.
+From `claude/game-music`. The rules are in `docs/rules/music.md`. Which recordings there are says `public/music/pieces.json`. **The eight recordings are not in the repo:** David has them as `castle-game-music.zip`, and they go into `public/music`. Without them the game is silent and nothing else changes. **Nobody has heard it in the game yet:** which piece plays when is known from the tests, and the recordings themselves were chosen by what Suno's own listening tool says of them.
 
 **How to see what plays:** `__kkmusic.state` in the console: `wanted` is the piece that goes with where you are, `piece` the one that is heard (null while it is quiet), `quietFor` how many seconds of quiet are left.
 
+- [ ] **Without the recordings** the game runs as before; the console shows one missing file for each piece that was wanted, once, and no error of the game's.
 - [ ] **The front door:** after the first click or key the title's piece plays, and goes on from screen to screen without a break. (No browser plays anything before the first click.)
 - [ ] **At home by day** there is a calm piece. It ends by itself, and then it is quiet for one to three minutes.
 - [ ] **On the road, in the night, in the great hall, at the Tourney Grounds and the Lantern Harbor, in the Crypt and at Cedric's castle** another piece comes in, softly, within a few seconds. Walk to and fro across the edge of a place: it does not change each time.
